@@ -32,9 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.4** Define `std::initializer_list`, the comparison types and the coroutine
-      types in a module as `extern "C++"`. Check that braced lists, `<=>` and a
-      coroutine compile in a file that imports it.
 - [ ] **0.5** Find out how to get placement `new`, and source locations for panics,
       without adding to `std`. Try `__builtin_FILE()` and `__builtin_LINE()` as default
       arguments.

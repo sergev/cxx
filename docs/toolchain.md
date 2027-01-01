@@ -89,3 +89,24 @@ compile command after `--` instead.
 - Syntax errors are ignored: the scan succeeds and the compiler reports them later.
 - An `#include` that is not found makes the scan fail with status 1. Since `-nostdinc` is
   always used, this is where a stray `#include <...>` is caught.
+
+## Types the compiler requires in `std`
+
+These work when `core` defines them inside `export extern "C++" { namespace std { ... } }`:
+
+| Type | Needed for |
+|---|---|
+| `std::initializer_list` | Braced lists, and range-`for` over them |
+| `std::partial_ordering`, `weak_ordering`, `strong_ordering` | `<=>`, including `= default` |
+| `std::coroutine_traits`, `std::coroutine_handle` | Coroutines |
+| `std::align_val_t` | Defining `operator new` for types with a large alignment |
+
+Braced lists, defaulted `<=>` on integer and floating-point members, and a generator
+coroutine were compiled and run at `-O0` and `-O2`, in a file that imports the module.
+
+- A coroutine allocates its frame with the global `operator new`, so a program that uses
+  one also needs `alloc`.
+- Clang accepts the definitions without `extern "C++"` too. Keep it, so that the types have
+  their ordinary symbol names and do not belong to `core`.
+- Structured bindings work on structs with public members. Other types would need
+  `std::tuple_size` and `std::tuple_element`, so avoid needing them.
