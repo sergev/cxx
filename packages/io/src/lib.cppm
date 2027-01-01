@@ -6,3 +6,4 @@ export module io;
 export import :error;
 export import :stream;
 export import :buffered;
+export import :standard;

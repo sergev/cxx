@@ -286,6 +286,54 @@ int main() {
     equal "$(echo "$out" | grep -c 'src/main.cpp:[0-9]*:[0-9]*: error:')" 9
 }
 
+# The first program in the README, with a path dependency.
+test_hello_from_readme() {
+    package hello
+    printf 'io = { path = "%s/io" }\n' "$packages" >>hello/cxx.toml
+    echo 'import io;
+
+int main() {
+    io::println("Hello, world!");
+}' >hello/src/main.cpp
+    cd hello
+    expect 0 "$cxx" run
+    equal "$out" "Hello, world!"
+    if [ "$(uname)" = Linux ]; then
+        contains "$(file build/debug/hello)" "statically linked"
+    fi
+}
+
+test_standard_streams() {
+    package app
+    printf 'core = { path = "%s/core" }\nio = { path = "%s/io" }\ntext = { path = "%s/text" }\nsys = { path = "%s/sys" }\n' \
+        "$packages" "$packages" "$packages" "$packages" >>app/cxx.toml
+    echo 'import core;
+import io;
+import sys;
+import text;
+struct Global {
+    ~Global() { io::println("global"); }
+} global;
+int main() {
+    io::print("name? ");
+    text::String line;
+    while (*io::stdin().read_line(line))
+        io::println("[{}]", line);
+    io::eprintln("warning {}", 1);
+    if (sys::argument_count() > 1)
+        core::panic("stop");
+}' >app/src/main.cpp
+    cd app
+    expect 0 "$cxx" build
+    printf 'ann\nbob' | build/debug/app >out 2>err
+    equal "$(cat out)" $'name? [ann]\n[bob]\nglobal'
+    equal "$(cat err)" "warning 1"
+    # the output before a panic is not lost, and comes before the message
+    expect 134 "$cxx" run -- panic
+    equal "$out" "name? "
+    equal "$err" $'warning 1\nsrc/main.cpp:15: panic: stop'
+}
+
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail
 error() {
     echo "$2" >"$1"
