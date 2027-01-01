@@ -80,6 +80,7 @@ To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [-- args...]` | Build, then run the program |
 | `cxx test [filter]` | Build and run the tests |
+| `cxx publish` | Add the package to the repository |
 
 **`cxx new`** creates a directory with a manifest, a source file and a `.gitignore`.
 By default the package is a program that prints a greeting. With `--lib` it is a
@@ -324,10 +325,10 @@ A repository has two parts: a small **index** that describes every version, and 
 
 ### Local repository
 
-The first repository is a plain directory, kept in this project as `repo/`:
+The first repository is a plain directory on the user's machine, by default `~/.cxx/repo`:
 
 ```
-repo/
+~/.cxx/repo/
     index/
         core.toml
         io.toml
@@ -338,10 +339,14 @@ repo/
             0.1.0/
 ```
 
+`cxx publish` adds a package to it. The version comes from the package's `cxx.toml`, and
+nobody edits these files by hand. Versions are kept side by side, because different
+projects may need different ones.
+
 Each index file lists the published versions of one package:
 
 ```toml
-# repo/index/io.toml
+# index/io.toml
 [[version]]
 version = "0.1.0"
 checksum = "sha256:..."
@@ -352,11 +357,11 @@ dependencies = { sys = "0.1", fmt = "0.1" }
 The checksum covers the names and contents of the package's files, not an archive, so
 it is the same in a local and a remote repository.
 
-`~/.cxx/config.toml` selects the repository:
+`~/.cxx/config.toml` can select another repository:
 
 ```toml
 [repository]
-default = "/home/me/cxx/repo"       # later: an https:// address
+default = "/home/me/shared/repo"    # later: an https:// address
 ```
 
 ### Remote repository
@@ -383,9 +388,13 @@ package and updates the index.
 cxx/
     README.md
     tool/         the cxx command
-    repo/         local repository, including the standard library
+    packages/     the standard library: core/, sys/, alloc/ and so on
     docs/         detailed specifications
 ```
+
+Each directory in `packages/` is an ordinary package. Its version is only in its
+`cxx.toml`, not in the path. After a fresh clone, the library has to be published to the
+local repository once before other projects can use it.
 
 ## Roadmap
 

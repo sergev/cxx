@@ -22,8 +22,7 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 2 | Where do library sources live during development? | In `repo/packages/<name>/0.1.0/`, editable until first published |
-| 3 | How is a package added to the local repository? | A `cxx publish` command; the README has none yet |
+| 3 | How are old library versions kept once there is a second one? | Git tags, until the remote repository exists |
 | 3 | How are programs in `examples/` built? | `cxx run --example <name>`; the README has no command yet |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
@@ -31,7 +30,7 @@ Each has a suggested answer. The stage shows when it is needed.
 ## Stage 2: First library milestone
 
 Packages `core`, `sys`, `alloc`, `text`, `fmt`, `io` and `test`, in
-`repo/packages/`, connected by `path` dependencies for now.
+`packages/<name>/`, connected by `path` dependencies for now.
 
 `test` is the last package in the dependency chain, so the lower packages first use a
 minimal check program and get proper tests in task 2.21.
@@ -112,11 +111,12 @@ library.
 
 ### Publishing locally
 
-- [ ] **3.10** Implement the publishing command chosen above: validate, compute the
-      checksum, update the index. Reject `path` and `git` dependencies and existing
-      versions.
+- [ ] **3.10** Implement `cxx publish`: validate, take the version from `cxx.toml`, copy
+      the package into the repository, compute the checksum, update the index. Reject
+      `path` and `git` dependencies and existing versions.
 - [ ] **3.11** Change the seven library packages to version requirements and publish them as
-      0.1.0. Provide a way to use a local copy while developing a package.
+      0.1.0. Add a script that publishes everything in `packages/` after a fresh clone.
+      Provide a way to use the sources in `packages/` while developing them.
 - [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`. Until
       then the greeting calls `puts` from libc.
 
@@ -134,7 +134,8 @@ the local repository, and the same lockfile gives the same versions on another m
 
 ## Stage 4: Rest of the library
 
-Each package includes tests, documentation, an example and publication to `repo/`.
+Each package includes tests, documentation, an example and publication to the local
+repository.
 
 ### Needed for self-hosting
 
@@ -160,7 +161,7 @@ Each package includes tests, documentation, an example and publication to `repo/
       names are looked up on Linux without libc.
 - [ ] **4.13** Review all public interfaces together for consistent names and errors.
 
-**Done when** every package in the README table is published in `repo/` and passes its
+**Done when** every package in the README table is in `packages/`, can be published, and passes its
 tests on both systems. Stage 5 can start after task 4.5.
 
 ## Stage 5: Self-hosting
@@ -194,7 +195,7 @@ end-to-end tests pass.
 - [ ] **6.3** Download and unpack archives, then verify checksums. Reject entries that
       would be written outside the package directory.
 - [ ] **6.4** Build without a network when everything needed is already cached.
-- [ ] **6.5** Write a script that turns `repo/` into a static site, and put it on a web
+- [ ] **6.5** Write a script that turns a local repository into a static site, and put it on a web
       server.
 - [ ] **6.6** Test failures: lost connection, damaged archive, missing version.
 
