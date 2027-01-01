@@ -36,8 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.9** Add threads to `sys`. On Linux without libc this includes creating threads,
-      their stacks and thread-local storage.
 - [ ] **4.10** `sync`: `Atomic`, `Mutex`, `Condition`, `Arc`. Make the heap in
       `alloc` and the static-variable guards in `sys` safe for threads.
 - [ ] **4.11** `thread`: start, join, thread-local storage.

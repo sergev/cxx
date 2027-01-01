@@ -36,34 +36,79 @@ static usize argument_total;
 static char** arguments;
 static usize system_page_size = 4096;
 
-// Destructors of global variables, to run in reverse order. The first block is static; more
-// are added when it is full.
-struct ExitBlock {
+// Destructors to run later, in reverse order. The first block is static; more are added when it
+// is full.
+struct ExitList {
     struct Entry {
         void (*function)(void*);
         void* argument;
     };
-    static constexpr usize capacity = 255;
+    struct Block {
+        static constexpr usize capacity = 255;
+        Block* previous;
+        usize size;
+        Entry entries[capacity];
+    };
+    static constexpr usize first_capacity = 8;
 
-    ExitBlock* previous;
-    usize size;
-    Entry entries[capacity];
+    Entry first[first_capacity];
+    usize first_size;
+    Block* last;
+
+    bool add(Entry entry) {
+        if (first_size < first_capacity) {
+            first[first_size++] = entry;
+            return true;
+        }
+        if (!last || last->size == Block::capacity) {
+            auto memory = sys::map_memory(sizeof(Block));
+            if (!memory)
+                return false;
+            auto* block = static_cast<Block*>(*memory);
+            block->previous = last;
+            last = block;
+        }
+        last->entries[last->size++] = entry;
+        return true;
+    }
+    // Removes the last entry.
+    bool take(Entry& entry) {
+        if (last) {
+            entry = last->entries[--last->size];
+            if (last->size == 0) {
+                Block* empty = last;
+                last = last->previous;
+                sys::unmap_memory(empty, sizeof(Block));
+            }
+            return true;
+        }
+        if (first_size == 0)
+            return false;
+        entry = first[--first_size];
+        return true;
+    }
 };
-static ExitBlock first_exit_block;
-static ExitBlock* exit_block = &first_exit_block;
+static constinit ExitList exit_list{};  // for global variables
+static constinit sys::Lock exit_list_lock;
+static constinit thread_local ExitList thread_exit_list{};
 
 static void run_exit_functions() {
     // A destructor may add more of them, so look again each time.
     for (;;) {
-        if (exit_block->size > 0) {
-            auto entry = exit_block->entries[--exit_block->size];
-            entry.function(entry.argument);
-        } else if (exit_block->previous) {
-            exit_block = exit_block->previous;
-        } else {
-            return;
+        ExitList::Entry entry;
+        {
+            sys::Locked locked(exit_list_lock);
+            if (!exit_list.take(entry))
+                return;
         }
+        entry.function(entry.argument);
     }
+}
+
+void run_thread_exit_functions() {
+    ExitList::Entry entry;
+    while (thread_exit_list.take(entry))
+        entry.function(entry.argument);
 }
 
 extern "C" {
@@ -71,16 +116,13 @@ extern "C" {
 void* __dso_handle = nullptr;
 
 int __cxa_atexit(void (*function)(void*), void* argument, void*) {
-    if (exit_block->size == ExitBlock::capacity) {
-        auto memory = sys::map_memory(sizeof(ExitBlock));
-        if (!memory)
-            return -1;
-        auto* block = static_cast<ExitBlock*>(*memory);
-        block->previous = exit_block;
-        exit_block = block;
-    }
-    exit_block->entries[exit_block->size++] = {function, argument};
-    return 0;
+    sys::Locked locked(exit_list_lock);
+    return exit_list.add({function, argument}) ? 0 : -1;
+}
+
+// The same for variables that are `thread_local`.
+int __cxa_thread_atexit(void (*function)(void*), void* argument, void*) {
+    return thread_exit_list.add({function, argument}) ? 0 : -1;
 }
 
 using Initializer = void (*)(int, char**, char**);
@@ -97,10 +139,16 @@ int program_main(int, char**) asm("main");
     char** end = inherited_environment;
     while (*end)
         end++;
-    constexpr long page_size_key = 6;
-    for (long* pair = reinterpret_cast<long*>(end + 1); pair[0] != 0; pair += 2)
-        if (pair[0] == page_size_key)
-            system_page_size = static_cast<usize>(pair[1]);
+    const ProgramHeader* headers = nullptr;
+    usize header_count = 0;
+    for (long* pair = reinterpret_cast<long*>(end + 1); pair[0] != 0; pair += 2) {
+        switch (pair[0]) {
+        case 3: headers = reinterpret_cast<const ProgramHeader*>(pair[1]); break;
+        case 5: header_count = static_cast<usize>(pair[1]); break;
+        case 6: system_page_size = static_cast<usize>(pair[1]); break;
+        }
+    }
+    prepare_main_thread(headers, header_count);
 
     int count = static_cast<int>(argument_total);
     for (Initializer* f = __init_array_start; f != __init_array_end; f++)
@@ -113,6 +161,7 @@ int program_main(int, char**) asm("main");
 namespace sys {
 
 void exit(core::i32 status) {
+    run_thread_exit_functions();
     run_exit_functions();
     for (;;)
         raw_call(Call::exit_group, status, 0, 0, 0, 0, 0);

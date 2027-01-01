@@ -29,6 +29,11 @@ struct Stat {
 };
 static_assert(sizeof(Stat) == 144);
 
+struct ThreadAttributes {
+    long signature;
+    char rest[56];
+};
+
 struct PollEntry {
     i32 file;
     short wanted, found;
@@ -90,6 +95,20 @@ int execve(const char* path, const char* const* arguments, const char* const* en
 int waitpid(int process, int* status, int options);
 int kill(int process, int signal);
 int getpid();
+int pthread_attr_init(ThreadAttributes* attributes);
+int pthread_attr_setstacksize(ThreadAttributes* attributes, usize size);
+int pthread_attr_destroy(ThreadAttributes* attributes);
+int pthread_create(void** thread, const ThreadAttributes* attributes, void* (*function)(void*),
+                   void* argument);
+int pthread_join(void* thread, void** result);
+int sched_yield();
+long sysconf(int name);
+// These exist since macOS 14.4.
+int os_sync_wait_on_address(void* address, u64 value, usize size, u32 flags);
+int os_sync_wait_on_address_with_timeout(void* address, u64 value, usize size, u32 flags,
+                                         u32 clock, u64 timeout);
+int os_sync_wake_by_address_any(void* address, usize size, u32 flags);
+int os_sync_wake_by_address_all(void* address, usize size, u32 flags);
 void* mmap(void* start, usize size, int protection, int flags, int file, i64 offset);
 int munmap(void* start, usize size);
 int getpagesize();

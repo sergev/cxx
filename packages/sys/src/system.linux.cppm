@@ -12,9 +12,10 @@ enum class Call : long {
     getcwd = 17, dup3 = 24, fcntl = 25, ioctl = 29, flock = 32, mkdirat = 34, unlinkat = 35,
     symlinkat = 36, renameat = 38, chdir = 49, fchmodat = 53, openat = 56, close = 57, pipe2 = 59,
     getdents64 = 61, lseek = 62, read = 63, write = 64, ppoll = 73, readlinkat = 78, fsync = 82,
-    exit_group = 94, nanosleep = 101, clock_gettime = 113, kill = 129, tgkill = 131,
-    rt_sigprocmask = 135, rt_sigtimedwait = 137, getpid = 172, gettid = 178, munmap = 215,
-    clone = 220, execve = 221, mmap = 222, wait4 = 260, getrandom = 278, statx = 291,
+    exit = 93, exit_group = 94, futex = 98, nanosleep = 101, clock_gettime = 113,
+    sched_getaffinity = 123, sched_yield = 124, kill = 129, tgkill = 131, rt_sigprocmask = 135,
+    rt_sigtimedwait = 137, getpid = 172, gettid = 178, munmap = 215, clone = 220, execve = 221,
+    mmap = 222, mprotect = 226, wait4 = 260, getrandom = 278, statx = 291,
 };
 
 inline long raw_call(Call number, long a, long b, long c, long d, long e, long f) {
@@ -35,10 +36,11 @@ inline long raw_call(Call number, long a, long b, long c, long d, long e, long f
 #elif defined(__x86_64__)
 
 enum class Call : long {
-    read = 0, write = 1, close = 3, lseek = 8, mmap = 9, munmap = 11, rt_sigprocmask = 14,
-    ioctl = 16, nanosleep = 35, getpid = 39, clone = 56, execve = 59, wait4 = 61, kill = 62,
-    fcntl = 72, flock = 73, fsync = 74, getcwd = 79, chdir = 80, rt_sigtimedwait = 128,
-    gettid = 186, getdents64 = 217, clock_gettime = 228, exit_group = 231, tgkill = 234,
+    read = 0, write = 1, close = 3, lseek = 8, mmap = 9, mprotect = 10, munmap = 11,
+    rt_sigprocmask = 14, ioctl = 16, sched_yield = 24, nanosleep = 35, getpid = 39, clone = 56,
+    execve = 59, exit = 60, wait4 = 61, kill = 62, fcntl = 72, flock = 73, fsync = 74, getcwd = 79,
+    chdir = 80, rt_sigtimedwait = 128, arch_prctl = 158, gettid = 186, futex = 202,
+    sched_getaffinity = 204, getdents64 = 217, clock_gettime = 228, exit_group = 231, tgkill = 234,
     openat = 257, mkdirat = 258, unlinkat = 263, renameat = 264, symlinkat = 266, readlinkat = 267,
     fchmodat = 268, ppoll = 271, dup3 = 292, pipe2 = 293, getrandom = 318, statx = 332,
 };
@@ -67,6 +69,17 @@ struct TimeSpec {
     i64 seconds;
     i64 nanoseconds;
 };
+
+// A part of the program file, as the system loaded it.
+struct ProgramHeader {
+    u32 type, flags;
+    usize offset, address, physical_address, file_size, memory_size, align;
+};
+
+// Gives the first thread its variables. Nothing before this may use them.
+void prepare_main_thread(const ProgramHeader* headers, usize count);
+// Runs the destructors of variables of the current thread.
+void run_thread_exit_functions();
 
 // "NAME=value" for each variable, and a null at the end.
 inline char** inherited_environment;

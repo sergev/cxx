@@ -19,6 +19,7 @@ The library relies on these C++23 features, all of which Clang 23 supports: dedu
 `operator()`, `operator[]` with several arguments, and `[[assume]]`.
 
 Supported targets are `arm64` on macOS, and `aarch64` and `x86_64` on Linux.
+The library needs macOS 14.4 or later, because of the functions that let threads wait.
 
 ## Installing
 
@@ -222,10 +223,10 @@ Clang emits calls to these even when the source does not mention them. "Supply" 
 | `__floattidf`, `__fixdfti` and similar, between 128-bit integers and `double` | in `libSystem` | supply |
 | `operator new`, `operator delete` | `alloc` | `alloc` |
 | `fmod`, and `floor` on `x86_64` | in `libSystem` | `math` |
-| `__cxa_thread_atexit`, for `thread_local` destructors | not needed | with threads |
+| `__cxa_thread_atexit`, for `thread_local` destructors | not needed | supply |
 
-Everything marked "supply" is in `packages/sys/src/runtime.cpp` and `runtime.linux.cpp`, and
-is tested on all three targets in debug and release builds.
+Everything marked "supply" is in `runtime.cpp`, `runtime.linux.cpp` and `system.linux.cpp` in
+`packages/sys/src`, and is tested on all three targets in debug and release builds.
 
 - **Keep the static-variable guards.** `-fno-threadsafe-statics` would remove them, but
   would also make such variables unsafe once there are threads.
@@ -233,6 +234,10 @@ is tested on all three targets in debug and release builds.
   inside `memcpy` into a call to `memcpy`.
 - **Virtual destructors need `operator delete`,** even for objects that are never on the
   heap. Packages that do not use `alloc` must avoid them.
+- **Give each `thread_local` variable its memory.** On Linux without libc, the startup code and
+  `start_thread` copy the initial values and set the thread pointer. What runs before that must
+  not use such variables, and its own variables must be `constinit`, or they are initialized once
+  more afterwards. On macOS, `thread_local` variables cannot be aligned to more than 16 bytes.
 - **Do not use `long double`.** On `aarch64` Linux every operation on it is a function call.
 
 Two flags avoid further calls:

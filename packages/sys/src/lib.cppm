@@ -10,4 +10,5 @@ export import :file;
 export import :memory;
 export import :process;
 export import :program;
+export import :thread;
 export import :time;
