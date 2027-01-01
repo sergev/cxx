@@ -179,7 +179,7 @@ Packages in **bold** form the first milestone.
 
 | Package | Contents | Depends on |
 |---|---|---|
-| **`core`** | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, panic | none |
+| **`core`** | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, hashes, panic | none |
 | **`sys`** | Files, memory, clocks, threads and sockets at system-call level; program startup | `core` |
 | **`alloc`** | Allocator interface, `Box`, `Rc` | `core`, `sys` |
 | **`text`** | Growable UTF-8 `String`, searching, splitting, number parsing | `alloc` |

@@ -108,6 +108,13 @@ public:
         return result;
     }
 
+    // For values that cannot be copied in the usual way.
+    constexpr Option clone() const requires(!Copyable<T> && Cloneable<T>) {
+        if (!has_value_)
+            return none;
+        return core::clone(value_);
+    }
+
     // Applies a function to the value, if there is one.
     template <class Self, class F>
     constexpr auto map(this Self&& self, F&& f) -> Option<decltype(f(forward<Self>(self).value_))> {

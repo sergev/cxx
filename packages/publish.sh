@@ -8,6 +8,6 @@ cd "$(dirname "$0")"
 cxx=${CXX_TOOL:-$PWD/../tool/build/cxx}
 
 # Each package comes after those it depends on.
-for name in core sys alloc text fmt io test; do
+for name in core sys alloc collections text fmt io test; do
     (cd "$name" && "$cxx" publish)
 done

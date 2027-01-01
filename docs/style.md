@@ -37,6 +37,8 @@ come first; this file adds the details.
   constructor. Moving is always cheap and leaves an empty object behind.
 - A package that does not need the heap does not import `alloc`. It also has no virtual
   destructors, because they need `operator delete`.
+- Code that copies values of any type calls `core::clone(value)`, which does the right thing for
+  both kinds.
 - Views (`Str`, `Span`) do not own anything. A function takes a view and returns an owner,
   or a view into its argument.
 
@@ -68,6 +70,8 @@ then really call it. So:
 ## Tests
 
 - Every package has `tests/`, with a file for each partition.
+- New packages have an example in `examples/`. It needs no input and ends with status 0, because
+  `packages/test.sh` runs it.
 - Each error and each documented panic has a test.
 - Test cases are `static`, and helper types are in an unnamed namespace, because all test files
   are linked into one program.

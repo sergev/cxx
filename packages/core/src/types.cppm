@@ -123,6 +123,18 @@ template <class T, class U = T>
 template <class T> constexpr const T& min(const T& a, const Identity<T>& b) { return b < a ? b : a; }
 template <class T> constexpr const T& max(const T& a, const Identity<T>& b) { return a < b ? b : a; }
 
+// A copy of a value. Types that own memory cannot be copied by accident: they have a function
+// `clone()`, which this calls. Everything else is just copied.
+template <class T> concept Cloneable =
+    requires(const T& value) { { value.clone() } -> Same<T>; } || __is_constructible(T, const T&);
+template <Cloneable T>
+[[nodiscard]] constexpr T clone(const T& value) {
+    if constexpr (requires { { value.clone() } -> Same<T>; })
+        return value.clone();
+    else
+        return value;
+}
+
 // The limits of an integer type.
 template <Integer T> inline constexpr T max_of =
     SignedInteger<T> ? static_cast<T>(static_cast<MakeUnsigned<T>>(-1) >> 1) : static_cast<T>(-1);

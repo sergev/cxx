@@ -33,8 +33,6 @@ repository.
 
 ### Needed for self-hosting
 
-- [ ] **4.1** `collections`: `Vec`, `Deque`, `Map`, `Set`. Decide on hashing and whether
-      iteration order is fixed; the tool needs repeatable output.
 - [ ] **4.2** `algo`: iterators, sorting, searching.
 - [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename. Listing a
       directory is still missing in `sys`.
