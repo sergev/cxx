@@ -127,7 +127,18 @@ public:
                          "a library has the file src/lib.cppm");
 
         active_.push_back({dir, package.manifest.name});
-        for (const auto& dependency : package.manifest.dependencies) {
+        auto dependencies = package.manifest.dependencies;
+        if (auto r = visit_all(dependencies, dir, file); !r)
+            return r;
+        active_.pop_back();
+        packages.push_back(std::move(package));
+        return {};
+    }
+
+    // Loads the packages that `file`, the manifest in `dir`, lists as dependencies.
+    Result<void> visit_all(const std::vector<Dependency>& dependencies, const std::string& dir,
+                           const std::string& file) {
+        for (const auto& dependency : dependencies) {
             if (dependency.path.empty())
                 return Error{"dependency '" + dependency.name + "' is not a local directory", file,
                              dependency.line,
@@ -139,8 +150,6 @@ public:
             if (auto r = visit(*target, &dependency, file); !r)
                 return r;
         }
-        active_.pop_back();
-        packages.push_back(std::move(package));
         return {};
     }
 
@@ -159,9 +168,47 @@ private:
 
 }  // namespace
 
-Result<std::vector<Package>> load_packages(const std::string& dir) {
+// Replaces the program of a package by its tests.
+static Result<void> use_tests(Package& package) {
+    std::erase_if(package.sources,
+                  [](const Source& source) { return source.kind == SourceKind::program; });
+    bool found = false;
+    std::string tests = path::join(package.dir, "tests");
+    if (os::is_directory(tests)) {
+        auto files = os::list_files(tests);
+        if (!files)
+            return files.error();
+        for (const auto& file : *files)
+            if (file.ends_with(".cpp") && !is_for_other_system(file)) {
+                package.sources.push_back({SourceKind::test, "tests/" + file});
+                found = true;
+            }
+    }
+    if (!found)
+        return Error{"the package has no tests", package.dir, 0, "tests are in tests/*.cpp"};
+    for (const auto* list : {&package.manifest.dependencies, &package.manifest.dev_dependencies})
+        for (const auto& dependency : *list)
+            if (dependency.name == "test")
+                return {};
+    if (package.manifest.name == "test")
+        return {};
+    return Error{"tests need the package 'test' in [dev-dependencies]", package.manifest.file};
+}
+
+Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests) {
     Graph graph;
     if (auto r = graph.visit(dir, nullptr, ""); !r)
         return r.error();
+    if (for_tests) {
+        // The package itself is complete now, so its tests may use packages that depend on it.
+        Package package = graph.packages.back();
+        if (auto r = use_tests(package); !r)
+            return r.error();
+        auto dependencies = package.manifest.dev_dependencies;
+        if (auto r = graph.visit_all(dependencies, dir, package.manifest.file); !r)
+            return r.error();
+        std::erase_if(graph.packages, [&](const Package& other) { return other.dir == dir; });
+        graph.packages.push_back(std::move(package));
+    }
     return std::move(graph.packages);
 }

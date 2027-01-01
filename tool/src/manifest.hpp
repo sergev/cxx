@@ -30,7 +30,8 @@ struct Manifest {
     std::string unsupported{};
     int unsupported_line = 0;
 
-    const Dependency* find_dependency(std::string_view name) const;
+    // Looks in [dependencies], and for tests also in [dev-dependencies].
+    const Dependency* find_dependency(std::string_view name, bool for_tests = false) const;
 };
 
 // Why this cannot be the name of a package, or "" if it can.

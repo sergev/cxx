@@ -1,11 +1,13 @@
 #include "options.hpp"
 
-const char help_text[] = R"(Create, build and run C++23 packages.
+const char help_text[] = R"(Create, build, run and test C++23 packages.
 
 Usage:
     cxx new <name> [--lib]                Create a package
     cxx build [--release]                 Compile the package and its dependencies
     cxx run [--release] [-- args...]      Build, then run the program
+    cxx test [--release] [filter]         Build and run the tests whose names contain
+                                          the filter
 
 Options:
     --lib           Create a library instead of a program
@@ -31,10 +33,13 @@ Result<Options> parse_options(const std::vector<std::string>& args) {
         options.command = Command::build;
     else if (command == "run")
         options.command = Command::run;
+    else if (command == "test")
+        options.command = Command::test;
     else
         return Error{"unknown command '" + command + "'", "", 0, help};
 
-    bool builds = options.command == Command::build || options.command == Command::run;
+    bool builds = options.command != Command::create && options.command != Command::version;
+    bool takes_name = options.command == Command::create || options.command == Command::test;
     for (std::size_t i = 1; i < args.size(); i++) {
         const std::string& arg = args[i];
         if (arg == "-h" || arg == "--help") {
@@ -51,7 +56,7 @@ Result<Options> parse_options(const std::vector<std::string>& args) {
             options.library = true;
         } else if (arg.starts_with('-')) {
             return Error{"unknown option '" + arg + "' for 'cxx " + command + "'", "", 0, help};
-        } else if (options.command == Command::create && options.name.empty()) {
+        } else if (takes_name && options.name.empty()) {
             options.name = arg;
         } else {
             return Error{"unexpected argument '" + arg + "'", "", 0,

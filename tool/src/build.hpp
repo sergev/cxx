@@ -7,6 +7,7 @@
 
 struct BuildOptions {
     bool release = false;
+    bool tests = false;  // build the tests instead of the program
     bool quiet = false;  // show only errors, and nothing on standard output
 };
 

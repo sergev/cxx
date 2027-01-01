@@ -334,6 +334,87 @@ int main() {
     equal "$err" $'warning 1\nsrc/main.cpp:15: panic: stop'
 }
 
+# greet [line]...: a library with a test file that contains the given lines
+greet() {
+    package greet
+    printf '\n[dev-dependencies]\ntest = { path = "%s/test" }\n' "$packages" >>greet/cxx.toml
+    echo 'export module greet;
+export namespace greet { int add(int a, int b) { return a + b; } }' >greet/src/lib.cppm
+    mkdir -p greet/tests
+    printf '%s\n' 'import greet;' 'import test;' "$@" >greet/tests/greet.cpp
+}
+
+test_tests_pass() {
+    greet 'test::Case adds{"adds", [] { test::equal(greet::add(2, 2), 4); }};' \
+        'test::Case other{"other", [] { test::check(true); }};'
+    cd greet/src
+    expect 0 "$cxx" test
+    equal "$out$err" "2 passed, 0 failed"
+    expect 0 "$cxx" test add
+    equal "$out" "1 passed, 0 failed"
+    expect 1 "$cxx" test nothing
+    contains "$out" "there are no tests with 'nothing' in their names"
+    expect 0 "$cxx" test --release
+    expect 0 "$cxx" build
+    expect 0 "$cxx" test
+    # a program and its library can be tested too, without the program
+    echo 'int main() { return 1; }' >main.cpp
+    expect 0 "$cxx" test
+}
+
+test_tests_fail() {
+    greet 'import core;' \
+        'test::Case adds{"adds", [] {' \
+        '    test::equal(greet::add(2, 2), 5);' \
+        '    test::not_equal(1, 1);' \
+        '    test::check(false);' \
+        '    test::panics([] {});' \
+        '    test::panics([] { core::panic("one"); }, "two");' \
+        '}};' \
+        'test::Case bad{"bad", [] { core::panic("stop"); }};' \
+        'test::Case good{"good", [] {}};'
+    printf 'core = { path = "%s/core" }\n' "$packages" >>greet/cxx.toml
+    cd greet
+    expect 1 "$cxx" test
+    equal "$out" 'tests/greet.cpp:5: the values are not equal
+    left:  4
+    right: 5
+tests/greet.cpp:6: the values are equal
+    left:  1
+    right: 1
+tests/greet.cpp:7: the condition is false
+tests/greet.cpp:8: there was no panic
+tests/greet.cpp:9: the panic has another message: one
+FAILED adds
+tests/greet.cpp:11: panic: stop
+FAILED bad
+1 passed, 2 failed'
+}
+
+test_tests_errors() {
+    greet
+    cd greet
+    expect 0 "$cxx" test
+    equal "$out" "there are no tests"
+    echo 'import num;' >tests/greet.cpp
+    expect 1 "$cxx" test
+    contains "$err" "tests/greet.cpp:1: error: module 'num' is imported, but is not in [dev-dependencies]"
+    # other files may not use [dev-dependencies]
+    printf 'export module greet;\nimport test;\n' >src/lib.cppm
+    expect 1 "$cxx" test
+    contains "$err" "src/lib.cppm:2: error: module 'test' is imported, but is not in [dependencies]"
+    cd ..
+    package app
+    echo 'int main() {}' >app/src/main.cpp
+    cd app
+    expect 1 "$cxx" test
+    contains "$err" "the package has no tests"
+    mkdir tests
+    touch tests/a.cpp
+    expect 1 "$cxx" test
+    contains "$err" "tests need the package 'test' in [dev-dependencies]"
+}
+
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail
 error() {
     echo "$2" >"$1"

@@ -53,7 +53,7 @@ not included.
 
 | Section | Contents |
 |---|---|
-| `[dev-dependencies]` | Like `[dependencies]`, for tests and examples only. Not used by `cxx build` |
+| `[dev-dependencies]` | Like `[dependencies]`, for tests and examples only. They may depend on this package |
 | `[features]` *later* | Each key is a feature, each value an array of other features it enables |
 | `[target.macos.dependencies]`, `[target.linux.dependencies]` *later* | Dependencies for one system |
 | `[profile.debug]`, `[profile.release]` *later* | `opt-level`, from 0 to 3, and `debug`, true or false |
@@ -66,6 +66,7 @@ not included.
 | `src/main.cpp` | `main()` of the program. It belongs to no module |
 | other `src/**/*.cppm` | A partition: `export module <name>:<part>;` or `module <name>:<part>;` |
 | other `src/**/*.cpp` | Implementation: `module <name>;` |
+| `tests/**/*.cpp` | Tests. They belong to no module, and may import the package itself |
 
 - There must be a `src/lib.cppm`, a `src/main.cpp` or both.
 - Partitions and implementation files need a `src/lib.cppm`. Without one there is no

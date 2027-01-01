@@ -27,17 +27,18 @@ cxx.toml:7: error: unknown key 'licence' in [package]
 | 2 | The command line is wrong |
 
 `cxx run` returns the status of the program. If the program cannot be built, the status
-is 1.
+is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 
 ## The `build` directory
 
 | Path in the main package | Contents |
 |---|---|
-| `build/<profile>/<name>` | The program |
+| `build/<profile>/<name>` | The program, or `<name>-tests` |
 | `build/<profile>/build.ninja` | Instructions for Ninja, written by every build |
 | `build/<profile>/obj/<package>/<file>-<hash>` | Object file (`.o`) and compiled module (`.pcm`) |
-| `build/scan.json` | Modules provided and imported by each source file |
+| `build/<profile>/scan.json` | Modules provided and imported by each source file |
 
+- The profile is `debug`, `release`, `test` or `test-release`.
 - The hash covers the source file, the compiler version, all flags, and the hashes of the
   imported modules. Ninja compiles a file when no result with that name exists.
 - Editing an implementation file compiles only that file. Editing a module interface or a
@@ -55,4 +56,5 @@ is 1.
 ## Tests
 
 `tool/bootstrap.sh test` builds the tool and runs the unit tests in `tool/tests/`.
-`tool/tests/e2e.sh` runs the finished program in temporary directories.
+`tool/tests/e2e.sh` runs the finished program in temporary directories. `packages/test.sh`
+runs `cxx test` in all library packages.

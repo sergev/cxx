@@ -49,9 +49,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `io` and `test`
 
-- [ ] **2.20** `cxx test [filter]`: read `[dev-dependencies]`, generate `main`, build all of
-      `tests/` into one program, return nonzero on failure. Decide how a panic in one
-      test is reported.
 - [ ] **2.21** Write tests for all seven packages and run them in continuous integration.
       Add the test file to the `cxx new --lib` template.
 

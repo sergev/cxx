@@ -103,6 +103,10 @@ Result<void> check_modules(const std::vector<Package>& packages, const std::vect
             if (!provides.empty())
                 return error("src/main.cpp cannot define a module", "module", "");
             break;
+        case SourceKind::test:
+            if (!provides.empty())
+                return error("a test cannot define a module", "module", "");
+            break;
         }
 
         if (!provides.empty())
@@ -120,8 +124,10 @@ Result<void> check_modules(const std::vector<Package>& packages, const std::vect
                     return error(part.empty() ? "this package has no library to import"
                                               : "module '" + own + "' has no partition '" + part + "'",
                                  "import", part.empty() ? name : part);
-            } else if (!manifest.find_dependency(package)) {
-                return error("module '" + package + "' is imported, but is not in [dependencies]",
+            } else if (bool is_test = unit.kind == SourceKind::test;
+                       !manifest.find_dependency(package, is_test)) {
+                return error("module '" + package + "' is imported, but is not in [" +
+                                 (is_test ? "dev-dependencies]" : "dependencies]"),
                              "import", package,
                              "add '" + package + "' to '" + manifest.file + "'");
             }

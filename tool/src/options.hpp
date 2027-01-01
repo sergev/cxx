@@ -6,13 +6,13 @@
 
 #include "result.hpp"
 
-enum class Command { help, version, create, build, run };
+enum class Command { help, version, create, build, run, test };
 
 struct Options {
     Command command = Command::help;
-    bool release = false;                // build, run
+    bool release = false;                // build, run, test
     bool library = false;                // new
-    std::string name{};                  // new
+    std::string name{};                  // new; for test, the filter
     std::vector<std::string> arguments{};  // run: passed to the program
 };
 

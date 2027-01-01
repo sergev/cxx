@@ -39,6 +39,20 @@ int main(int argc, char** argv) {
         command.insert(command.end(), options->arguments.begin(), options->arguments.end());
         return report(os::execute(command));
     }
+    case Command::test: {
+        auto dir = find_package_root(os::current_directory());
+        if (!dir)
+            return report(dir.error());
+        auto program = build(*dir, {.release = options->release, .tests = true, .quiet = true});
+        if (!program)
+            return report(program.error());
+        std::vector<std::string> command = {*program};
+        if (!options->name.empty())
+            command.push_back(options->name);
+        // Tests run in the directory of the package, so that they find their files.
+        auto status = os::run(command, *dir);
+        return status ? *status : report(status.error());
+    }
     case Command::create:
         if (auto r = create_package(os::current_directory(), options->name, options->library); !r)
             return report(r.error());

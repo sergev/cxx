@@ -3,8 +3,9 @@
 A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
-> **Status: early development.** `cxx new`, `cxx build` and `cxx run` work, for packages in
-> local directories. The library, `cxx test` and the repository do not exist yet.
+> **Status: early development.** All commands except `cxx publish` work, for packages in
+> local directories. The first library packages exist, and are in `packages/`. The repository
+> does not exist yet.
 > [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview
@@ -79,7 +80,7 @@ To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx
 | `cxx new <name> [--lib]` | Create a package |
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [-- args...]` | Build, then run the program |
-| `cxx test [filter]` | Build and run the tests |
+| `cxx test [--release] [filter]` | Build and run the tests |
 | `cxx publish` | Add the package to the repository |
 
 **`cxx new`** creates a directory with a manifest, a source file and a `.gitignore`.
@@ -311,12 +312,16 @@ Modules cannot export macros, so tests are objects that register themselves:
 import greet;
 import test;
 
-test::Case adds{"adds", [] {
+static test::Case adds{"adds", [] {
     test::equal(greet::add(2, 2), 4);
 }};
 ```
 
-Tests use the package through its exported interface.
+Tests use the package through its exported interface. All test files become one program, so
+names in different files must not clash: `static` and unnamed namespaces take care of that.
+
+An assertion that fails is reported with its place and its values, and the test goes on. A
+panic ends the test, but not the other tests.
 
 ## Repositories
 

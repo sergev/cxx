@@ -14,6 +14,11 @@ TEST(valid_command_lines) {
     CHECK(run && run->release && run->arguments.size() == 3);
     CHECK_EQUAL(run->arguments[1], "--");
     CHECK(!parse_options({"build"})->release);
+
+    auto test = parse_options({"test", "--release", "name"});
+    CHECK(test && test->command == Command::test && test->release);
+    CHECK_EQUAL(test->name, "name");
+    CHECK(parse_options({"test"})->name.empty());
 }
 
 TEST(wrong_command_lines) {
@@ -24,4 +29,5 @@ TEST(wrong_command_lines) {
     CHECK(!parse_options({"new"}));
     CHECK(!parse_options({"new", "a", "b"}));
     CHECK(!parse_options({"build", "--"}));
+    CHECK(!parse_options({"test", "a", "b"}));
 }

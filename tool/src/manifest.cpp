@@ -10,10 +10,14 @@ using toml::Kind;
 static bool is_digit(char c) { return c >= '0' && c <= '9'; }
 static bool is_lower(char c) { return c >= 'a' && c <= 'z'; }
 
-const Dependency* Manifest::find_dependency(std::string_view wanted) const {
+const Dependency* Manifest::find_dependency(std::string_view wanted, bool for_tests) const {
     for (const auto& dependency : dependencies)
         if (dependency.name == wanted)
             return &dependency;
+    if (for_tests)
+        for (const auto& dependency : dev_dependencies)
+            if (dependency.name == wanted)
+                return &dependency;
     return nullptr;
 }
 
