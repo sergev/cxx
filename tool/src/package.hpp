@@ -29,3 +29,10 @@ struct Package {
 
     bool has(SourceKind kind) const;
 };
+
+// Looks for cxx.toml in `dir` and its parents. Returns the directory that has it.
+Result<std::string> find_package_root(const std::string& dir);
+
+// Loads the package in `dir` and everything it depends on. Each package comes after its
+// dependencies, so the requested one is the last.
+Result<std::vector<Package>> load_packages(const std::string& dir);

@@ -38,8 +38,6 @@ using the system's C++ library, in `tool/`.
 
 ### Reading a package
 
-- [ ] **1.10** Load `path` dependencies recursively. Report cycles, and two different
-      packages with the same name.
 
 ### Building
 
