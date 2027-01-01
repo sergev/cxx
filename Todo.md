@@ -36,7 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.8** `random`: system entropy and generators.
 - [ ] **4.9** Add threads to `sys`. On Linux without libc this includes creating threads,
       their stacks and thread-local storage.
 - [ ] **4.10** `sync`: `Atomic`, `Mutex`, `Condition`, `Arc`. Make the heap in
