@@ -17,6 +17,18 @@ Result<Span<const u8>> BufferedReader::fill() {
 }
 
 Result<usize> BufferedReader::read(Span<u8> buffer) {
+    if (!partial_.is_empty()) {
+        Str rest = partial_.as_str().slice_from(taken_);
+        usize count = core::min(rest.size(), buffer.size());
+        if (count > 0)
+            __builtin_memcpy(buffer.data(), rest.data(), count);
+        taken_ += count;
+        if (taken_ == partial_.size()) {
+            partial_.clear();
+            taken_ = 0;
+        }
+        return count;
+    }
     // A large request does not need the detour.
     if (start_ == end_ && buffer.size() >= sizeof buffer_)
         return source_.read(buffer);
@@ -32,26 +44,34 @@ Result<usize> BufferedReader::read(Span<u8> buffer) {
 
 Result<bool> BufferedReader::read_line(String& line) {
     line.clear();
-    String pending;  // of a line that is longer than the buffer
+    if (taken_ > 0) {
+        partial_ = String(partial_.slice(taken_, partial_.size()));
+        taken_ = 0;
+    }
     for (;;) {
         auto data = fill();
         if (!data)
             return data.error();
-        if (data->is_empty() && pending.is_empty())
+        if (data->is_empty() && partial_.is_empty())
             return false;
         Str available(reinterpret_cast<const char*>(data->data()), data->size());
         auto end = text::position_of(available, "\n");
         Str part = available.slice(0, end.value_or(available.size()));
         start_ += part.size() + (end ? 1 : 0);
         if (!end && !available.is_empty()) {
-            pending.append(part);
+            partial_.append(part);
             continue;
         }
-        // Check the whole line: a character may have been divided between two pieces.
-        pending.append(part);
-        Str whole = pending;
+        // Most lines are completely in the buffer, and need not be copied twice.
+        String start = core::move(partial_);
+        Str whole = part;
+        if (!start.is_empty()) {
+            start.append(part);
+            whole = start;
+        }
         if (end)
             whole = text::strip_suffix(whole, "\r").value_or(whole);
+        // Check the whole line: a character may have been divided between two pieces.
         if (text::position_of_invalid(core::bytes_of(whole)))
             return Error::invalid_text();
         line.append(whole);

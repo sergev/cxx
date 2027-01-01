@@ -22,6 +22,22 @@ private:
     usize step_;
 };
 
+// Fails with "timed out" every second time.
+class TimedReader : public io::Reader {
+public:
+    TimedReader(Str text, usize step) : source_(text, step) {}
+    io::Result<usize> read(Span<u8> buffer) override {
+        late_ = !late_;
+        if (late_)
+            return io::Error(sys::Error(io::ErrorKind::timed_out));
+        return source_.read(buffer);
+    }
+
+private:
+    SlowReader source_;
+    bool late_ = false;
+};
+
 // Remembers how often it was called. Fails when the limit is reached.
 class CountingWriter : public io::Writer {
 public:
@@ -96,6 +112,36 @@ static test::Case reading_lines{"read_line", [] {
     io::BufferedReader wrong_reader(wrong);
     test::check(*wrong_reader.read_line(line));
     test::check(wrong_reader.read_line(line).error().is_invalid_text());
+}};
+
+static test::Case lines_after_errors{"read_line after an error", [] {
+    String line;
+    auto next = [&](io::BufferedReader& reader) -> String {
+        for (;;) {
+            auto more = reader.read_line(line);
+            if (more)
+                return *more ? line.clone() : String("the end");
+            test::check(more.error().is(io::ErrorKind::timed_out));
+            test::check(line.is_empty());
+        }
+    };
+    for (usize step : {usize(1), usize(3), usize(100)}) {
+        TimedReader source("one\n\ntw\u00f6\r\nlast", step);
+        io::BufferedReader reader(source);
+        for (Str expected : std::initializer_list<Str>{"one", "", "tw\u00f6", "last", "the end"})
+            test::equal(next(reader), expected);
+    }
+
+    // `read` gets what has arrived of a line, too.
+    TimedReader source("abcdef\ng\n", 4);
+    io::BufferedReader reader(source);
+    test::check(!reader.read_line(line));
+    test::check(!reader.read_line(line));  // "abcd" is there
+    u8 byte[1];
+    test::equal(*reader.read(byte), 1u);
+    test::equal(byte[0], 'a');
+    test::equal(next(reader), "bcdef");
+    test::equal(next(reader), "g");
 }};
 
 static test::Case buffering{"BufferedWriter", [] {

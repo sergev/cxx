@@ -24,9 +24,6 @@ These change existing names or behavior, or are about safety.
 
 - **`io::BufferedReader::read_line` has no limit.** A client that never sends the end of a line
   fills the memory of a server. It needs a limit, or a second function with one.
-- **`read_line` loses data after an error.** If the connection is slow and `read` fails with "timed
-  out", the part of the line that had arrived is gone. So a timeout cannot be used to look at
-  something else for a moment. The part should stay in the buffer.
 - **Nobody can interrupt `accept` or `read`.** `store` connects to itself to end `accept`, and looks
   every 200 ms whether it should stop. `TcpStream` and `TcpListener` need a function that another
   thread can call.

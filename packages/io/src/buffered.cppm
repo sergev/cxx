@@ -18,6 +18,9 @@ public:
 
     // Reads a line, which replaces the contents of `line`. The end of the line, "\n" or
     // "\r\n", is not included. Returns false if there are no more lines.
+    //
+    // If reading fails, for example with "timed out", the part of the line that has arrived is kept,
+    // and the next call goes on with it. A line that is not UTF-8 is skipped.
     Result<bool> read_line(String& line);
 
 private:
@@ -27,6 +30,10 @@ private:
     Reader& source_;
     usize start_ = 0, end_ = 0;
     u8 buffer_[8192];
+    // The start of a line that has not arrived completely, and how much of it `read` has taken. It
+    // comes before what is in the buffer.
+    String partial_;
+    usize taken_ = 0;
 };
 
 // Collects data for another writer, which must outlive this one.
