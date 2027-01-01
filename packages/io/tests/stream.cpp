@@ -144,6 +144,40 @@ static test::Case lines_after_errors{"read_line after an error", [] {
     test::equal(next(reader), "g");
 }};
 
+static test::Case long_lines{"read_line with a limit", [] {
+    for (usize step : {usize(1), usize(3), usize(100)}) {
+        SlowReader source("12345\r\n12345\n123456\nend\n123456", step);
+        io::BufferedReader reader(source);
+        String line;
+        test::check(*reader.read_line(line, 5));
+        test::equal(line, "12345");
+        test::check(*reader.read_line(line, 5));
+        for (int i = 0; i < 2; i++)
+            test::check(reader.read_line(line, 5).error().is_too_long());
+        test::check(*reader.read_line(line, 6));
+        test::equal(line, "123456");
+        test::check(*reader.read_line(line, 5));
+        test::equal(line, "end");
+        test::check(reader.read_line(line, 5).error().is_too_long());
+        test::check(*reader.read_line(line));
+        test::equal(line, "123456");
+        test::check(!*reader.read_line(line, 0));
+    }
+    // Without an end, it stops soon.
+    String large;
+    while (large.size() < 100000)
+        large.append("0123456789");
+    io::MemoryReader source(large.as_str());
+    io::BufferedReader reader(source);
+    String line;
+    test::check(reader.read_line(line, 10000).error().is_too_long());
+    u8 rest[1];
+    usize size = 0;
+    while (*reader.read(rest) > 0)
+        size++;
+    test::equal(size, large.size());
+}};
+
 static test::Case buffering{"BufferedWriter", [] {
     using Mode = io::BufferedWriter::Mode;
     CountingWriter target;

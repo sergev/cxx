@@ -42,7 +42,7 @@ Result<usize> BufferedReader::read(Span<u8> buffer) {
     return count;
 }
 
-Result<bool> BufferedReader::read_line(String& line) {
+Result<bool> BufferedReader::read_line(String& line, usize limit) {
     line.clear();
     if (taken_ > 0) {
         partial_ = String(partial_.slice(taken_, partial_.size()));
@@ -57,9 +57,12 @@ Result<bool> BufferedReader::read_line(String& line) {
         Str available(reinterpret_cast<const char*>(data->data()), data->size());
         auto end = text::position_of(available, "\n");
         Str part = available.slice(0, end.value_or(available.size()));
-        start_ += part.size() + (end ? 1 : 0);
+        start_ += part.size();
         if (!end && !available.is_empty()) {
             partial_.append(part);
+            // The last byte may belong to the end of the line.
+            if (partial_.size() - 1 > limit)
+                return Error::too_long();
             continue;
         }
         // Most lines are completely in the buffer, and need not be copied twice.
@@ -71,6 +74,13 @@ Result<bool> BufferedReader::read_line(String& line) {
         }
         if (end)
             whole = text::strip_suffix(whole, "\r").value_or(whole);
+        if (whole.size() > limit) {
+            if (start.is_empty())
+                start = String(part);
+            partial_ = core::move(start);
+            return Error::too_long();
+        }
+        start_ += end ? 1 : 0;
         // Check the whole line: a character may have been divided between two pieces.
         if (text::position_of_invalid(core::bytes_of(whole)))
             return Error::invalid_text();

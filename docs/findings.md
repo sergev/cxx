@@ -22,8 +22,6 @@ were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::sp
 
 These change existing names or behavior, or are about safety.
 
-- **`io::BufferedReader::read_line` has no limit.** A client that never sends the end of a line
-  fills the memory of a server. It needs a limit, or a second function with one.
 - **Nobody can interrupt `accept` or `read`.** `store` connects to itself to end `accept`, and looks
   every 200 ms whether it should stop. `TcpStream` and `TcpListener` need a function that another
   thread can call.

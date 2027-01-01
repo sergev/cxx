@@ -21,7 +21,11 @@ public:
     //
     // If reading fails, for example with "timed out", the part of the line that has arrived is kept,
     // and the next call goes on with it. A line that is not UTF-8 is skipped.
-    Result<bool> read_line(String& line);
+    //
+    // Fails with "too long" if the line has more than `limit` bytes. It is kept too, so a higher limit
+    // can still get it. Always use a limit for what comes from strangers: a line without an end would
+    // fill the memory.
+    Result<bool> read_line(String& line, usize limit = core::max_of<usize>);
 
 private:
     // The bytes that are read but not used yet. Gets more if there are none.
