@@ -15,7 +15,7 @@ The stages match the README roadmap. Finished ones are removed from this file:
 | 4 | The rest of the library | `packages/*/src/lib.cppm` |
 | 5 | The tool builds itself | [docs/tool.md](docs/tool.md) |
 
-These are not the *bootstrap* stages 0, 1 and 2 of the `cxx` tool, which are always called
+These are not the *bootstrap* stages 1 and 2 of the `cxx` tool, which are always called
 "bootstrap stage N" here.
 
 ## Decisions to make

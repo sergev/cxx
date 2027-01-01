@@ -69,7 +69,7 @@ The first version supports Clang only, on macOS and Linux. It needs upstream LLV
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
-To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx`. Then run
+To build the tool itself, run `tool/bootstrap/bootstrap.sh`. The result is `tool/build/cxx`. Then run
 `packages/publish.sh` once, which puts the library into the local repository.
 
 ## The `cxx` tool
@@ -151,12 +151,11 @@ control.
 ### Bootstrapping
 
 The tool is written in C++23 with the standard library below, and is built by itself. A new
-machine has neither, so `tool/bootstrap.sh` starts with something else:
+machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 
-- **Stage 0** is an older version that uses the system's C++ library. A small script builds it.
-- **Stage 1** is the present tool, built by stage 0.
-- **Stage 2** is the same, built by stage 1. This is the finished tool. If it builds itself once
-  more, the result is identical.
+- **Stage 1** is built by Ninja alone, from a list of all source files that is kept in Git.
+- **Stage 2** is the same tool, built by stage 1. This is the finished tool. If it builds itself
+  once more, the result is identical.
 
 [docs/tool.md](docs/tool.md) has the details.
 

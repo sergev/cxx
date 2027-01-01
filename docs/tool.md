@@ -63,21 +63,29 @@ library, so that the tests can use it. `tool/workspace.toml` connects it with th
 
 ## Bootstrap
 
-The tool needs itself to be built. `tool/bootstrap.sh` solves this on a new machine, in three
-stages and about 15 seconds:
+The tool needs itself to be built. `tool/bootstrap/bootstrap.sh` solves this on a new machine, in
+two stages and about 7 seconds. The files named below are in `tool/bootstrap/`.
 
 | Stage | What | Built by |
 |---|---|---|
-| 0 | An older version that uses the C++ library of the system, in `tool/stage0/` | any C++23 compiler, from `CXX` or `c++` |
-| 1 | The present tool | stage 0 |
-| 2 | The present tool, which becomes `tool/build/cxx` | stage 1 |
+| 1 | The tool, in `tool/build/bootstrap/` | Ninja, with the list of files in `bootstrap.ninja` |
+| 2 | The tool, which becomes `tool/build/cxx` | stage 1 |
 
-Stage 2 can differ from stage 1, because the tool may build programs in another way than stage 0.
-But from there on nothing may change: `tool/bootstrap.sh check` also builds stage 3 with stage 2,
-here and in a copy of the sources in another directory. All three programs must be identical, byte
-for byte.
+Stage 2 differs from stage 1, because the tool builds programs in another way than
+`bootstrap.ninja`. But from there on nothing may change: `bootstrap.sh check` also builds stage 3
+with stage 2, here and in a copy of the sources in another directory. All three programs must be
+identical, byte for byte.
 
-[tool/stage0/README.md](../tool/stage0/README.md) says what stage 0 must be able to do.
+`bootstrap.ninja` names every source file of the tool and of the packages it uses, and what each
+one imports. Files for one system are in `bootstrap.macos.ninja` and `bootstrap.linux.ninja`.
+Do not edit them: after adding, removing or renaming a source file, or changing its imports, run
+`update-bootstrap.sh`, which needs a working `tool/build/cxx`. `bootstrap.sh check` fails if they
+are out of date.
+
+- The compiler flags are in `bootstrap.sh`. If the tool or the library needs a new one, add it
+  there and in `tool/src/toolchain.cpp`.
+- The list has no flags for single files, so the tool and the packages it uses cannot have
+  features.
 
 To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The result is
 `build/debug/cxx`; set `CXX_TOOL` to its absolute path to run the end-to-end tests with it. Keep a
