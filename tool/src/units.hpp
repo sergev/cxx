@@ -17,6 +17,9 @@ struct Unit {
     ModuleInfo module{};  // set after the scan
     // Indexes of the files that provide the imported modules, set by sort_units.
     std::vector<std::size_t> dependencies{};
+    // Where the results go, without the extension: "shape/area-0123456789abcdef".
+    // Set by name_results.
+    std::string result{};
 };
 
 // Lists the files to compile: everything in the main package, which is the last one, and
@@ -30,6 +33,12 @@ Result<void> check_modules(const std::vector<Package>& packages, const std::vect
 // Puts each file after those it imports, and sets `dependencies`. The order depends only on
 // the contents. `dir` is the main package, for messages.
 Result<std::vector<Unit>> sort_units(const std::vector<Unit>& units, const std::string& dir);
+
+// Names the results of each file after a hash of everything that affects them: the source,
+// the compiler, its flags, and the same for all imported modules. So a file with the right
+// name is never out of date. `units` must be sorted; `compiler` has the version and flags.
+void name_results(const std::vector<Package>& packages, std::vector<Unit>& units,
+                  const std::string& compiler);
 
 // The line with the module declaration (`keyword` is "module") or the import of `name`.
 // Returns 0 if it is not found.

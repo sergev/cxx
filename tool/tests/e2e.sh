@@ -96,6 +96,55 @@ test_build() {
     contains "$out" "no work to do"
 }
 
+# compiled: the source files that the last command compiled, in alphabetical order
+compiled() {
+    echo "$out" | sed -n 's/.*Compiling //p' | LC_ALL=C sort | tr '\n' ' '
+}
+
+test_rebuild() {
+    make_app
+    cd app
+    expect 0 "$cxx" build
+
+    # an implementation file affects nothing else
+    echo '// comment' >>../shape/src/perimeter.cpp
+    expect 0 "$cxx" build
+    equal "$(compiled)" "../shape/src/perimeter.cpp "
+
+    # `num` is imported only by perimeter.cpp
+    sed -i.bak 's/x \* 2/x * 3/' ../num/src/lib.cppm
+    expect 0 "$cxx" build
+    equal "$(compiled)" "../num/src/lib.cppm ../shape/src/perimeter.cpp "
+    expect 21 build/debug/app
+
+    # a partition affects everything that reaches it
+    echo '// comment' >>../shape/src/area.cppm
+    expect 0 "$cxx" build
+    equal "$(compiled)" "../shape/src/area.cppm ../shape/src/lib.cppm ../shape/src/perimeter.cpp src/main.cpp "
+
+    # only the contents count
+    touch ../num/src/lib.cppm src/main.cpp
+    expect 0 "$cxx" build
+    contains "$out" "no work to do"
+
+    # old results are removed: five objects and three modules are left
+    equal "$(find build/debug/obj -type f | wc -l | tr -d ' ')" 8
+}
+
+test_new_import_and_removed_file() {
+    make_app
+    cd app
+    expect 0 "$cxx" build
+    rm ../shape/src/area.cppm
+    expect 1 "$cxx" build
+    contains "$err" "../shape/src/lib.cppm:2: error: module 'shape' has no partition ':area'"
+    echo 'export module shape:area;
+import num;
+export namespace shape { int area(int a, int b) { return num::twice(a * b); } }' >../shape/src/area.cppm
+    expect 0 "$cxx" build
+    expect 30 build/debug/app
+}
+
 test_build_library() {
     make_app
     cd shape

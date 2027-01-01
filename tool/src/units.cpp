@@ -2,6 +2,7 @@
 
 #include "os.hpp"
 #include "path.hpp"
+#include "sha256.hpp"
 
 std::vector<Unit> list_units(const std::vector<Package>& packages) {
     const std::string& root = packages.back().dir;
@@ -185,4 +186,20 @@ Result<std::vector<Unit>> sort_units(const std::vector<Unit>& units, const std::
         return Error{"modules import each other: " + chain, path::join(dir, units[last].path)};
     }
     return std::move(sorter.sorted);
+}
+
+void name_results(const std::vector<Package>& packages, std::vector<Unit>& units,
+                  const std::string& compiler) {
+    std::vector<std::string> keys;
+    for (auto& unit : units) {
+        // The path is part of the result too: in messages and in debug information.
+        std::string text = compiler + "\n" + unit.path + "\n" + unit.hash;
+        for (auto dependency : unit.dependencies)
+            text += "\n" + keys[dependency];
+        keys.push_back(sha256(text));
+
+        std::string name = path::filename(unit.path);
+        unit.result = packages[unit.package].manifest.name + "/" + name.substr(0, name.rfind('.')) +
+                      "-" + keys.back().substr(0, 16);
+    }
 }

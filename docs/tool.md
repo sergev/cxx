@@ -29,6 +29,23 @@ cxx.toml:7: error: unknown key 'licence' in [package]
 `cxx run` returns the status of the program. If the program cannot be built, the status
 is 1.
 
+## The `build` directory
+
+| Path in the main package | Contents |
+|---|---|
+| `build/<profile>/<name>` | The program |
+| `build/<profile>/build.ninja` | Instructions for Ninja, written by every build |
+| `build/<profile>/obj/<package>/<file>-<hash>` | Object file (`.o`) and compiled module (`.pcm`) |
+| `build/scan.json` | Modules provided and imported by each source file |
+
+- The hash covers the source file, the compiler version, all flags, and the hashes of the
+  imported modules. Ninja compiles a file when no result with that name exists.
+- Editing an implementation file compiles only that file. Editing a module interface or a
+  partition also compiles everything that imports it, directly or not, even if only a
+  comment changed. Put code that changes often into implementation files.
+- A successful build removes results that it does not use.
+- Only files whose contents changed are scanned again.
+
 ## Code
 
 - The tool must compile with any C++23 compiler, without exceptions or RTTI.

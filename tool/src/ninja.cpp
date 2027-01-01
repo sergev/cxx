@@ -2,22 +2,12 @@
 
 #include <algorithm>
 
-// "../text/src/lib.cppm" -> "build/debug/obj/up/text/src/lib.cppm"
-static std::string result_path(const Plan& plan, const Unit& unit) {
-    std::string path = unit.path, result = plan.directory + "/obj/";
-    while (path.starts_with("../")) {
-        result += "up/";
-        path.erase(0, 3);
-    }
-    return result + path;
-}
-
 std::string object_path(const Plan& plan, const Unit& unit) {
-    return result_path(plan, unit) + ".o";
+    return plan.directory + "/obj/" + unit.result + ".o";
 }
 
 std::string module_path(const Plan& plan, const Unit& unit) {
-    return result_path(plan, unit) + ".pcm";
+    return plan.directory + "/obj/" + unit.result + ".pcm";
 }
 
 // For a place where Ninja expects a path.
@@ -103,9 +93,11 @@ std::string generate_ninja(const Plan& plan, const Toolchain& toolchain) {
         }
         command.insert(command.end(), {"-c", unit.path, "-o", object});
 
-        text += "\nbuild " + outputs + ": run " + escape_path(unit.path);
+        text += "\nbuild " + outputs + ": run";
         if (!inputs.empty())
             text += " |" + inputs;
+        // The names of the results change with the source, so its time does not matter.
+        text += " || " + escape_path(unit.path);
         text += "\n  command = " + command_line(command) + "\n  text = Compiling " + unit.path + "\n";
         objects += " " + escape_path(object);
         link.push_back(object);

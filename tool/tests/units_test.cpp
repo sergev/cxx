@@ -72,3 +72,21 @@ TEST(sorted_units) {
     CHECK_EQUAL(cycle.error().message, "modules import each other: a:x -> a:y -> a:x");
     CHECK_EQUAL(cycle.error().file, "/w/x");
 }
+
+TEST(result_names) {
+    auto names = [](const std::string& compiler, const std::string& b_hash) {
+        std::vector<Unit> units = {{0, SourceKind::library, "../b/src/lib.cppm", b_hash},
+                                   {1, SourceKind::implementation, "src/x/i.cpp", "1"},
+                                   {1, SourceKind::program, "src/main.cpp", "1", {}, {0}}};
+        name_results(two_packages(), units, compiler);
+        return units;
+    };
+    auto first = names("clang", "1"), edited = names("clang", "2"), other = names("gcc", "1");
+    CHECK(first[0].result.starts_with("b/lib-"));
+    CHECK(first[1].result.starts_with("a/i-") && first[1].result.size() == 4 + 16);
+    CHECK(first[0].result != edited[0].result);
+    CHECK(first[1].result == edited[1].result);
+    CHECK(first[2].result != edited[2].result);
+    for (int i = 0; i < 3; i++)
+        CHECK(first[i].result != other[i].result);
+}

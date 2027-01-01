@@ -1,5 +1,7 @@
 #include "build.hpp"
 
+#include <set>
+
 #include "json.hpp"
 #include "ninja.hpp"
 #include "os.hpp"
@@ -91,6 +93,22 @@ static Result<void> scan_units(const Toolchain& toolchain, const std::string& di
     return cache.save();
 }
 
+// Removes results of earlier builds that this one does not use.
+static Result<void> remove_old_results(const std::string& dir, const Plan& plan) {
+    std::set<std::string> used;
+    for (const auto& unit : plan.units)
+        used.insert(unit.result);
+    const std::string results = path::join(dir, plan.directory + "/obj");
+    auto files = os::list_files(results);
+    if (!files)
+        return files.error();
+    for (const auto& file : *files)
+        if (!used.contains(file.substr(0, file.rfind('.'))))
+            if (auto r = os::remove_file(path::join(results, file)); !r)
+                return r;
+    return {};
+}
+
 Result<std::string> build(const std::string& dir, const BuildOptions& options) {
     auto packages = load_packages(dir);
     if (!packages)
@@ -115,6 +133,10 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
     if (!sorted)
         return sorted.error();
     plan.units = *sorted;
+    std::string compiler = toolchain->version;
+    for (const auto& flag : toolchain->compile_flags(options.release))
+        compiler += "\n" + flag;
+    name_results(*packages, plan.units, compiler);
 
     const std::string ninja_file = plan.directory + "/build.ninja";
     if (auto r = os::write_file(path::join(dir, ninja_file), generate_ninja(plan, *toolchain)); !r)
@@ -127,5 +149,7 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
         return status.error();
     if (*status != 0)
         return Error{"the build failed"};
+    if (auto r = remove_old_results(dir, plan); !r)
+        return r.error();
     return plan.program.empty() ? "" : path::join(dir, plan.program);
 }

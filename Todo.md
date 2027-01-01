@@ -41,8 +41,6 @@ using the system's C++ library, in `tool/`.
 
 ### Building
 
-- [ ] **1.17** Store compiled modules under a hash of source, flags, compiler version and
-      dependencies. Needs SHA-256.
 
 ### Commands
 
