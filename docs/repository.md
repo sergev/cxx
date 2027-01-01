@@ -156,8 +156,8 @@ Any web server will do. It needs no special settings, except that missing files 
 404. Copy new archives to the server before the indexes.
 
 The library is at <https://cxxpkgs.github.io>, which GitHub Pages serves from the repository
-[cxxpkgs.github.io](https://github.com/cxxpkgs/cxxpkgs.github.io). To add packages, run
-`tool/make-site.py` with a clone of it as the directory, then commit and push. All files of a commit
+[cxxpkgs.github.io](https://github.com/cxxpkgs/cxxpkgs.github.io). To add packages,
+follow the steps in [Releases](#releases). All files of a commit
 appear at once, though copies in caches can be 10 minutes old. The file `.nojekyll` must
 stay, so that GitHub serves the files as they are. It is a trial: until the first release, packages
 can change there without a new version.
@@ -358,9 +358,23 @@ From the first release on, a published version never changes, and each package h
   calls. Tests in the workspace do not notice if it does not, because they use the newest code.
 - The tool `cxx` is not in the repository, and its version has nothing to do with those of the library.
 
-`tool/check-versions.py` compares all packages with the published ones, and finds those that need a
+`tool/release.py check` compares all packages with the published ones, and finds those that need a
 higher version by the first or the fourth rule. Whether a change can break a program is for people to
 decide.
 
 Each release gets a Git tag such as `io-0.1.0`, or `cxx-0.1.0` for the tool. `packages/` has only the
 newest version of each package.
+
+### Releases
+
+`tool/release.py` releases all packages in `packages/` and `extra/` whose version is not published yet:
+
+1. `tool/release.py prepare` raises their requirements, and checks the versions. Commit and push the
+   result, and wait until CI has passed.
+2. `tool/release.py site <clone>` adds the new versions to a clone of the website. It takes only what
+   is committed, builds every new package with the published versions of the others and not with the
+   workspace, and stops at any warning. If anything is wrong, it does not change the clone.
+3. Look at the changes in the clone, then commit and push them there. **From this moment on, these
+   versions can never change.**
+4. `tool/release.py tag` compares the packages with the website and sets the tags. This must be the
+   same commit as in step 2. Then run `git push --tags`.

@@ -16,9 +16,8 @@ After this, published versions never change. So everything that is hard to chang
 
 - [ ] **A5** Publish the library to `cxxpkgs.github.io` for good, set the Git tags, and remove the
       word "trial" there and in the documents. The trial versions 0.1.0 are replaced, for the last time.
-      Write a script for releases, which also raises the requirements and builds without the workspace:
-      see "Versions of the library" in [docs/repository.md](docs/repository.md). Then let CI run
-      `tool/check-versions.py`.
+      Delete `index/` and `packages/` in the clone of the website first, then follow the steps of
+      "Releases" in [docs/repository.md](docs/repository.md). Then let CI run `tool/release.py check`.
 - [ ] **A7** Let CI make programs `cxx` for macOS and for Linux on x86-64 and arm64, and attach them
       to a release on GitHub, with checksums. Nobody should need to build the tool to try it.
 - [ ] **A8** Write `docs/start.md`: from an empty machine to a program with a dependency and a test.

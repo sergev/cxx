@@ -1112,29 +1112,80 @@ test_examples() {
     contains "$err" "the package is a library"
 }
 
-test_check_versions() {
+test_release() {
     own_home
-    local check="$tests/../check-versions.py" repo=$CXX_HOME/repo
-    release low 0.1.0 1
-    release mid 0.1.0 1 low 0.1
-    mkdir mid/build
-    echo x >mid/build/x
-    echo x >mid/.hidden
-    expect 0 "$check" "$repo" low mid
-    equal "$out" "2 packages, 0 need another version"
-    echo '// changed' >>low/src/lib.cppm
-    expect 1 "$check" "$repo" low mid
-    equal "$err" "error: low has changed since 0.1.0 was published, and needs a new version"
-    sed -i.bak 's/0.1.0/0.2.0/' low/cxx.toml
-    sed -i.bak 's/0.1.0/0.1.1/; s/low = .*/low = "0.2"/' mid/cxx.toml
+    export GIT_CONFIG_GLOBAL=$PWD/gitconfig GIT_CONFIG_NOSYSTEM=1
+    git config --global user.name test
+    git config --global user.email test@example.com
+    mkdir -p library/tool library/packages site
+    cp "$tests/../release.py" "$tests/../make-site.py" library/tool
+    echo 'directories = ["."]' >library/packages/workspace.toml
+    local low mid release=$PWD/library/tool/release.py site=$PWD/site
+    export CXX_TOOL=$cxx
+    cd library/packages
+    package low
+    package mid
+    echo 'low = "0.1"' >>mid/cxx.toml
+    echo 'export module low;
+export namespace low { int value() { return 1; } }' >low/src/lib.cppm
+    echo 'export module mid;
+import low;
+export namespace mid { int value() { return low::value(); } }' >mid/src/lib.cppm
+    touch low/LICENSE mid/LICENSE
+    (cd .. && git init -q && git add . && git commit -qm one)
+    (cd "$site" && git init -q)
+
+    expect 0 "$release" check "$site"
+    equal "$out" "All versions are right. New: low 0.1.0, mid 0.1.0"
+    expect 0 "$release" site "$site"
+    equal "$(ls "$site/packages"/*)" "$site/packages/low:"$'\n'"0.1.0.zip"$'\n\n'"$site/packages/mid:"$'\n'"0.1.0.zip"
+    expect 1 "$release" site "$site"
+    contains "$err" "has changes that are not committed"
+    (cd "$site" && git add . && git commit -qm one)
+    expect 0 "$release" site "$site"
+    equal "$out" "There is nothing new"
+    expect 0 "$release" tag "$site"
+    equal "$(git tag | tr '\n' ' ')" "low-0.1.0 mid-0.1.0 "
+    expect 0 "$release" tag "$site"
+    contains "$out" "0 new tags"
+
+    # `mid` uses something new
+    echo 'export namespace low { int more() { return 2; } }' >>low/src/lib.cppm
+    sed -i.bak 's/low::value/low::more/' mid/src/lib.cppm
+    rm mid/src/lib.cppm.bak
+    expect 1 "$release" check "$site"
+    contains "$err" "error: low has changed since 0.1.0 was published, and needs a new version"
+    contains "$err" "error: 2 of 2 packages need another version"
+    sed -i.bak 's/0.1.0/0.1.1/' low/cxx.toml mid/cxx.toml
     rm low/cxx.toml.bak mid/cxx.toml.bak
-    expect 1 "$check" "$repo" low mid
-    contains "$err" "error: mid 0.1.1 needs 'low' 0.2, which is incompatible with 0.1"
-    sed -i.bak 's/0.1.1/0.2.0/' mid/cxx.toml
+    git commit -qam two
+    expect 1 "$release" site "$site"
+    contains "$err" "error: mid needs the present version of 'low'"
+    expect 0 "$release" prepare "$site"
+    contains "$out" "mid 0.1.1 now needs low 0.1.1"
+    contains "$(cat mid/cxx.toml)" 'low = "0.1.1"'
+    git commit -qam three
+    expect 0 "$release" site "$site"
+    equal "$(ls "$site/packages/mid" | tr '\n' ' ')" "0.1.0.zip 0.1.1.zip "
+    equal "$(cd "$site" && git status --porcelain | grep -c '^ M packages')" 0
+    (cd "$site" && git add . && git commit -qm two)
+
+    # An incompatible version goes on through the packages that use it.
+    sed -i.bak 's/0.1.1/0.2.0/' low/cxx.toml
+    sed -i.bak 's/^version = .*/version = "0.1.2"/' mid/cxx.toml
+    rm low/cxx.toml.bak mid/cxx.toml.bak
+    expect 1 "$release" prepare "$site"
+    contains "$err" "error: mid 0.1.2 needs 'low' 0.2.0, which is incompatible with 0.1.1"
+    sed -i.bak 's/0.1.2/0.2.0/' mid/cxx.toml
     rm mid/cxx.toml.bak
-    expect 0 "$check" "$repo" low mid
-    expect 1 "$check" nothing low
-    contains "$err" "error: there is no directory 'nothing'"
+    expect 0 "$release" check "$site"
+
+    # A mistake does not change the site.
+    echo broken >>mid/src/lib.cppm
+    git commit -qam four
+    expect 1 "$release" site "$site"
+    contains "$err" "error: 'cxx publish' has failed for mid:"
+    equal "$(cd "$site" && git status --porcelain)" ""
 }
 
 # The library from the repository, as it is after a fresh clone.
