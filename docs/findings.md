@@ -18,54 +18,26 @@ What worked well: the packages fit together, errors as values are easy to pass o
 were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::spawn` and
 `io::Writer` did just what was needed.
 
-## Change before the release
+## Still missing
 
-These change existing names or behavior, or are about safety.
-
-- **`return r.error();` does not compile if the error is a `String`,** or another type that cannot
-  be copied. It must be `return core::move(r.error());`. This happened in `search` and `fetch`. A
-  `Result` that is not used any more could give its error away, or a small function such as
-  `pass_on(r)` could do it.
-
-## Missing in the library
+Everything else on the list was added or decided. These are larger, and are tasks of stage E in
+[Todo.md](../Todo.md):
 
 | What | Where it was needed | Package |
 |---|---|---|
 | Options of the command line, with help text | All three; about 300 lines | new |
 | Regular expressions | `search`; about 380 lines | new |
-| Small and large letters: `to_lower`, comparing without them | `search`, `fetch` | `text` |
-| Repeating a text or a character, and a width that is known only when the program runs | `search` | `text`, `fmt` |
-| Bytes as hexadecimal digits, and back | `fetch`, `store`; also in the tool and in examples | `text` or `fmt` |
-| Sizes such as "1.5 MB" | `fetch` | `fmt` |
-| Decoding `%20` in an address | `fetch`, `store` | `http` |
-| A view of bytes as text, if they are UTF-8 | `search` uses `reinterpret_cast` | `text` |
-| Reading everything from a `Reader` as bytes; there is only `read_text` | `search` | `io` |
-| Cutting a file to a size | `store` writes it again instead | `fs` |
 | Going on after Ctrl-C, to end properly | `fetch`, `store` | `sys` |
 | The width of the terminal | `fetch`: long names spoil the display | `io` |
 | A pool of threads, or a channel between them | `search`, `fetch` each wrote one | `thread`, `sync` |
 
-## Awkward
+## Decided
 
-- `is_ready ? "a" : "bcd"` cannot be used as a `Str`, because the two literals have different types.
-  One must be `Str("a")`. The message of the compiler does not say so.
-- `Option(x)` and `Option<T>(x)` are not the same: the first does not compile.
-- `Vec` has `slice`, but no `slice_from`, which `Str` and `Span` have.
-- `String` has no `+=`; it is called `append`. Maybe that is right, but everybody will try it.
-- `Vec`, `Span`, `Timestamp` and `Option` cannot be formatted with `{}`. At least for tests and for
-  finding mistakes that would help.
-- An `Atomic` cannot be moved, so there is no `Vec<Atomic<T>>`. `fetch` has a `Box` for each one.
-- Each partition needs its own list of `using core::Str;` and so on. Together the three programs
-  have 24 such lines.
-- `UdpSocket::receive_from` cannot be ended by another thread, as `TcpListener::accept` can with
-  `shut_down`.
-
-## The tool
-
-- **Paths of packages are long in messages:**
-  `../../../../../../private/tmp/.../core/0.1.0-4497f4ce/src/option.cppm`. The short form
-  `core-0.1.0/src/option.cppm`, which panics have, would be better, but editors cannot open it.
-- A wrong `{...}` in a format gives four messages, and the useful one, the text in `wrong_format`,
-  is in the middle.
-- Every program needs the packages `core`, `text` and `collections` in its manifest. `cxx new` could
-  add them.
+- `String` has `append` and no `+=`, because the same thing has one name everywhere.
+- An `Atomic` cannot be moved: another thread could use it at that moment. A list needs
+  `Vec<Box<Atomic<T>>>`.
+- `cxx new` adds only the packages that its program uses. `cxx add` will make others easy.
+- A file need not repeat `using core::Str;` and so on. `using namespace core;` is fine in a file that is
+  not a module interface, and in an interface outside of `export`.
+- A wrong `{...}` in a format gives several messages, because the compiler explains every step. The text
+  in `wrong_format` says what is wrong.

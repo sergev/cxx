@@ -1124,6 +1124,11 @@ test_published_library() {
     printf 'import core;\nimport io;\nint main() { core::Option<int> x; return *x; }\n' >src/main.cpp
     expect 134 "$cxx" run
     equal "$err" "core-0.1.0/src/option.cppm:$(grep -n 'auto&& operator\*' "$packages/core/src/option.cppm" | cut -d: -f1 | awk '{print $1+1}'): panic: the Option has no value"
+    # an error of the compiler names the file in ~/.cxx, without ../../..
+    printf 'import io;\nstruct No {};\nint main() { io::println("{}", No()); }\n' >src/main.cpp
+    expect 1 "$cxx" run
+    contains "$err" "$(printf '\n')$CXX_HOME/packages/io/0.1.0-"
+    case $err in *../*) fail "a relative path in: $err" ;; esac
 }
 
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail

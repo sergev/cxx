@@ -23,7 +23,10 @@ Vec<Unit> list_units(const Vec<Package>& packages) {
     Str root = packages.last()->directory;
     Vec<Unit> units;
     for (auto [i, package] : algo::enumerate(packages)) {
-        String directory = fs::relative_path(root, package.directory);
+        // Messages of the compiler have these paths. From a project to ~/.cxx, a relative one would be
+        // long, and in a template the compiler even puts the absolute path of the project before it.
+        String directory = package.label.is_empty() ? fs::relative_path(root, package.directory)
+                                                    : package.directory.clone();
         for (const Source& source : package.sources) {
             if (source.kind == SourceKind::program && i != packages.size() - 1)
                 continue;

@@ -42,6 +42,7 @@ come first; this file adds the details.
   uses the `Allocator` interface directly, which reports the failure.
 - An error type has a function `Str message() const`, which gives a few words in lower case.
   `fmt` uses it to format the error.
+- An error type that owns memory also has `clone()`. Then `return r.error();` passes it on.
 - A function that may panic because of its arguments takes `core::Location at =
   core::Location::here()` as its last parameter, so that the message names the caller.
 - A panic does not run destructors.

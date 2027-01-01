@@ -122,7 +122,8 @@ static Result<void> remove_old_results(Str directory, const Plan& plan) {
 
 // Makes the places that panics report short, and the same on every machine. In a template they
 // come from a compiled module, and then the compiler makes them absolute. So every file needs
-// the flags for all packages. The last one that matches wins.
+// the flags for all packages. The last one that matches wins. Packages with a label have absolute
+// paths; see `list_units`.
 static Vec<String> path_flags(const Vec<Package>& packages) {
     Str root = packages.last()->directory;
     Vec<String> flags;
@@ -130,9 +131,7 @@ static Vec<String> path_flags(const Vec<Package>& packages) {
     for (const Package& package : packages) {
         if (package.label.is_empty())
             continue;
-        String directory = fs::relative_path(root, package.directory);
-        flags.push(fmt::format("-fmacro-prefix-map={}/={}/", directory, package.label));
-        flags.push(fmt::format("-fmacro-prefix-map={}/{}/={}/", root, directory, package.label));
+        flags.push(fmt::format("-fmacro-prefix-map={}/={}/", package.directory, package.label));
     }
     return flags;
 }

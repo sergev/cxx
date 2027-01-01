@@ -1,4 +1,5 @@
 import core;
+import fs;
 import cxx;
 import test;
 import text;
@@ -32,11 +33,14 @@ static test::Case listing{"list_units", [] {
     packages[0].features = strings({"default", "fast_io"});
     auto units = list_units(packages);
     test::equal(units.size(), 3u);
-    test::equal(units[0].path, "../b/src/lib.cppm");
+    // absolute for a package from a repository, otherwise relative
+    test::equal(units[0].path, fs::join(packages[0].directory, "src/lib.cppm"));
     test::equal(units[0].shown, "b-1.0.0/src/lib.cppm");
     test::check(units[0].flags == strings({"-DCXX_FEATURE_FAST_IO=1"}));
     test::equal(units[1].path, "src/lib.cppm");
     test::equal(units[2].path, "src/main.cpp");
+    packages[0].label = String();
+    test::equal(list_units(packages)[0].path, "../b/src/lib.cppm");
 }};
 
 static test::Case modules{"check_modules", [] {
