@@ -24,30 +24,32 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
+| 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl`; replace it later |
 
 ## Stage 6: Remote repository
 
 ### Downloading
 
-- [ ] **6.1** Extend `docs/repository.md` with the remote layout, archive format, caching
+- [x] **6.1** Extend `docs/repository.md` with the remote layout, archive format, caching
       and error handling.
 - [ ] **6.2** Accept an `https://` address in `config.toml`. Download and cache index files.
-- [ ] **6.3** Download and unpack archives, then verify checksums. Reject entries that
+- [ ] **6.3** Add package `deflate` to `extra/`: decompress, with a limit for the size, and CRC-32.
+      Test it with damaged data too.
+- [ ] **6.4** Download and unpack zip archives, then verify checksums. Reject entries that
       would be written outside the package directory.
-- [ ] **6.4** Build without a network when everything needed is already cached.
-- [ ] **6.5** Write a script that turns a local repository into a static site, and put it on a web
+- [ ] **6.5** Build without a network when everything needed is already cached.
+- [ ] **6.6** Write a script that turns a local repository into a static site, and put it on a web
       server.
-- [ ] **6.6** Test failures: lost connection, damaged archive, missing version.
+- [ ] **6.7** Test failures: lost connection, damaged archive, missing version.
 
 ### Publishing
 
-- [ ] **6.7** Decide the package name policy, which is an open question in the README.
-- [ ] **6.8** Design accounts, tokens and package ownership. Write down the security model.
-- [ ] **6.9** Build the service: check identity, validate the package, store the archive,
+- [ ] **6.8** Decide the package name policy, which is an open question in the README.
+- [ ] **6.9** Design accounts, tokens and package ownership. Write down the security model.
+- [ ] **6.10** Build the service: check identity, validate the package, store the archive,
       update the index.
-- [ ] **6.10** Extend the publishing command to the remote service, and add yanking.
-- [ ] **6.11** Publish the standard library and make the remote repository the default.
+- [ ] **6.11** Extend the publishing command to the remote service, and add yanking.
+- [ ] **6.12** Publish the standard library and make the remote repository the default.
 
 **Done when** a new machine with only Clang, Ninja and `cxx` can build the README example
 from the remote repository, and a second author can publish a package.

@@ -382,7 +382,7 @@ that each package version is a compressed archive:
 
 ```
 https://<host>/index/io.toml
-https://<host>/packages/io/0.1.0.tar.gz
+https://<host>/packages/io/0.1.0.zip
 ```
 
 Downloading needs only static files, so any web server or CDN can act as a mirror. A

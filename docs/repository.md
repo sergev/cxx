@@ -10,6 +10,7 @@ ideas; this file has the details.
 | `config.toml` | Settings. Optional |
 | `repo/` | The local repository, unless `config.toml` names another one |
 | `packages/<name>/<version>-<hash>/` | Packages taken from a repository |
+| `index/<hash>/<name>.toml` | Index files of a remote repository. Planned, see [below](#remote-repositories) |
 | `git/<name>-<hash>/<commit>/` | Packages taken from Git |
 | `lock` | Keeps two `cxx` processes from changing these files at once |
 
@@ -73,6 +74,147 @@ not contain control characters or backslashes.
 3. The checksum is `sha256:` and the SHA-256 of these lines.
 
 The lines have the format of `sha256sum`. Permissions and times do not count.
+
+## Remote repositories
+
+> Planned for stage 6 of [Todo.md](../Todo.md). `cxx` refuses such an address until then.
+
+A remote repository is a set of files on a web server. `cxx` only downloads from it. It is selected
+by its address:
+
+```toml
+[repository]
+default = "https://packages.example.com"
+```
+
+The address may contain a port and a path, but no user name, password, `?` or `#`. A `/` at the end
+makes no difference. It must start with `https://`. Only for `localhost`, `127.0.0.1` and `[::1]`
+can it be `http://`, which is meant for tests.
+
+### Layout on the server
+
+| Address | Contents |
+|---|---|
+| `<address>/index/<name>.toml` | The same file as in a local repository |
+| `<address>/packages/<name>/<version>.zip` | The files of one version |
+
+- The server answers 404 or 410 for a package that does not exist. Every other status except 200
+  is an error, so that a broken server does not look like a missing package.
+- It may redirect, up to 5 times, but not from `https://` to `http://`.
+- An archive never changes, so it can be cached forever. An index changes when a version is
+  published or yanked, and should be cached for a few minutes at most.
+- When a version is added, its archive must be there before the index mentions it.
+- There is no number for the version of this format. An incompatible one gets another address.
+
+### Archive
+
+A zip file. The archive of `io` 0.1.0 contains one directory `io-0.1.0/`, and in it the
+[files of the package](#files-of-a-package).
+
+A zip file lists its contents twice: in a header before each file, and in the central directory at
+the end. Programs that believe different lists see different files. So `cxx` accepts only a simple
+form, in which both must agree and nothing can hide:
+
+- The file starts with the first entry. Each entry begins where the one before it ends, in the
+  order of the central directory, which follows the last entry. Then comes the end record, without
+  a comment, and nothing after it.
+- Both headers of an entry have the same name, flags, method, CRC-32 and sizes.
+- The method is 0 (stored) or 8 (deflate).
+- There is no encryption, no zip64, no division into several files, no extra fields, and no sizes
+  after the data (flag bit 3).
+- Entries are ordinary files and directories. The name of a directory ends with `/`, and it has no
+  contents. If the attributes contain a Unix file type, it must be the same. Links are errors.
+- The data of each file has exactly the size and the CRC-32 in the headers, and uses all of its
+  compressed bytes.
+
+The names have rules too:
+
+- They are UTF-8, whether or not flag bit 11 says so.
+- Each one starts with `<name>-<version>/`. It has no empty part, `.` or `..`, and is not absolute.
+- The rest is a path that could be published: no hidden names, no `build/` or `cxx.lock` at the
+  top, no control characters or backslashes.
+- No file appears twice, and none has the name of a directory.
+
+The archive has at most 32 MiB, and its files together at most 256 MiB. `cxx` stops when the data of
+a file is longer than its header says, so a small archive cannot fill the memory or the disk.
+
+Owners, permissions and times are ignored. Directories need no entries of their own.
+
+`zip -X -r` and the module `zipfile` of Python create such archives. The `tar` of macOS does not,
+because it writes the sizes after the data.
+
+### Downloading
+
+`cxx` runs the program `curl`, which is not needed as long as the repository is local. It is to be
+replaced when the library has TLS. `cxx` unpacks the archives itself, so no entry can be written to
+a wrong place, whatever the archive says.
+
+- `curl` ignores `~/.curlrc`, but uses the usual variables, such as `https_proxy` and
+  `CURL_CA_BUNDLE`.
+- It gives up if there is no connection after 10 seconds, or if less than 1 KB/s arrives for 30
+  seconds. Problems that may be temporary, such as the status 503, are tried 2 more times.
+- Several files are downloaded at once where possible.
+
+A package is fetched like this:
+
+1. Download the archive to a temporary file in `~/.cxx/packages/<name>/`.
+2. Check the rules for the headers and names above. Only then unpack it into a temporary directory
+   next to it.
+3. Compare the [checksum](#checksum) of the files with the one in the index.
+4. Give the directory its final name, and delete the archive.
+
+After an error both are deleted. What is left of an interrupted attempt is never used, and the next
+one removes it.
+
+The checksum does not protect against the owner of the server, who also writes the index. It
+finds damage, and together with `cxx.lock` it makes sure that a version stays what it was when it
+was first used.
+
+### Caching
+
+Packages are cached without limit, because they never change. Their directories have the checksum in
+the name, so it does not matter which repository they came from.
+
+Index files are kept in `index/<hash>/<name>.toml`, where the hash is the first 16 digits of the
+SHA-256 of the address without a `/` at the end. They can change, so there are two cases:
+
+| Case | Index |
+|---|---|
+| The version comes from `cxx.lock`, and the cached index has it | The cached one; the server is not asked |
+| Everything else: no `cxx.lock`, a changed requirement, or a version that is not in the cache | Downloaded again, but only once in each run of `cxx` |
+
+- So a project with a `cxx.lock` needs the network only for packages that are not in the cache.
+- An old index does little harm. The lowest acceptable version is used, so new versions change
+  nothing. It can only lack a version that is needed, or not know that one was yanked.
+- An index replaces the cached one only after it was read without errors.
+- "Not found" is not cached.
+
+### Errors
+
+If an index cannot be downloaded because the server cannot be reached or has a problem (a status of
+500 or more, or 429), `cxx` uses the cached one and prints a warning. It does not ask this server
+again in the same run, so that one without a network is not slow. Without a cached index, this
+is an error.
+
+Everything else stops the build. As always, the first line says what failed, and the note what to
+do or what `curl` says:
+
+| Problem | Message | Note |
+|---|---|---|
+| No `curl` | `packages come from '<address>', but the program 'curl' is not found` | |
+| No connection, or it was lost | `cannot download '<url>'` | `curl says: ...` |
+| A status other than 200, 404 or 410 | `cannot download '<url>'` | `the server answered with status 403` |
+| No index (404) | `package 'io', needed by 'app', is not in the repository` | the address |
+| No archive (404) | `the files of 'io' 0.1.0 are missing in the repository` | the URL |
+| The index is not valid | the usual messages for an index, with the URL as the file | |
+| The archive is damaged or too large | `the archive of 'io' 0.1.0 cannot be unpacked` | the reason |
+| The archive breaks a rule | `the archive of 'io' 0.1.0 is not allowed to contain '<path>'` | the rule |
+| Wrong checksum | `the files of 'io' 0.1.0 do not match the checksum in the index` | |
+| Different from `cxx.lock` | `'io' 0.1.0 in the repository is not the same as in cxx.lock` | as for a local one |
+
+Paths from an archive are shown with control characters replaced, since they can contain anything.
+
+`cxx publish` cannot add to a remote repository yet, and says so before it builds anything.
 
 ## Choosing versions
 
