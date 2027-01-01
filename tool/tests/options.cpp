@@ -1,0 +1,41 @@
+import core;
+import cxx;
+import test;
+import text;
+
+using namespace cxx;
+
+static Result<Options> parse(std::initializer_list<Str> arguments) {
+    return parse_options(Vec<Str>(arguments));
+}
+
+static test::Case valid{"valid command lines", [] {
+    test::check(parse({})->command == Command::help);
+    test::check(parse({"--version"})->command == Command::version);
+    test::check(parse({"build", "--help"})->command == Command::help);
+
+    auto create = *parse({"new", "--lib", "greet"});
+    test::check(create.command == Command::create && create.library);
+    test::equal(create.name, "greet");
+
+    auto run = *parse({"run", "--release", "--", "--release", "--", "x"});
+    test::check(run.release && run.arguments == strings({"--release", "--", "x"}));
+    test::check(!parse({"build"})->release);
+    test::equal(parse({"run", "--example", "sum"})->example, "sum");
+
+    auto tests = *parse({"test", "--release", "name"});
+    test::check(tests.command == Command::test && tests.release);
+    test::equal(tests.name, "name");
+    test::check(parse({"test"})->name.is_empty());
+    test::check(parse({"build", "--features", "a,b"})->features == strings({"a", "b"}));
+}};
+
+static test::Case wrong{"wrong command lines", [] {
+    test::equal(parse({"biuld"}).error().message, "unknown command 'biuld'");
+    test::equal(parse({"build", "--lib"}).error().message, "unknown option '--lib' for 'cxx build'");
+    test::equal(parse({"run", "x"}).error().message, "unexpected argument 'x'");
+    for (auto& arguments : std::initializer_list<Vec<Str>>{
+             {"new"}, {"new", "a", "b"}, {"build", "--"}, {"test", "a", "b"}, {"build", "--features"},
+             {"build", "--features", "--release"}, {"run", "--example"}})
+        test::check(!parse_options(arguments));
+}};

@@ -1,0 +1,108 @@
+module cxx;
+
+import core;
+import algo;
+import collections;
+import fmt;
+import text;
+
+namespace cxx {
+
+const Str help_text = R"(Create, build, run and test C++23 packages.
+
+Usage:
+    cxx new <name> [--lib]                Create a package
+    cxx build [--release]                 Compile the package and its dependencies
+    cxx run [--release] [-- args...]      Build, then run the program
+    cxx test [--release] [filter]         Build and run the tests whose names contain
+                                          the filter
+    cxx publish                           Add the package to the repository
+
+Options:
+    --lib           Create a library instead of a program
+    --release       Optimize
+    --example name  Run examples/<name>.cpp instead of the program
+    --features a,b  Enable features of the package (build, run and test)
+    -h, --help      Show this text
+    -V, --version   Show the version
+)";
+
+static constexpr struct {
+    Str name;
+    Command command;
+} commands[] = {
+    {"new", Command::create}, {"build", Command::build},     {"run", Command::run},
+    {"test", Command::test},  {"publish", Command::publish},
+};
+
+Result<Options> parse_options(const Vec<Str>& arguments) {
+    constexpr Str help = "'cxx --help' lists the commands and options";
+    auto wrong = [](Str message, Str note) { return Error(message, "", 0, note); };
+    Options options;
+    if (arguments.is_empty())
+        return options;
+
+    Str command = arguments[0];
+    if (command == "-h" || command == "--help" || command == "help")
+        return options;
+    if (command == "-V" || command == "--version") {
+        options.command = Command::version;
+    } else {
+        auto found = algo::find_if(commands, [&](const auto& c) { return c.name == command; });
+        if (!found)
+            return wrong(fmt::format("unknown command '{}'", command), help);
+        options.command = found->command;
+    }
+
+    bool builds = options.command == Command::build || options.command == Command::run ||
+                  options.command == Command::test;
+    bool takes_name = options.command == Command::create || options.command == Command::test;
+    // Takes the value of the option before it. Nothing if it is missing.
+    auto value_at = [&](usize i) -> Option<Str> {
+        if (i >= arguments.size() || arguments[i].is_empty() || text::starts_with(arguments[i], "-"))
+            return core::none;
+        return arguments[i];
+    };
+    for (usize i = 1; i < arguments.size(); i++) {
+        Str argument = arguments[i];
+        if (argument == "-h" || argument == "--help") {
+            options.command = Command::help;
+            return options;
+        }
+        if (argument == "--" && options.command == Command::run) {
+            for (Str rest : algo::skip(arguments, i + 1))
+                options.arguments.emplace(rest);
+            break;
+        }
+        if (argument == "--release" && builds) {
+            options.release = true;
+        } else if (argument == "--features" && builds) {
+            auto names = value_at(++i);
+            if (!names)
+                return wrong("'--features' needs a list of names such as 'a,b'", help);
+            for (Str name : text::split(*names, ","))
+                options.features.emplace(name);
+        } else if (argument == "--example" && options.command == Command::run) {
+            auto name = value_at(++i);
+            if (!name)
+                return wrong("'--example' needs a name", help);
+            options.example = String(*name);
+        } else if (argument == "--lib" && options.command == Command::create) {
+            options.library = true;
+        } else if (text::starts_with(argument, "-")) {
+            return wrong(fmt::format("unknown option '{}' for 'cxx {}'", argument, command), help);
+        } else if (takes_name && options.name.is_empty()) {
+            options.name = String(argument);
+        } else {
+            return wrong(fmt::format("unexpected argument '{}'", argument),
+                         options.command == Command::run
+                             ? Str("put arguments for the program after '--'")
+                             : help);
+        }
+    }
+    if (options.command == Command::create && options.name.is_empty())
+        return wrong("'cxx new' needs the name of the package", help);
+    return options;
+}
+
+}  // namespace cxx

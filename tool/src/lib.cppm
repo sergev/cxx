@@ -4,3 +4,11 @@ export module cxx;
 
 export import :error;
 export import :os;
+export import :options;
+export import :report;
+export import :version;
+export import :manifest;
+export import :contents;
+export import :repository;
+export import :lock;
+export import :select;

@@ -1,0 +1,26 @@
+// The command line.
+export module cxx:options;
+
+import core;
+import :error;
+
+export namespace cxx {
+
+enum class Command : u8 { help, version, create, build, run, test, publish };
+
+struct Options {
+    Command command = Command::help;
+    bool release = false;       // build, run, test
+    Vec<String> features{};     // build, run, test
+    String example{};           // run
+    bool library = false;       // new
+    String name{};              // new; for test, the filter
+    Vec<String> arguments{};    // run: passed to the program
+};
+
+// `arguments` does not include the name of the program.
+Result<Options> parse_options(const Vec<Str>& arguments);
+
+extern const Str help_text;
+
+}  // namespace cxx

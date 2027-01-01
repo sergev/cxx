@@ -92,8 +92,8 @@ String concat(const Parts&... parts) {
 }
 
 // All texts of a range in one String: join(names, ", ") gives "a, b, c".
-template <class R> requires(!core::ConvertibleTo<const R&, Str>)
-String join(const R& parts, Str separator) {
+template <class R> requires(!core::ConvertibleTo<R&, Str>)
+String join(R&& parts, Str separator) {
     String result;
     bool is_first = true;
     for (const auto& part : parts) {
