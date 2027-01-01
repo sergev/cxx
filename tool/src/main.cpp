@@ -22,14 +22,14 @@ int main(int argc, char** argv) {
         auto dir = find_package_root(os::current_directory());
         if (!dir)
             return report(dir.error());
-        auto program = build(*dir, {.release = options->release});
+        auto program = build(*dir, {.release = options->release, .features = options->features});
         return program ? exit_success : report(program.error());
     }
     case Command::run: {
         auto dir = find_package_root(os::current_directory());
         if (!dir)
             return report(dir.error());
-        auto program = build(*dir, {.release = options->release, .quiet = true});
+        auto program = build(*dir, {.release = options->release, .features = options->features, .quiet = true});
         if (!program)
             return report(program.error());
         if (program->empty())
@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
         auto dir = find_package_root(os::current_directory());
         if (!dir)
             return report(dir.error());
-        auto program = build(*dir, {.release = options->release, .tests = true, .quiet = true});
+        auto program = build(*dir, {.release = options->release, .tests = true, .features = options->features, .quiet = true});
         if (!program)
             return report(program.error());
         std::vector<std::string> command = {*program};

@@ -1,5 +1,7 @@
 #include "options.hpp"
 
+#include <algorithm>
+
 const char help_text[] = R"(Create, build, run and test C++23 packages.
 
 Usage:
@@ -13,6 +15,7 @@ Usage:
 Options:
     --lib           Create a library instead of a program
     --release       Optimize
+    --features a,b  Enable features of the package (build, run and test)
     -h, --help      Show this text
     -V, --version   Show the version
 )";
@@ -56,6 +59,14 @@ Result<Options> parse_options(const std::vector<std::string>& args) {
         }
         if (arg == "--release" && builds) {
             options.release = true;
+        } else if (arg == "--features" && builds) {
+            if (++i == args.size() || args[i].empty() || args[i].starts_with('-'))
+                return Error{"'--features' needs a list of names such as 'a,b'", "", 0, help};
+            for (std::size_t start = 0; start <= args[i].size();) {
+                auto end = std::min(args[i].find(',', start), args[i].size());
+                options.features.push_back(args[i].substr(start, end - start));
+                start = end + 1;
+            }
         } else if (arg == "--lib" && options.command == Command::create) {
             options.library = true;
         } else if (arg.starts_with('-')) {

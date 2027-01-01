@@ -30,6 +30,7 @@ struct Package {
     // "core-0.1.0" for a package from a repository or from Git, where the directory has a long
     // name that says nothing. Otherwise "".
     std::string label{};
+    std::vector<std::string> features{};  // that are enabled, sorted
 
     bool has(SourceKind kind) const;
 };
@@ -46,4 +47,7 @@ Result<void> use_tests(Package& package);
 //
 // For tests, this includes the packages in [dev-dependencies]. They may depend on the requested
 // package. Its sources are then those in tests/ instead of src/main.cpp.
-Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests = false);
+//
+// `features` are enabled in the requested package, besides the default ones.
+Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests = false,
+                                           const std::vector<std::string>& features = {});

@@ -130,7 +130,7 @@ static std::vector<std::string> path_flags(const std::vector<Package>& packages)
 }
 
 Result<std::string> build(const std::string& dir, const BuildOptions& options) {
-    auto packages = load_packages(dir, options.tests);
+    auto packages = load_packages(dir, options.tests, options.features);
     if (!packages)
         return packages.error();
     auto toolchain = find_toolchain();

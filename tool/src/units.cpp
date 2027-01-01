@@ -15,6 +15,13 @@ std::vector<Unit> list_units(const std::vector<Package>& packages) {
                 continue;
             Unit unit{i, source.kind, path::join(dir, source.path)};
             unit.shown = label.empty() ? unit.path : label + "/" + source.path;
+            for (std::string name : packages[i].features) {
+                if (name == "default")
+                    continue;
+                for (char& c : name)
+                    c = c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+                unit.flags.push_back("-DCXX_FEATURE_" + name + "=1");
+            }
             units.push_back(std::move(unit));
         }
     }

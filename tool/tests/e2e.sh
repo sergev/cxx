@@ -653,6 +653,51 @@ test_publish() {
     contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
 }
 
+test_features() {
+    package low
+    printf '[features]\ndefault = ["one"]\none = []\ntwo = ["three"]\nthree = []\n' >>low/cxx.toml
+    echo 'export module low;
+#ifdef CXX_FEATURE_TWO
+import :two;
+#endif
+int sum = 0
+#ifdef CXX_FEATURE_ONE
+    + 1
+#endif
+#ifdef CXX_FEATURE_TWO
+    + two
+#endif
+#ifdef CXX_FEATURE_THREE
+    + 4
+#endif
+    ;
+export namespace low { int value() { return sum; } }' >low/src/lib.cppm
+    printf 'export module low:two;\nint two = 2;\n' >low/src/two.cppm
+    package mid
+    echo 'low = { path = "../low", features = ["two"] }' >>mid/cxx.toml
+    printf 'export module mid;\nimport low;\n' >mid/src/lib.cppm
+    package app low
+    printf '[features]\nextra = []\n' >>app/cxx.toml
+    echo 'import low;
+#ifdef CXX_FEATURE_EXTRA
+int main() { return 20 + low::value(); }
+#elifdef CXX_FEATURE_ONE
+#error "the features of a dependency are not visible here"
+#else
+int main() { return 10 + low::value(); }
+#endif' >app/src/main.cpp
+    cd app
+    expect 11 "$cxx" run
+    expect 21 "$cxx" run --features extra
+    sed -i.bak 's/^low = .*/&\nmid = { path = "..\/mid" }/' cxx.toml
+    expect 17 "$cxx" run                    # `mid` enables `two`, and that enables `three`
+    expect 1 "$cxx" build --features nothing
+    contains "$err" "the package has no feature 'nothing'"
+    sed -i.bak 's/"two"/"zwei"/' ../mid/cxx.toml
+    expect 1 "$cxx" build
+    contains "$err" "../mid/cxx.toml:6: error: package 'low' has no feature 'zwei'"
+}
+
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
     own_home
@@ -691,7 +736,6 @@ test_manifest_errors() {
     error cxx.toml "$start"$'\nlicence = "MIT"' "cxx.toml:4: error: unknown key 'licence' in [package]"
     error cxx.toml "$start"$'\n[dependencies]\nnothing = "0.1"' "cxx.toml:5: error: package 'nothing', needed by 'app', is not in the repository"
     error cxx.toml "$start"$'\n[dependencies]\nio = {path = "../io"}' "cxx.toml:5: error: dependency 'io': cannot open"
-    error cxx.toml "$start"$'\n[features]' "cxx.toml:4: error: [features] is not supported yet"
     error cxx.toml 'x' "cxx.toml:1: error: expected '=' after 'x'"
 }
 

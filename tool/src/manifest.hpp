@@ -15,6 +15,12 @@ struct Dependency {
     std::string path{};
     std::string git{};
     std::string tag{};  // with git
+    std::vector<std::string> features{};  // to enable in that package
+};
+
+struct Feature {
+    std::string name;
+    std::vector<std::string> enables{};  // other features of the package
 };
 
 struct Manifest {
@@ -27,10 +33,13 @@ struct Manifest {
     std::vector<Dependency> macos_dependencies{};  // from [target.macos.dependencies]
     std::vector<Dependency> linux_dependencies{};
     std::vector<Dependency> dev_dependencies{};
+    std::vector<Feature> features{};
 
     // The first section that is valid but not supported by this version of cxx.
     std::string unsupported{};
     int unsupported_line = 0;
+
+    const Feature* find_feature(std::string_view name) const;
 
     // The dependencies that count on this system.
     std::vector<Dependency> active_dependencies() const;

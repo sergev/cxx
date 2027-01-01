@@ -24,6 +24,13 @@ const Dependency* Manifest::find_dependency(std::string_view wanted, bool for_te
     return nullptr;
 }
 
+const Feature* Manifest::find_feature(std::string_view wanted) const {
+    for (const auto& feature : features)
+        if (feature.name == wanted)
+            return &feature;
+    return nullptr;
+}
+
 std::vector<Dependency> Manifest::active_dependencies() const {
     std::vector<Dependency> result = dependencies;
     const auto& system = os::is_macos ? macos_dependencies : linux_dependencies;
@@ -83,7 +90,7 @@ public:
         for (auto r : {load_package(*package),
                        load_dependencies(root.find("dependencies"), manifest.dependencies),
                        load_dependencies(root.find("dev-dependencies"), manifest.dev_dependencies),
-                       check_features(root.find("features")), check_targets(root.find("target")),
+                       load_features(root.find("features")), check_targets(root.find("target")),
                        check_profiles(root.find("profile"))})
             if (!r)
                 return r.error();
@@ -162,20 +169,37 @@ private:
                     return error(member.line,
                                  "'" + dependency.version + "' is not a version such as '0.1'");
             } else if (member.kind == Kind::table) {
-                if (auto r = allow(member, "dependency " + quoted, {"path", "git", "tag"}); !r)
+                if (auto r = allow(member, "dependency " + quoted,
+                                   {"version", "path", "git", "tag", "features"});
+                    !r)
                     return r;
                 for (const auto& part : member.members) {
+                    if (part.key == "features") {
+                        if (auto r = expect(part, Kind::array); !r)
+                            return r;
+                        for (const auto& item : part.items) {
+                            if (item.kind != Kind::string)
+                                return error(item.line, "'features' must contain strings");
+                            dependency.features.push_back(item.string);
+                        }
+                        continue;
+                    }
                     if (auto r = expect(part, Kind::string); !r)
                         return r;
                     if (part.string.empty())
                         return error(part.line, "'" + part.key + "' is empty");
-                    (part.key == "path"  ? dependency.path
-                     : part.key == "git" ? dependency.git
-                                         : dependency.tag) = part.string;
+                    (part.key == "version" ? dependency.version
+                     : part.key == "path"  ? dependency.path
+                     : part.key == "git"   ? dependency.git
+                                           : dependency.tag) = part.string;
                 }
-                if (dependency.path.empty() == dependency.git.empty())
+                if (!dependency.version.empty() + !dependency.path.empty() +
+                        !dependency.git.empty() != 1)
+                    return error(member.line, "dependency " + quoted +
+                                                  " needs one of 'version', 'path' and 'git'");
+                if (!dependency.version.empty() && !parse_version(dependency.version, 1))
                     return error(member.line,
-                                 "dependency " + quoted + " needs either 'path' or 'git'");
+                                 "'" + dependency.version + "' is not a version such as '0.1'");
                 if (dependency.git.empty() != dependency.tag.empty())
                     return error(member.line,
                                  "'git' and 'tag' must be used together in dependency " + quoted);
@@ -187,18 +211,27 @@ private:
         return {};
     }
 
-    Result<void> check_features(const toml::Value* features) {
+    Result<void> load_features(const toml::Value* features) {
         if (!features)
             return {};
         for (const auto& member : features->members) {
+            // The name becomes a part of a macro.
+            for (char c : member.key)
+                if (!is_lower(c) && !is_digit(c) && c != '_')
+                    return error(member.line, "'" + member.key +
+                                                  "' cannot be the name of a feature: only lowercase "
+                                                  "letters, digits and underscores are allowed");
             if (auto r = expect(member, Kind::array); !r)
                 return r;
-            for (const auto& item : member.items)
+            Feature feature{member.key};
+            for (const auto& item : member.items) {
                 if (item.kind != Kind::string || !features->find(item.string))
                     return error(item.line, "feature '" + member.key +
                                                 "' must list names of other features");
+                feature.enables.push_back(item.string);
+            }
+            manifest.features.push_back(std::move(feature));
         }
-        not_supported(features->line, "[features]");
         return {};
     }
 

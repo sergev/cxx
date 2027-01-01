@@ -42,8 +42,7 @@ debug = false
     CHECK_EQUAL(r->find_dependency("text")->path, "../text");
     CHECK_EQUAL(r->find_dependency("color")->tag, "v0.3.0");
     CHECK(!r->find_dependency("test"));
-    CHECK_EQUAL(r->unsupported, "[features]");
-    CHECK(r->unsupported_line == 15);
+    CHECK(r->features.size() == 2 && r->find_feature("unicode") && !r->find_feature("x"));
 }
 
 TEST(package_names) {
@@ -70,12 +69,16 @@ TEST(manifest_errors) {
     auto dependency = [](const std::string& line) { return error(package + "[dependencies]\n" + line); };
     CHECK_EQUAL(dependency("a = \"1.x\""), "5: '1.x' is not a version such as '0.1'");
     CHECK_EQUAL(dependency("a = 1"), "5: dependency 'a' must be a version or a table");
-    CHECK_EQUAL(dependency("a = {}"), "5: dependency 'a' needs either 'path' or 'git'");
+    CHECK_EQUAL(dependency("a = {}"), "5: dependency 'a' needs one of 'version', 'path' and 'git'");
     CHECK_EQUAL(dependency("a = {path = \"\"}"), "5: 'path' is empty");
     CHECK_EQUAL(dependency("a = {git = \"x\"}"),
                 "5: 'git' and 'tag' must be used together in dependency 'a'");
     CHECK_EQUAL(dependency("a = {path = \"x\", tag = \"y\"}"),
                 "5: 'git' and 'tag' must be used together in dependency 'a'");
+    CHECK_EQUAL(dependency("a = {version = \"1\", path = \"x\"}"),
+                "5: dependency 'a' needs one of 'version', 'path' and 'git'");
+    CHECK_EQUAL(dependency("a = {version = \"x\"}"), "5: 'x' is not a version such as '0.1'");
+    CHECK_EQUAL(dependency("a = {version = \"1\", features = [\"b\", \"c\"]}"), "no error");
     CHECK_EQUAL(dependency("greet = \"1\""), "5: the package depends on itself");
     CHECK_EQUAL(error(package + "[features]\na = [\"b\"]\n"),
                 "5: feature 'a' must list names of other features");

@@ -19,6 +19,10 @@ TEST(valid_command_lines) {
     CHECK(test && test->command == Command::test && test->release);
     CHECK_EQUAL(test->name, "name");
     CHECK(parse_options({"test"})->name.empty());
+
+    auto features = parse_options({"build", "--features", "a,b"});
+    CHECK(features && features->features.size() == 2 && features->features[1] == "b");
+    CHECK(!parse_options({"build", "--features"}));
 }
 
 TEST(wrong_command_lines) {

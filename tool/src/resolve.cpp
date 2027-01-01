@@ -339,12 +339,58 @@ private:
 
 }  // namespace
 
-Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests) {
+// Enables a feature and those that it enables. Returns false if there is no such feature.
+static bool enable(Package& package, const std::string& name) {
+    const Feature* feature = package.manifest.find_feature(name);
+    if (!feature)
+        return false;
+    if (std::ranges::find(package.features, name) != package.features.end())
+        return true;
+    package.features.push_back(name);
+    for (const auto& other : feature->enables)
+        enable(package, other);
+    return true;
+}
+
+// A feature that any package asks for is enabled for all of them, since there is only one copy
+// of each package in a build.
+static Result<void> enable_features(std::vector<Package>& packages, bool for_tests,
+                                    const std::vector<std::string>& features) {
+    for (const auto& name : features)
+        if (!enable(packages.back(), name))
+            return Error{"the package has no feature '" + name + "'", packages.back().manifest.file};
+    for (auto& package : packages)
+        enable(package, "default");
+    for (const auto& package : packages) {
+        auto dependencies = package.manifest.active_dependencies();
+        if (for_tests && &package == &packages.back())
+            dependencies.insert(dependencies.end(), package.manifest.dev_dependencies.begin(),
+                                package.manifest.dev_dependencies.end());
+        for (const auto& dependency : dependencies)
+            for (auto& other : packages)
+                if (other.manifest.name == dependency.name)
+                    for (const auto& name : dependency.features)
+                        if (!enable(other, name))
+                            return Error{"package '" + dependency.name + "' has no feature '" +
+                                             name + "'",
+                                         package.manifest.file, dependency.line};
+    }
+    for (auto& package : packages)
+        std::ranges::sort(package.features);
+    return {};
+}
+
+Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests,
+                                           const std::vector<std::string>& features) {
     auto home = home_directory();
     if (!home)
         return home.error();
     auto repository = repository_directory(*home);
     if (!repository)
         return repository.error();
-    return Resolver(dir, *home, *repository).run(for_tests);
+    auto packages = Resolver(dir, *home, *repository).run(for_tests);
+    if (packages)
+        if (auto r = enable_features(*packages, for_tests, features); !r)
+            return r.error();
+    return packages;
 }
