@@ -35,8 +35,6 @@ using the system's C++ library, in `tool/`.
 
 ### Foundation
 
-- [ ] **1.5** Define how errors are reported: one format, with file and line where known,
-      and fixed exit codes.
 - [ ] **1.6** Add command-line parsing, `--help` and `--version`.
 
 ### Reading a package
