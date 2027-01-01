@@ -6,7 +6,7 @@
 #
 # make check    -- build the tool, and check that it can build itself with the same result
 #
-# make publish  -- put the library packages into the local repository in ~/.cxx
+# make publish  -- put the library packages into the local repository that ~/.cxx/config.toml names
 #
 # make install  -- install the tool to /usr/local/bin, and the licenses of its parts to
 #                  /usr/local/share/doc/cxx; PREFIX=... selects another place
@@ -14,7 +14,7 @@
 # make update   -- write the Ninja files in tool/bootstrap again, after source files were added,
 #                  removed or renamed, or import something else
 #
-# make clean    -- remove build files; the repository in ~/.cxx stays
+# make clean    -- remove build files; ~/.cxx stays
 #
 # Scripts do the work; docs/tool.md. What must be installed first: docs/toolchain.md.
 #

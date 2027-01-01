@@ -455,6 +455,26 @@ locked() {
 # Tests of the repository use one of their own.
 own_home() {
     export CXX_HOME=$PWD/home
+    local_repository
+}
+
+# local_repository: use the directory `repo` in $CXX_HOME, and not the repository on the web
+local_repository() {
+    mkdir -p "$CXX_HOME"
+    printf '[repository]\ndefault = "%s"\n' "$CXX_HOME/repo" >"$CXX_HOME/config.toml"
+}
+
+# Without config.toml. The proxy does not exist, so nothing is really asked for.
+test_default_repository() {
+    export CXX_HOME=$PWD/home https_proxy=http://127.0.0.1:1
+    unset HTTPS_PROXY all_proxy ALL_PROXY no_proxy NO_PROXY
+    program low 0.1
+    cd app
+    expect 1 "$cxx" build
+    contains "$err" "error: cannot download 'https://cxxpkgs.github.io/index/low.toml'"
+    expect 1 "$cxx" publish
+    contains "$err" "error: cannot publish in 'https://cxxpkgs.github.io'"
+    contains "$err" "set 'default' in '$CXX_HOME/config.toml' to its directory"
 }
 
 test_repository() {
@@ -1194,6 +1214,7 @@ all=$(mktemp -d) || exit 1
 trap 'rm -rf "${all:?}"' EXIT
 # The tests have their own ~/.cxx, and use the library packages in their current state.
 export CXX_HOME=$all/home CXX_TOOL=$cxx
+local_repository
 printf 'directories = ["%s"]\n' "$packages" >"$all/workspace.toml"
 
 names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")

@@ -55,7 +55,8 @@ tool that is needed to test it, and a new compiler flag must go into both `boots
 `tool/src/toolchain.cpp`. Packages that the tool uses cannot have features.
 
 **Packages find each other through `workspace.toml`** (in `packages/` and `tool/`), which replaces
-published versions by local directories. Publishing is only needed for projects elsewhere.
+published versions by local directories. Projects elsewhere get
+the published library from the web, unless `make publish` and `config.toml` give them this one.
 
 **The library** has one module and one namespace per package, all with the same name, and no cycles.
 Only `sys` talks to the operating system, and only it has code for one system. Packages that need no
@@ -75,7 +76,7 @@ Everything except `main.cpp` is in the module, so that unit tests can use it. Fi
 used through `os`, which adds what the user should read to errors.
 
 **Repositories** are an index (`index/<name>.toml`) and packages, in a local directory or on a web
-server. The public one is <https://cxxpkgs.github.io>, made with `tool/make-site.py`.
+server. The default is <https://cxxpkgs.github.io>, made with `tool/make-site.py`.
 [docs/repository.md](docs/repository.md) specifies both, including the strict rules for archives;
 keep it and the code the same.
 

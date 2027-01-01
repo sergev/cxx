@@ -8,7 +8,7 @@ ideas; this file has the details.
 | Path | Contents |
 |---|---|
 | `config.toml` | Settings. Optional |
-| `repo/` | The local repository, unless `config.toml` names another one |
+| `repo/` | The usual place for a local repository. Used only if `config.toml` names it |
 | `packages/<name>/<version>-<hash>/` | Packages taken from a repository |
 | `index/<hash>/<name>.toml` | Index files of a remote repository |
 | `git/<name>-<hash>/<commit>/` | Packages taken from Git |
@@ -17,13 +17,15 @@ ideas; this file has the details.
 The environment variable `CXX_HOME` replaces `~/.cxx`. Everything except `config.toml` and
 `repo/` can be deleted at any time; `cxx` gets it again when it is needed.
 
-`config.toml` has one setting, the absolute path of the repository, or the address of a
+`config.toml` has one setting, the absolute path of a local repository, or the address of a
 [remote one](#remote-repositories):
 
 ```toml
 [repository]
-default = "/home/me/shared/repo"
+default = "/home/me/.cxx/repo"
 ```
+
+Without it, `cxx` uses `https://cxxpkgs.github.io`. `cxx publish` needs a local repository.
 
 ## Layout of a repository
 
@@ -334,7 +336,7 @@ While a build uses a member, `cxx.lock` is not changed.
 
 All library packages have the version 0.1.0 until their first release, and may still change. So
 after an update of this repository, `packages/publish.sh` can find another 0.1.0 in the local
-repository and refuse to replace it. Then delete `~/.cxx/repo` and publish again, unless it also
+repository and refuse to replace it. Then delete that repository and publish again, unless it also
 contains packages of your own.
 
 From the first release on, every change needs a new version, and each release gets a Git tag such

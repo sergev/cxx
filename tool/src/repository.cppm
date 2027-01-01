@@ -11,8 +11,11 @@ export namespace cxx {
 // ~/.cxx, or the directory in CXX_HOME.
 Result<String> home_directory();
 
-// Where the repository is, from config.toml or the default place: an absolute path, or an address
-// such as "https://example.com" without a `/` at the end.
+// The repository that is used if config.toml does not name one.
+constexpr Str default_repository = "https://cxxpkgs.github.io";
+
+// Where the repository is, from config.toml or the default: an absolute path, or an address such as
+// "https://example.com" without a `/` at the end.
 Result<String> repository_location(Str home);
 
 struct NamedRequirement {

@@ -71,7 +71,9 @@ Result<String> publish_package(Str directory) {
         return repository_path.error();
     if (text::contains(*repository_path, "://"))
         return Error(fmt::format("cannot publish in '{}'", *repository_path), "", 0,
-                     "only a local repository can be changed yet");
+                     fmt::format("only a local repository can be changed yet; set 'default' in '{}' "
+                                 "to its directory",
+                                 fs::join(*home, "config.toml")));
 
     auto manifest = load_manifest(directory);
     if (!manifest)

@@ -26,7 +26,7 @@ Result<String> home_directory() {
 }
 
 Result<String> repository_location(Str home) {
-    String result = fs::join(home, "repo");
+    String result(default_repository);
     String file = fs::join(home, "config.toml");
     if (!fs::exists(file))
         return result;

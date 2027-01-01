@@ -1,8 +1,9 @@
 #!/bin/bash
-# Publish all library packages to the local repository. Needed once after a fresh clone, so that
-# other projects can use them, and again after the version of a package has changed.
+# Publish all library packages to a local repository, so that other projects can use them as they are
+# here, and not as they are on the web. Needed again after the version of a package has changed.
 #
-# CXX_TOOL selects the cxx program, and CXX_HOME the place of the repository.
+# The repository is the one in ~/.cxx/config.toml, which must be a directory. CXX_TOOL selects the cxx
+# program, and CXX_HOME replaces ~/.cxx.
 set -eu
 cd "$(dirname "$0")"
 cxx=${CXX_TOOL:-$PWD/../tool/build/cxx}

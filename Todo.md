@@ -25,8 +25,6 @@ After this, published versions never change. So everything that is hard to chang
       together, and who checks that a changed package has a new one. Ideally CI does.
 - [ ] **A5** Publish the library to `cxxpkgs.github.io` for good, set the Git tags, and remove the
       word "trial" there and in the documents.
-- [ ] **A6** Make `https://cxxpkgs.github.io` the default of `cxx`. A local repository remains
-      possible with `config.toml`; decide what `cxx publish` does without one.
 - [ ] **A7** Let CI make programs `cxx` for macOS and for Linux on x86-64 and arm64, and attach them
       to a release on GitHub, with checksums. Nobody should need to build the tool to try it.
 - [ ] **A8** Write `docs/start.md`: from an empty machine to a program with a dependency and a test.

@@ -79,18 +79,7 @@ make                # the result is tool/build/cxx
 sudo make install   # copies it to /usr/local/bin
 ```
 
-Then tell it where the library is. Either put the address of the one on the web into
-`~/.cxx/config.toml`:
-
-```toml
-[repository]
-default = "https://cxxpkgs.github.io"
-```
-
-Or run `make publish`, which puts the library from this source tree into the local repository.
-It is used when there is no `config.toml`.
-
-Now create and run a program:
+Then create and run a program. The library is downloaded when it is needed:
 
 ```
 cxx new hello
@@ -372,7 +361,7 @@ A repository has two parts: a small **index** that describes every version, and 
 
 ### Local repository
 
-The local repository is a plain directory on the user's machine, by default `~/.cxx/repo`:
+A local repository is a plain directory on the user's machine, such as `~/.cxx/repo`:
 
 ```
 ~/.cxx/repo/
@@ -404,11 +393,11 @@ dependencies = { sys = "0.1", fmt = "0.1" }
 The checksum covers the names and contents of the package's files, not an archive, so
 it is the same in a local and a remote repository.
 
-`~/.cxx/config.toml` can select another repository:
+`cxx` uses <https://cxxpkgs.github.io>, unless `~/.cxx/config.toml` selects another repository:
 
 ```toml
 [repository]
-default = "/home/me/shared/repo"    # or an address with https://
+default = "/home/me/.cxx/repo"      # or an address with https://
 ```
 
 ### Remote repository
@@ -444,8 +433,8 @@ cxx/
 ```
 
 Each directory in `packages/` and `extra/` is an ordinary package. Its version is only in its
-`cxx.toml`, not in the path. After a fresh clone, `packages/publish.sh` publishes the library
-to the local repository, so that other projects can use it. The packages themselves use each
+`cxx.toml`, not in the path. `make publish` puts the library into a local
+repository, so that other projects can use it as it is here. The packages themselves use each
 other directly, because of the file `packages/workspace.toml`.
 
 ## Roadmap

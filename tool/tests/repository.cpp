@@ -41,7 +41,8 @@ static test::Case errors{"errors in an index", [] {
 
 static test::Case settings{"config.toml", [] {
     auto home = *fs::TemporaryDirectory::create();
-    test::equal(*repository_location(home.path()), home.join("repo"));
+    test::equal(*repository_location(home.path()), default_repository);
+    test::check(check_address(default_repository).is_empty());
     for (auto [text, expected] : std::initializer_list<Str[2]>{
              {"[repository]\ndefault = \"/some/where\"\n", "/some/where"},
              {"[repository]\ndefault = \"https://x/y//\"\n", "https://x/y"},
@@ -49,6 +50,7 @@ static test::Case settings{"config.toml", [] {
               "only the local machine can be used without 'https://'"},
              {"[repository]\ndefault = \"repo\"\n",
               "'default' must be an absolute path or an address with 'https://'"},
+             {"[repository]\n", default_repository},
              {"[repo]\n", "unknown setting 'repo'"}}) {
         *fs::write_text(home.join("config.toml"), text);
         auto r = repository_location(home.path());
