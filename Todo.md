@@ -40,7 +40,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `sys`
 
-- [ ] **2.10** Connect the panic hook. Leave threads and sockets for stage 4.
 
 ### `alloc`
 

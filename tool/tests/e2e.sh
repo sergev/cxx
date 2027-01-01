@@ -8,6 +8,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 cxx=${CXX_TOOL:-$PWD/build/cxx}
+packages=$(cd ../packages && pwd)
 
 fail() {
     echo "line ${BASH_LINENO[1]}: $*" >&2
@@ -225,6 +226,33 @@ test_run_library() {
     cd shape
     expect 1 "$cxx" run
     contains "$err" "the package is a library"
+}
+
+# A program that uses the library packages `core` and `sys` of this project.
+test_panic_and_exit() {
+    package app
+    printf 'core = { path = "%s/core" }\nsys = { path = "%s/sys" }\n' "$packages" "$packages" >>app/cxx.toml
+    echo 'import core;
+import sys;
+struct Global {
+    ~Global() { (void)sys::write(sys::standard_output, core::bytes_of("bye\n")); }
+} global;
+int main() {
+    if (sys::argument_count() == 1) return 7;
+    if (sys::argument(1) == "exit") sys::exit(8);
+    core::panic("out of cheese");
+}' >app/src/main.cpp
+    cd app
+    expect 7 "$cxx" run
+    equal "$out" "bye"
+    expect 8 "$cxx" run -- exit
+    equal "$out" "bye"
+    expect 134 "$cxx" run -- panic
+    equal "$out" ""
+    equal "$err" "src/main.cpp:9: panic: out of cheese"
+    if [ "$(uname)" = Linux ]; then
+        contains "$(file build/debug/app)" "statically linked"
+    fi
 }
 
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail

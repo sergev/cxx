@@ -18,4 +18,12 @@ core::Option<core::Str> environment_entry(core::usize index);
 // Ends the program at once, in a way that the system reports as a crash.
 [[noreturn]] void abort();
 
+// The panic handler of every program that contains `sys`. Writes the message to standard
+// error as "file:line: panic: message" and aborts.
+[[noreturn]] void report_panic(const core::Str& message, const core::Location& at);
+
 }  // namespace sys
+
+// Runs before the initialization of every file that imports `sys`.
+[[maybe_unused]] static const auto default_panic_handler =
+    core::set_panic_handler(sys::report_panic);
