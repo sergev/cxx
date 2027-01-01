@@ -44,8 +44,6 @@ using the system's C++ library, in `tool/`.
 
 ### Commands
 
-- [ ] **1.19** Implement `cxx new` and `--lib`. Refuse an existing directory. Until `test`
-      exists, leave the test file out of the `--lib` template.
 - [ ] **1.20** Test end to end: new project, library with partitions, chain of `path`
       dependencies, rebuild after an edit, no work when nothing changed, and each error
       message.

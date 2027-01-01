@@ -46,6 +46,34 @@ test_program_starts() {
     contains "$err" "error: unknown command 'biuld'"
 }
 
+test_new() {
+    expect 0 "$cxx" new hello
+    equal "$out" "Created program 'hello'"
+    cd hello
+    equal "$(cat .gitignore)" "build/"
+    expect 0 "$cxx" run
+    equal "$out" "Hello, world!"
+    cd ..
+    expect 1 "$cxx" new hello
+    contains "$err" "'hello' already exists"
+    expect 1 "$cxx" new std
+    contains "$err" "'std' cannot be a package name"
+    expect 1 "$cxx" new a/b
+    [ ! -e a ] || fail "created 'a'"
+}
+
+test_new_library() {
+    expect 0 "$cxx" new greet --lib
+    cd greet
+    expect 0 "$cxx" build
+    cd ..
+    package app greet
+    echo 'import greet;
+int main() { return greet::add(40, 2); }' >app/src/main.cpp
+    cd app
+    expect 42 "$cxx" run
+}
+
 # package <name> [dependency]...: create a package with path dependencies on its neighbours
 package() {
     local name=$1

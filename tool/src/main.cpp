@@ -1,4 +1,5 @@
 #include "build.hpp"
+#include "create.hpp"
 #include "options.hpp"
 #include "os.hpp"
 #include "package.hpp"
@@ -39,7 +40,11 @@ int main(int argc, char** argv) {
         return report(os::execute(command));
     }
     case Command::create:
-        break;
+        if (auto r = create_package(os::current_directory(), options->name, options->library); !r)
+            return report(r.error());
+        os::print("Created " + std::string(options->library ? "library" : "program") + " '" +
+                  options->name + "'\n");
+        return exit_success;
     }
-    return report({"this command is not implemented yet"});
+    return exit_failure;
 }
