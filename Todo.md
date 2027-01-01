@@ -35,7 +35,6 @@ repository.
 
 - [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename. Listing a
       directory is still missing in `sys`.
-- [ ] **4.4** `env`: arguments and environment variables on both systems.
 - [ ] **4.5** `process`: start programs, redirect streams, wait for exit.
 
 ### Everything else
