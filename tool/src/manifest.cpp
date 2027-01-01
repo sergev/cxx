@@ -4,6 +4,7 @@
 #include <initializer_list>
 
 #include "toml.hpp"
+#include "version.hpp"
 
 using toml::Kind;
 
@@ -49,25 +50,6 @@ std::string check_package_name(std::string_view name) {
     if (name.starts_with("std") && std::ranges::all_of(name.substr(3), is_digit))
         return "'std' is reserved for the C++ standard library";
     return "";
-}
-
-// One to three numbers separated by dots, without leading zeros.
-static bool is_version(std::string_view text, int min_numbers) {
-    int numbers = 0;
-    for (;;) {
-        std::size_t n = 0;
-        while (n < text.size() && is_digit(text[n]))
-            n++;
-        if (n == 0 || n > 9 || (n > 1 && text[0] == '0'))
-            return false;
-        numbers++;
-        text.remove_prefix(n);
-        if (text.empty())
-            return numbers >= min_numbers && numbers <= 3;
-        if (text[0] != '.')
-            return false;
-        text.remove_prefix(1);
-    }
 }
 
 namespace {
@@ -140,7 +122,7 @@ private:
                     return error(member.line, "'" + text + "' cannot be a package name: " + reason);
             } else if (member.key == "version") {
                 manifest.version = text;
-                if (!is_version(text, 3))
+                if (!parse_version(text, 3))
                     return error(member.line, "'" + text + "' is not a version such as '0.1.0'");
             } else if (member.key == "description") {
                 manifest.description = text;
@@ -167,7 +149,7 @@ private:
 
             if (member.kind == Kind::string) {
                 dependency.version = member.string;
-                if (!is_version(dependency.version, 1))
+                if (!parse_version(dependency.version, 1))
                     return error(member.line,
                                  "'" + dependency.version + "' is not a version such as '0.1'");
             } else if (member.kind == Kind::table) {
