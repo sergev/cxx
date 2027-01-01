@@ -10,6 +10,7 @@ enum class ErrorKind : core::u8 {
     address_not_available,  // this computer does not have the address
     already_exists,
     broken_pipe,          // nobody reads the other end
+    canceled,             // by another thread of this program
     connection_refused,   // the computer exists, but no program listens at the port
     connection_reset,     // the other side ended the connection in the middle
     directory_not_empty,

@@ -58,6 +58,13 @@ Result<void> TcpStream::finish_writing() {
     return convert(sys::shut_down(socket_.handle(), false, true));
 }
 
+void TcpStream::shut_down() {
+    // One after the other: if one direction has ended already, macOS does nothing for both. So errors
+    // mean that there is nothing to end.
+    (void)sys::shut_down(socket_.handle(), false, true);
+    (void)sys::shut_down(socket_.handle(), true, false);
+}
+
 Result<void> TcpStream::set_no_delay(bool no_delay) {
     return convert(sys::set_option(socket_.handle(), sys::SocketOption::no_delay, no_delay));
 }
@@ -81,14 +88,25 @@ Result<TcpListener> TcpListener::bind(const SocketAddress& address) {
         return io::Error(r.error());
     if (auto r = sys::listen(handle); !r)
         return io::Error(r.error());
-    return TcpListener(*core::move(socket));
+    // Only `Signal::wait` may wait: the connection may be gone again, or another thread may have it.
+    if (auto r = sys::set_nonblocking(handle, true); !r)
+        return io::Error(r.error());
+    auto stop = Signal::create();
+    if (!stop)
+        return stop.error();
+    return TcpListener(*core::move(socket), *core::move(stop));
 }
 
 Result<TcpStream> TcpListener::accept() {
-    auto accepted = socket_.run(false, [&] { return sys::accept(socket_.handle()); });
-    if (!accepted)
-        return accepted.error();
-    return TcpStream(Socket(accepted->socket));
+    for (;;) {
+        if (auto r = stop_.wait(socket_.handle(), timeout_); !r)
+            return r.error();
+        auto accepted = sys::accept(socket_.handle());
+        if (accepted)
+            return TcpStream(Socket(accepted->socket));
+        if (accepted.error() != io::ErrorKind::would_block)
+            return io::Error(accepted.error());
+    }
 }
 
 Result<SocketAddress> TcpListener::local_address() const {

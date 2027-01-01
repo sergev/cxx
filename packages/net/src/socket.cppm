@@ -54,6 +54,28 @@ private:
     core::Option<time::Duration> timeout_;
 };
 
+// Something to wait for together with a socket, which another thread can make ready.
+class Signal {
+public:
+    static io::Result<Signal> create();
+    Signal(Signal&& other) : pipe_(core::exchange(other.pipe_, none_open)) {}
+    Signal& operator=(Signal&& other) {
+        core::swap(pipe_, other.pipe_);
+        return *this;
+    }
+    ~Signal();
+
+    // From now on it is ready forever.
+    void set();
+    // Waits until a socket can be read. Fails with "canceled" if the signal is set.
+    io::Result<void> wait(sys::Handle socket, core::Option<time::Duration> timeout) const;
+
+private:
+    static constexpr sys::Pipe none_open{{-1}, {-1}};
+    explicit Signal(sys::Pipe pipe) : pipe_(pipe) {}
+    sys::Pipe pipe_;
+};
+
 // Passes on the result of a function of `sys`.
 template <class T>
 io::Result<T> convert(const sys::Result<T>& result) {

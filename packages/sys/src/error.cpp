@@ -8,6 +8,7 @@ core::Str sys::Error::message() const {
     case ErrorKind::address_not_available: return "address not available";
     case ErrorKind::already_exists: return "already exists";
     case ErrorKind::broken_pipe: return "broken pipe";
+    case ErrorKind::canceled: return "canceled";
     case ErrorKind::connection_refused: return "connection refused";
     case ErrorKind::connection_reset: return "connection reset";
     case ErrorKind::directory_not_empty: return "directory not empty";

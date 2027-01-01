@@ -22,9 +22,6 @@ were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::sp
 
 These change existing names or behavior, or are about safety.
 
-- **Nobody can interrupt `accept` or `read`.** `store` connects to itself to end `accept`, and looks
-  every 200 ms whether it should stop. `TcpStream` and `TcpListener` need a function that another
-  thread can call.
 - **`http::Client::get` says too little and too late.** The size and the type of the file are not
   available, so there is no percentage, and the status is known only after the body was written to
   the output. `Response` should contain the headers, and there should be a way to see them before
@@ -65,6 +62,8 @@ These change existing names or behavior, or are about safety.
 - An `Atomic` cannot be moved, so there is no `Vec<Atomic<T>>`. `fetch` has a `Box` for each one.
 - Each partition needs its own list of `using core::Str;` and so on. Together the three programs
   have 24 such lines.
+- `UdpSocket::receive_from` cannot be ended by another thread, as `TcpListener::accept` can with
+  `shut_down`.
 
 ## The tool
 

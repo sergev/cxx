@@ -106,6 +106,51 @@ static test::Case timeouts{"timeouts", [] {
     test::equal(*client.read(buffer), 1u);
 }};
 
+static test::Case ending{"shut_down", [] {
+    auto listener = listen_locally();
+    auto client = *TcpStream::connect(*listener.local_address());
+    auto server = *listener.accept();
+    for (auto timeout : {Option<time::Duration>(), Option<time::Duration>(time::minutes(1))}) {
+        auto other = listen_locally();
+        other.set_timeout(timeout);
+        // Several threads wait, and all of them must stop.
+        auto waiting = [&] { return other.accept().error().is(ErrorKind::canceled); };
+        auto first = thread::spawn(waiting), second = thread::spawn(waiting);
+        time::sleep(time::milliseconds(20));
+        other.shut_down();
+        test::check(first.join() && second.join());
+        test::check(waiting());
+    }
+    server.set_timeout(time::minutes(1));
+    for (TcpStream* stream : {&client, &server}) {
+        auto reading = thread::spawn([&] {
+            u8 buffer[10];
+            auto count = stream->read(buffer);
+            return count && *count == 0;
+        });
+        time::sleep(time::milliseconds(20));
+        stream->shut_down();
+        test::check(reading.join());
+        test::check(stream->write_text("x").error().is(ErrorKind::broken_pipe));
+        stream->shut_down();
+    }
+}};
+
+static test::Case stop_writing{"shut_down while writing", [] {
+    auto listener = listen_locally();
+    auto client = *TcpStream::connect(*listener.local_address());
+    auto server = *listener.accept();
+    auto writing = thread::spawn([&] {
+        auto block = Vec<u8>::filled(1 << 20, 7);
+        for (;;)
+            if (auto r = client.write_all(block); !r)
+                return r.error().is(ErrorKind::broken_pipe);
+    });
+    time::sleep(time::milliseconds(50));
+    client.shut_down();
+    test::check(writing.join());
+}};
+
 static test::Case large{"many bytes in both directions", [] {
     auto listener = listen_locally();
     auto send = [](TcpStream& stream) {

@@ -34,6 +34,10 @@ public:
     // Tells the other side that no more data will come. Reading is still possible.
     Result<void> finish_writing();
 
+    // Ends the connection in both directions. Another thread may call this while one reads or writes,
+    // which then stops waiting: reading gives what has arrived, and then 0, and writing fails with
+    // "broken pipe". The object must exist until that thread has finished.
+    void shut_down();
     // From now on, reading and writing fail with "timed out" if nothing happens for so long.
     void set_timeout(Option<Duration> timeout) { socket_.set_timeout(timeout); }
     // Normally, the system collects small pieces for a moment before it sends them. This turns
@@ -58,17 +62,24 @@ public:
     // also through IPv4. Fails with "address in use" if another program has the port.
     static Result<TcpListener> bind(const SocketAddress& address);
 
-    // Waits for the next connection.
+    // Waits for the next connection. Several threads may do this.
     Result<TcpStream> accept();
+    // From now on, `accept` fails with "canceled". Another thread may call this while one waits. The
+    // port stays in use as long as this object exists.
+    void shut_down() { stop_.set(); }
     // From now on, `accept` fails with "timed out" if nobody connects for so long.
-    void set_timeout(Option<Duration> timeout) { socket_.set_timeout(timeout); }
+    void set_timeout(Option<Duration> timeout) { timeout_ = timeout; }
 
     Result<SocketAddress> local_address() const;
     sys::Handle handle() const { return socket_.handle(); }
 
 private:
-    explicit TcpListener(Socket socket) : socket_(core::move(socket)) {}
+    TcpListener(Socket socket, Signal stop)
+        : socket_(core::move(socket)), stop_(core::move(stop)) {}
+
     Socket socket_;
+    Signal stop_;
+    Option<Duration> timeout_;
 };
 
 }  // namespace net
