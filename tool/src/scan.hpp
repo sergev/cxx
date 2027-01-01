@@ -21,8 +21,13 @@ struct Scanned {
 // Reads the output of `clang-scan-deps -format=p1689`.
 Result<std::vector<Scanned>> parse_scan(std::string_view text);
 
-// Scans source files, given relative to `dir`. The results are in the order of `files`.
+struct ScanFile {
+    std::string path;                  // relative to `dir`
+    std::vector<std::string> flags{};  // besides those for every file
+};
+
+// Scans source files. The results are in the order of `files`.
 // `database` is the compilation database to write for the scanner.
 Result<std::vector<ModuleInfo>> scan(const Toolchain& toolchain, const std::string& dir,
-                                     const std::vector<std::string>& files,
+                                     const std::vector<ScanFile>& files,
                                      const std::string& database);

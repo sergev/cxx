@@ -90,7 +90,7 @@ TEST(package_graph_errors) {
     t.write("b/cxx.toml",
             "[package]\nname = \"b\"\nversion = \"0.1.0\"\n[dependencies]\nx = \"1\"\n");
     CHECK_EQUAL(load_packages(t.dir + "/a").error().message,
-                "dependency 'x' is not a local directory");
+                "package 'x', needed by 'b', is not in the repository");
 }
 
 TEST(package_root) {

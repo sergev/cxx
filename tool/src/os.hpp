@@ -51,6 +51,19 @@ Result<void> make_new_directory(const std::string& path);
 // Absolute, without symbolic links, "." or "..".
 Result<std::string> real_path(const std::string& path);
 
+// Keeps other processes that use the same file waiting, until it is destroyed.
+class FileLock {
+public:
+    static Result<FileLock> acquire(const std::string& path);
+    FileLock(FileLock&& other) : file_(other.file_) { other.file_ = -1; }
+    FileLock& operator=(FileLock&&) = delete;
+    ~FileLock();
+
+private:
+    explicit FileLock(int file) : file_(file) {}
+    int file_;
+};
+
 // Environment
 std::string current_directory();
 std::optional<std::string> variable(const char* name);

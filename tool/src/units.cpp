@@ -7,11 +7,20 @@
 std::vector<Unit> list_units(const std::vector<Package>& packages) {
     const std::string& root = packages.back().dir;
     std::vector<Unit> units;
-    for (std::size_t i = 0; i < packages.size(); i++)
-        for (const auto& source : packages[i].sources)
-            if (source.kind != SourceKind::program || i == packages.size() - 1)
-                units.push_back({i, source.kind,
-                                 path::relative(root, path::join(packages[i].dir, source.path))});
+    for (std::size_t i = 0; i < packages.size(); i++) {
+        const std::string dir = path::relative(root, packages[i].dir);
+        const std::string& label = packages[i].label;
+        for (const auto& source : packages[i].sources) {
+            if (source.kind == SourceKind::program && i != packages.size() - 1)
+                continue;
+            Unit unit{i, source.kind, path::join(dir, source.path)};
+            unit.shown = label.empty() ? unit.path : label + "/" + source.path;
+            // The same for the places that panics report.
+            if (!label.empty())
+                unit.flags.push_back("-fmacro-prefix-map=" + dir + "/=" + label + "/");
+            units.push_back(std::move(unit));
+        }
+    }
     return units;
 }
 

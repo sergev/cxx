@@ -1,4 +1,4 @@
-// Packages on disk: the manifest, the source files and the path dependencies.
+// Packages on disk: the manifest, the source files and the dependencies.
 #pragma once
 
 #include <string>
@@ -26,7 +26,10 @@ Result<std::vector<Source>> find_sources(const std::string& dir);
 struct Package {
     std::string dir;  // absolute
     Manifest manifest;
-    std::vector<Source> sources;
+    std::vector<Source> sources{};
+    // "core-0.1.0" for a package from a repository or from Git, where the directory has a long
+    // name that says nothing. Otherwise "".
+    std::string label{};
 
     bool has(SourceKind kind) const;
 };
@@ -34,7 +37,12 @@ struct Package {
 // Looks for cxx.toml in `dir` and its parents. Returns the directory that has it.
 Result<std::string> find_package_root(const std::string& dir);
 
+// Replaces the program of a package by its tests.
+Result<void> use_tests(Package& package);
+
 // Loads the package in `dir` and everything it depends on. The requested package is the last.
+//
+// Selects the versions of packages from the repository, gets their files and updates cxx.lock.
 //
 // For tests, this includes the packages in [dev-dependencies]. They may depend on the requested
 // package. Its sources are then those in tests/ instead of src/main.cpp.

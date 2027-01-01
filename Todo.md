@@ -33,10 +33,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Resolving and fetching
 
-- [ ] **3.7** Skip yanked versions unless they are already locked.
-- [ ] **3.8** Copy packages into `~/.cxx/` and verify checksums. Handle two `cxx` processes
-      running at once.
-- [ ] **3.9** Support `git` dependencies, recording the exact commit in `cxx.lock`.
 
 ### Publishing locally
 

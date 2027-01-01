@@ -40,5 +40,6 @@ if [ "${1:-}" = test ]; then
     compile tests/*.cpp
     # shellcheck disable=SC2086
     $CXX $tool_objects $objects -o build/unit-tests
-    build/unit-tests
+    # An empty place instead of ~/.cxx, which the tests must not touch.
+    CXX_HOME=$PWD/build/test-home build/unit-tests
 fi

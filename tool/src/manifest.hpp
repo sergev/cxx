@@ -24,13 +24,18 @@ struct Manifest {
     std::string description{};
     std::string license{};
     std::vector<Dependency> dependencies{};
+    std::vector<Dependency> macos_dependencies{};  // from [target.macos.dependencies]
+    std::vector<Dependency> linux_dependencies{};
     std::vector<Dependency> dev_dependencies{};
 
     // The first section that is valid but not supported by this version of cxx.
     std::string unsupported{};
     int unsupported_line = 0;
 
-    // Looks in [dependencies], and for tests also in [dev-dependencies].
+    // The dependencies that count on this system.
+    std::vector<Dependency> active_dependencies() const;
+
+    // Looks in the active dependencies, and for tests also in [dev-dependencies].
     const Dependency* find_dependency(std::string_view name, bool for_tests = false) const;
 };
 

@@ -40,7 +40,7 @@ TEST(scan_files) {
     Temporary t;
     t.write("b.cpp", "module a;\nimport c;\n");
     t.write("my dir/a.cppm", "export module a;\nexport import :b;\n");
-    auto r = scan(*toolchain, t.dir, {"my dir/a.cppm", "b.cpp"}, t.dir + "/db.json");
+    auto r = scan(*toolchain, t.dir, {{"my dir/a.cppm"}, {"b.cpp"}}, t.dir + "/db.json");
     CHECK(r && r->size() == 2);
     if (!r)
         return;

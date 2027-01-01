@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <initializer_list>
 
+#include "os.hpp"
 #include "toml.hpp"
 #include "version.hpp"
 
@@ -12,14 +13,22 @@ static bool is_digit(char c) { return c >= '0' && c <= '9'; }
 static bool is_lower(char c) { return c >= 'a' && c <= 'z'; }
 
 const Dependency* Manifest::find_dependency(std::string_view wanted, bool for_tests) const {
-    for (const auto& dependency : dependencies)
-        if (dependency.name == wanted)
-            return &dependency;
+    for (const auto* list : {&dependencies, os::is_macos ? &macos_dependencies : &linux_dependencies})
+        for (const auto& dependency : *list)
+            if (dependency.name == wanted)
+                return &dependency;
     if (for_tests)
         for (const auto& dependency : dev_dependencies)
             if (dependency.name == wanted)
                 return &dependency;
     return nullptr;
+}
+
+std::vector<Dependency> Manifest::active_dependencies() const {
+    std::vector<Dependency> result = dependencies;
+    const auto& system = os::is_macos ? macos_dependencies : linux_dependencies;
+    result.insert(result.end(), system.begin(), system.end());
+    return result;
 }
 
 static constexpr std::string_view reserved_names[] = {

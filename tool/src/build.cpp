@@ -65,18 +65,22 @@ private:
 static Result<void> scan_units(const Toolchain& toolchain, const std::string& dir,
                                const std::string& build_dir, std::vector<Unit>& units) {
     ScanCache cache(path::join(dir, build_dir + "/scan.json"), toolchain.version);
-    std::vector<std::string> changed;
+    std::vector<ScanFile> changed;
     for (auto& unit : units) {
         auto text = os::read_file(path::join(dir, unit.path));
         if (!text)
             return text.error();
-        unit.hash = sha256(*text);
+        // The flags may contain macros that decide what is imported.
+        std::string input = *text;
+        for (const auto& flag : unit.flags)
+            input += "\n" + flag;
+        unit.hash = sha256(input);
         if (auto entry = cache.find(unit.path, unit.hash)) {
             unit.module.provides = entry->find("provides")->string;
             for (const auto& item : entry->find("imports")->items)
                 unit.module.imports.push_back(item.string);
         } else {
-            changed.push_back(unit.path);
+            changed.push_back({unit.path, unit.flags});
         }
     }
     if (changed.empty())
@@ -86,7 +90,7 @@ static Result<void> scan_units(const Toolchain& toolchain, const std::string& di
         return scanned.error();
     std::size_t next = 0;
     for (auto& unit : units) {
-        if (next < changed.size() && unit.path == changed[next])
+        if (next < changed.size() && unit.path == changed[next].path)
             unit.module = (*scanned)[next++];
         cache.add(unit.path, unit.hash, unit.module);
     }

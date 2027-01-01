@@ -13,13 +13,15 @@ struct Unit {
     std::size_t package;  // index in the list of packages
     SourceKind kind;
     std::string path;     // relative to the main package, such as "../text/src/lib.cppm"
-    std::string hash{};   // SHA-256 of the contents
+    std::string hash{};   // SHA-256 of the contents and of `flags`
     ModuleInfo module{};  // set after the scan
     // Indexes of the files that provide the imported modules, set by sort_units.
     std::vector<std::size_t> dependencies{};
     // Where the results go, without the extension: "shape/area-0123456789abcdef".
     // Set by name_results.
     std::string result{};
+    std::string shown{};               // the path for messages
+    std::vector<std::string> flags{};  // for this file only
 };
 
 // Lists the files to compile: everything in the main package, which is the last one, and

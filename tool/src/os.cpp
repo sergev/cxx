@@ -8,6 +8,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -194,6 +195,25 @@ Result<std::string> real_path(const std::string& path) {
     std::string result = resolved;
     std::free(resolved);
     return result;
+}
+
+Result<FileLock> FileLock::acquire(const std::string& path) {
+    int file = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
+    if (file < 0)
+        return failure("open", path);
+    while (flock(file, LOCK_EX) != 0) {
+        if (errno == EINTR)
+            continue;
+        Error error = failure("lock", path);
+        close(file);
+        return error;
+    }
+    return FileLock(file);
+}
+
+FileLock::~FileLock() {
+    if (file_ >= 0)
+        close(file_);
 }
 
 std::string current_directory() {

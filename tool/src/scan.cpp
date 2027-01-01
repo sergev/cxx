@@ -44,11 +44,12 @@ Result<std::vector<Scanned>> parse_scan(std::string_view text) {
 }
 
 Result<std::vector<ModuleInfo>> scan(const Toolchain& toolchain, const std::string& dir,
-                                     const std::vector<std::string>& files,
+                                     const std::vector<ScanFile>& files,
                                      const std::string& database) {
     std::string entries;
-    for (const auto& file : files) {
+    for (const auto& [file, flags] : files) {
         std::vector<std::string> command = toolchain.compile_flags(false);
+        command.insert(command.end(), flags.begin(), flags.end());
         command.insert(command.begin(), toolchain.clang);
         command.insert(command.end(), {"-c", file, "-o", file + ".o"});
         std::string arguments;
@@ -75,7 +76,7 @@ Result<std::vector<ModuleInfo>> scan(const Toolchain& toolchain, const std::stri
         return scanned.error();
 
     std::vector<ModuleInfo> result;
-    for (const auto& file : files) {
+    for (const auto& [file, flags] : files) {
         auto found = std::ranges::find(*scanned, file + ".o", &Scanned::output);
         if (found == scanned->end())
             return Error{"clang-scan-deps gave no result for this file", file};
