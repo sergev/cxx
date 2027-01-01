@@ -609,7 +609,7 @@ test_workspace() {
     program mid 1
     (cd app && expect 11 "$cxx" run) || exit 1
     cp app/cxx.lock before
-    echo 'directories = ["."]' >cxx-workspace.toml
+    echo 'directories = ["."]' >workspace.toml
     sed -i.bak 's/return 1;/return 2;/' low/src/lib.cppm
     cd app
     expect 12 "$cxx" run                    # `low` is used by `mid`, which is published too
@@ -617,7 +617,7 @@ test_workspace() {
     sed -i.bak 's/0.1.0/0.2.0/' ../low/cxx.toml
     expect 1 "$cxx" build
     contains "$err" "'mid' needs 'low' 0.1.0, but the local package has version 0.2.0"
-    rm ../cxx-workspace.toml
+    rm ../workspace.toml
     # the other tests have a workspace further up
     expect 11 "$cxx" run
 }
@@ -762,7 +762,7 @@ test_examples() {
 test_published_library() {
     own_home
     mkdir empty
-    echo 'directories = ["empty"]' >cxx-workspace.toml
+    echo 'directories = ["empty"]' >workspace.toml
     expect 0 "$packages/publish.sh"
     contains "$out" "Published io 0.1.0"
     expect 0 "$packages/publish.sh"
@@ -867,7 +867,7 @@ all=$(mktemp -d) || exit 1
 trap 'rm -rf "${all:?}"' EXIT
 # The tests have their own ~/.cxx, and use the library packages in their current state.
 export CXX_HOME=$all/home CXX_TOOL=$cxx
-printf 'directories = ["%s"]\n' "$packages" >"$all/cxx-workspace.toml"
+printf 'directories = ["%s"]\n' "$packages" >"$all/workspace.toml"
 
 names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")
 # A few at a time. They have their own files, so they cannot disturb each other.

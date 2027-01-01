@@ -1,4 +1,4 @@
-// cxx-workspace.toml: local packages that are used instead of published ones. See
+// workspace.toml: local packages that are used instead of published ones. See
 // docs/repository.md.
 #pragma once
 

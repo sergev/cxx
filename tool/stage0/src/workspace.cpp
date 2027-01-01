@@ -8,13 +8,13 @@
 Result<std::map<std::string, std::string>> find_workspace_members(const std::string& dir) {
     std::map<std::string, std::string> members;
     std::string base = dir;
-    while (!os::exists(path::join(base, "cxx-workspace.toml"))) {
+    while (!os::exists(path::join(base, "workspace.toml"))) {
         if (base == path::parent(base))
             return members;
         base = path::parent(base);
     }
 
-    const std::string file = path::join(base, "cxx-workspace.toml");
+    const std::string file = path::join(base, "workspace.toml");
     auto text = os::read_file(file);
     if (!text)
         return text.error();

@@ -403,7 +403,7 @@ cxx/
 Each directory in `packages/` and `extra/` is an ordinary package. Its version is only in its
 `cxx.toml`, not in the path. After a fresh clone, `packages/publish.sh` publishes the library
 to the local repository, so that other projects can use it. The packages themselves use each
-other directly, because of the file `packages/cxx-workspace.toml`.
+other directly, because of the file `packages/workspace.toml`.
 
 ## Roadmap
 

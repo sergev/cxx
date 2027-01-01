@@ -130,7 +130,7 @@ checksum = "sha256:..."
 
 ## Workspaces
 
-To work on several packages at once, put a file `cxx-workspace.toml` in a directory above
+To work on several packages at once, put a file `workspace.toml` in a directory above
 them:
 
 ```toml
