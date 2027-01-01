@@ -3,10 +3,11 @@
 A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
-> **Status: early development.** All commands work, with a local repository. All packages of the
-> standard library exist, and the tool is written with them and builds itself. It can download
-> packages from a remote repository. The one at <https://cxxpkgs.github.io> is a trial.
-> [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
+> **Status: early development**, but usable on macOS and Linux. The tool builds itself, and is
+> written with the standard library, which has 23 packages. They can be downloaded from
+> <https://cxxpkgs.github.io>. This is a trial: until the first release, packages can change there
+> without a new version, and so can commands and file formats. Only the authors of this project can
+> publish there so far. [Todo.md](Todo.md) has the plan.
 
 ## Overview
 
@@ -17,8 +18,8 @@ The project has three parts:
 2. **A standard library** written from scratch as C++23 modules. It does not use, and
    is not compatible with, the STL, libc++ or libc.
 3. **A package format and repository.** Packages are distributed as source and
-   compiled on the user's machine. The repository starts as a local directory and
-   later becomes a remote service.
+   compiled on the user's machine. A repository is a local directory, or a set of files
+   on a web server.
 
 The library is not bundled with the tool. Each of its components is an ordinary
 package, fetched and compiled only when a project needs it.
@@ -65,13 +66,39 @@ Hello, world!
 
 ### Requirements
 
-The first version supports Clang only, on macOS and Linux. It needs upstream LLVM 23 or
+It supports Clang only, on macOS 14.4 or later and on Linux. It needs upstream LLVM 23 or
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
-To build the tool itself, run `make`. The result is `tool/build/cxx`, and `make install` copies it
-to `/usr/local/bin`. Then run `make publish` once, which puts the library into the local
-repository. The [Makefile](Makefile) lists the other targets, such as `make test`.
+### Getting started
+
+There are no finished programs to download yet, so build the tool first:
+
+```
+make                # the result is tool/build/cxx
+sudo make install   # copies it to /usr/local/bin
+```
+
+Then tell it where the library is. Either put the address of the one on the web into
+`~/.cxx/config.toml`:
+
+```toml
+[repository]
+default = "https://cxxpkgs.github.io"
+```
+
+Or run `make publish`, which puts the library from this source tree into the local repository.
+It is used when there is no `config.toml`.
+
+Now create and run a program:
+
+```
+cxx new hello
+cd hello
+cxx run
+```
+
+The [Makefile](Makefile) lists the other targets, such as `make test`.
 
 ## The `cxx` tool
 
@@ -83,7 +110,7 @@ repository. The [Makefile](Makefile) lists the other targets, such as `make test
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
-| `cxx publish` | Add the package to the repository |
+| `cxx publish` | Add the package to the local repository |
 
 **`cxx new`** creates a directory with a manifest, a source file and a `.gitignore`.
 By default the package is a program that prints a greeting. With `--lib` it is a
@@ -315,7 +342,7 @@ The features in `default` are always enabled. A dependency can ask for others wi
 main package. A feature enabled by any package in the build is enabled for all of them, so
 features should only add functionality.
 
-There are no build scripts in the first version. Building a downloaded package never
+There are no build scripts. Building a downloaded package never
 runs code from that package.
 
 ### Tests
@@ -345,7 +372,7 @@ A repository has two parts: a small **index** that describes every version, and 
 
 ### Local repository
 
-The first repository is a plain directory on the user's machine, by default `~/.cxx/repo`:
+The local repository is a plain directory on the user's machine, by default `~/.cxx/repo`:
 
 ```
 ~/.cxx/repo/
@@ -359,9 +386,9 @@ The first repository is a plain directory on the user's machine, by default `~/.
             0.1.0/
 ```
 
-[docs/repository.md](docs/repository.md) has the details. `cxx publish` adds a package to it. The version comes from the package's `cxx.toml`, and
-nobody edits these files by hand. Versions are kept side by side, because different
-projects may need different ones.
+[docs/repository.md](docs/repository.md) has the details. `cxx publish` adds a package to it.
+The version comes from the package's `cxx.toml`, and nobody edits these files by hand.
+Versions are kept side by side, because different projects may need different ones.
 
 Each index file lists the published versions of one package:
 
@@ -386,20 +413,22 @@ default = "/home/me/shared/repo"    # or an address with https://
 
 ### Remote repository
 
-The remote repository has the same structure, served over HTTPS. The one difference is
-that each package version is a compressed archive:
+A remote repository has the same structure, served over HTTPS. The one difference is
+that each package version is a zip archive:
 
 ```
-https://<host>/index/io.toml
-https://<host>/packages/io/0.1.0.zip
+https://cxxpkgs.github.io/index/io.toml
+https://cxxpkgs.github.io/packages/io/0.1.0.zip
 ```
 
-Downloading needs only static files, so any web server or CDN can act as a mirror. A
-service is needed only for publishing: it checks the author's identity, validates the
-package and updates the index. [docs/publishing.md](docs/publishing.md) has the
-design.
+`cxx` downloads and unpacks these itself, and checks each package against the checksum in the
+index. A project with a `cxx.lock` builds without a network if its packages were downloaded before.
 
-- **Published versions never change.** A fix requires a new version.
+Only static files are needed, so any web server or CDN can act as a mirror.
+[tool/make-site.py](tool/make-site.py) makes them from a local repository. `cxx publish` cannot add
+to a remote repository yet; [docs/publishing.md](docs/publishing.md) has a design for that.
+
+- **Published versions never change**, from the first release on. A fix requires a new version.
 - **Versions are yanked, not deleted.** New builds avoid a yanked version, but
   projects that already have it in `cxx.lock` continue to work.
 
@@ -421,20 +450,14 @@ other directly, because of the file `packages/workspace.toml`.
 
 ## Roadmap
 
-1. **Stage 0 tool:** `new`, `build` and `run`, with `path` dependencies only.
-2. **First library milestone:** `core`, `sys`, `alloc`, `text`, `fmt`, `io`, `test`.
-3. **Repository support:** `cxx test`, version resolution, `cxx.lock`, the local
-   repository.
-4. **Rest of the library.**
-5. **Self-hosting:** the tool is ported to the new library and builds itself.
-6. **Remote repository:** downloads over HTTPS, then publishing.
+These parts are finished:
 
-## Open questions
+1. The tool: `new`, `build`, `run`, `test` and `publish`.
+2. The standard library.
+3. Local repositories, the choice of versions, and `cxx.lock`.
+4. The tool is written with the library and builds itself.
+5. Downloads from a remote repository.
 
-- **GCC.** Supporting it means a second module format, other flags and other
-  built-ins. When is that worthwhile?
-- **Asynchronous I/O.** Should it be a separate family of packages based on
-  coroutines, or part of `io` and `net`?
-- **C libraries.** How does a package wrap an existing C library when headers and
-  build scripts are not available?
-- **Windows.** What must `sys` look like to allow a port?
+Next come a first release, commands for daily work, and packages by other authors.
+[Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
+and GCC.
