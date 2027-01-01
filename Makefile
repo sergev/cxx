@@ -8,7 +8,7 @@
 #
 # make publish  -- put the library packages into the local repository that ~/.cxx/config.toml names
 #
-# make install  -- install the tool to ~/.bin; BINDIR=... selects another directory
+# make install  -- install the tool to ~/.local/bin; BINDIR=... selects another directory
 #
 # make update   -- write the Ninja files in tool/bootstrap again, after source files were added,
 #                  removed or renamed, or import something else
@@ -17,7 +17,7 @@
 #
 # Scripts do the work; docs/tool.md. What must be installed first: docs/toolchain.md.
 #
-BINDIR = $(HOME)/.bin
+BINDIR = $(HOME)/.local/bin
 CXX_TOOL = $(CURDIR)/tool/build/cxx
 
 export CXX_TOOL

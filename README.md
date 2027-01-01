@@ -76,10 +76,11 @@ There are no finished programs to download yet, so build the tool first:
 
 ```
 make                # the result is tool/build/cxx
-make install        # copies it to ~/.bin
+make install        # copies it to ~/.local/bin
 ```
 
-`~/.bin` must be in your `PATH`. `make install BINDIR=/usr/local/bin` selects another directory.
+`~/.local/bin` must be in your `PATH`. `make install BINDIR=/usr/local/bin` selects another
+directory.
 
 Then create and run a program. The library is downloaded when it is needed:
 
