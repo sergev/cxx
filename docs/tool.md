@@ -33,12 +33,13 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 
 | Path in the main package | Contents |
 |---|---|
-| `build/<profile>/<name>` | The program, or `<name>-tests` |
+| `build/<profile>/<name>` | The program, the example, or `<name>-tests` |
 | `build/<profile>/build.ninja` | Instructions for Ninja, written by every build |
 | `build/<profile>/obj/<package>/<file>-<hash>` | Object file (`.o`) and compiled module (`.pcm`) |
 | `build/<profile>/scan.json` | Modules provided and imported by each source file |
 
-- The profile is `debug`, `release`, `test` or `test-release`.
+- The profile is `debug` or `release`; for tests and examples `test` or `example`, with
+  `-release` added for `--release`.
 - The hash covers the source file, the compiler version, all flags, and the hashes of the
   imported modules. Ninja compiles a file when no result with that name exists.
 - Editing an implementation file compiles only that file. Editing a module interface or a
@@ -52,6 +53,7 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 - The tool must compile with any C++23 compiler, without exceptions or RTTI.
 - A function that can fail returns `Result<T>`. Check it and pass the error on.
 - Only `os.cpp` may use system headers.
+- Tests must not touch the real `~/.cxx`. They set `CXX_HOME` to a temporary directory.
 
 ## Tests
 

@@ -30,7 +30,8 @@ index/<name>.toml                 all versions of a package
 packages/<name>/<version>/        the files of one version
 ```
 
-Only `cxx publish` writes there.
+Only `cxx publish` writes there. It builds the package first, and refuses one with a
+dependency that is not in the repository.
 
 ### Index
 

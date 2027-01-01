@@ -3,8 +3,6 @@
 Every package has a file `cxx.toml` in its top directory. `cxx` rejects unknown sections
 and keys, so a spelling mistake is never ignored.
 
-Sections marked *later* are checked, but a package that uses them cannot be built yet.
-
 ## Syntax
 
 The file uses a subset of [TOML](https://toml.io): tables, inline tables, arrays, strings
@@ -36,15 +34,18 @@ Each key is the name of a package. The value says where it comes from:
 ```toml
 [dependencies]
 text = { path = "../text" }                     # a local directory
-core = "0.1"                                    # the repository (later)
-color = { git = "https://example.com/color.git", tag = "v0.3.0" }       # later
+core = "0.1"                                    # the repository
+color = { git = "https://example.com/color.git", tag = "v0.3.0" }
+fmt = { version = "0.1", features = ["colors"] }   # with a feature
 ```
 
 - `path` is relative to the directory of this manifest. The package found there must have
   the same name as the key, and must be a library.
 - A version has one, two or three numbers and means "this or any later compatible
-  version".
-- `git` needs a `tag`.
+  version". [repository.md](repository.md) explains how `cxx` chooses one.
+- `git` needs a `tag`. The package must be at the top of the Git repository.
+- `features` can be used together with each of the three.
+- A package with `path` or `git` dependencies cannot be published.
 
 A source file may import only the packages listed here. Packages used by a dependency are
 not included.
@@ -54,9 +55,16 @@ not included.
 | Section | Contents |
 |---|---|
 | `[dev-dependencies]` | Like `[dependencies]`, for tests and examples only. They may depend on this package |
-| `[features]` *later* | Each key is a feature, each value an array of other features it enables |
-| `[target.macos.dependencies]`, `[target.linux.dependencies]` *later* | Dependencies for one system |
-| `[profile.debug]`, `[profile.release]` *later* | `opt-level`, from 0 to 3, and `debug`, true or false |
+| `[features]` | Each key is a feature, each value an array of other features it enables |
+| `[target.macos.dependencies]`, `[target.linux.dependencies]` | Dependencies for one system. A package that is already in `[dependencies]` is not allowed here |
+| `[profile.debug]`, `[profile.release]` | `opt-level`, from 0 to 3, and `debug`, true or false. Only those of the main package count |
+
+**Features.** For a feature `unicode`, the files of the package are compiled with the macro
+`CXX_FEATURE_UNICODE`. Other packages do not see it. The features that `default` lists are
+enabled in every build. A name has lowercase letters, digits and underscores.
+
+**Profiles.** The default is `opt-level = 0` and `debug = true` for `debug`, and `opt-level = 3`
+and `debug = false` for `release`.
 
 ## Source files
 
@@ -67,6 +75,7 @@ not included.
 | other `src/**/*.cppm` | A partition: `export module <name>:<part>;` or `module <name>:<part>;` |
 | other `src/**/*.cpp` | Implementation: `module <name>;` |
 | `tests/**/*.cpp` | Tests. They belong to no module, and may import the package itself |
+| `examples/<name>.cpp` | A program of one file, for `cxx run --example <name>` |
 
 - There must be a `src/lib.cppm`, a `src/main.cpp` or both.
 - Partitions and implementation files need a `src/lib.cppm`. Without one there is no

@@ -3,9 +3,8 @@
 A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
-> **Status: early development.** All commands except `cxx publish` work, for packages in
-> local directories. The first library packages exist, and are in `packages/`. The repository
-> does not exist yet.
+> **Status: early development.** All commands work, with a local repository. The first library
+> packages exist, and are in `packages/`. There is no remote repository yet.
 > [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview
@@ -69,7 +68,8 @@ The first version supports Clang only, on macOS and Linux. It needs upstream LLV
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
-To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx`.
+To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx`. Then run
+`packages/publish.sh` once, which puts the library into the local repository.
 
 ## The `cxx` tool
 
@@ -79,7 +79,7 @@ To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx
 |---|---|
 | `cxx new <name> [--lib]` | Create a package |
 | `cxx build [--release]` | Compile the package and its dependencies |
-| `cxx run [--release] [-- args...]` | Build, then run the program |
+| `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
 | `cxx publish` | Add the package to the repository |
 
@@ -92,7 +92,8 @@ directory.
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.
 
 **`cxx run`** builds the program and runs it. Arguments after `--` are passed to the
-program, and its exit status becomes the exit status of `cxx`.
+program, and its exit status becomes the exit status of `cxx`. With `--example <name>`, it
+runs `examples/<name>.cpp` instead.
 
 **`cxx test`** compiles every file in `tests/` into one test program, together with a
 generated `main`, and runs it. With a filter, only tests whose names contain that text
@@ -297,8 +298,10 @@ debug = false
 Names use lowercase letters, digits and underscores, because each is also a C++
 identifier. A package with `path` or `git` dependencies cannot be published.
 
-A feature enabled by any package in the build is enabled for all of them, so features
-should only add functionality.
+The features in `default` are always enabled. A dependency can ask for others with
+`text = { version = "0.1", features = ["unicode"] }`, and `--features` enables those of the
+main package. A feature enabled by any package in the build is enabled for all of them, so
+features should only add functionality.
 
 There are no build scripts in the first version. Building a downloaded package never
 runs code from that package.
@@ -344,7 +347,7 @@ The first repository is a plain directory on the user's machine, by default `~/.
             0.1.0/
 ```
 
-`cxx publish` adds a package to it. The version comes from the package's `cxx.toml`, and
+[docs/repository.md](docs/repository.md) has the details. `cxx publish` adds a package to it. The version comes from the package's `cxx.toml`, and
 nobody edits these files by hand. Versions are kept side by side, because different
 projects may need different ones.
 
@@ -398,8 +401,9 @@ cxx/
 ```
 
 Each directory in `packages/` is an ordinary package. Its version is only in its
-`cxx.toml`, not in the path. After a fresh clone, the library has to be published to the
-local repository once before other projects can use it.
+`cxx.toml`, not in the path. After a fresh clone, `packages/publish.sh` publishes the library
+to the local repository, so that other projects can use it. The packages themselves use each
+other directly, because of the file `packages/cxx-workspace.toml`.
 
 ## Roadmap
 

@@ -6,9 +6,10 @@ on both macOS and Linux.
 
 The stages match the README roadmap. Finished ones are removed from this file: stage 0,
 which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)); stage 1, the bootstrap
-tool ([docs/tool.md](docs/tool.md)); and stage 2, the first library packages
-([docs/style.md](docs/style.md)). These are not the *bootstrap* stages 0, 1 and 2 of the
-`cxx` tool, which are always called "bootstrap stage N" here.
+tool ([docs/tool.md](docs/tool.md)); stage 2, the first library packages
+([docs/style.md](docs/style.md)); and stage 3, the local repository
+([docs/repository.md](docs/repository.md)). These are not the *bootstrap* stages 0, 1 and 2
+of the `cxx` tool, which are always called "bootstrap stage N" here.
 
 ## Differences from the README roadmap
 
@@ -21,29 +22,9 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 3 | How are old library versions kept once there is a second one? | Git tags, until the remote repository exists |
-| 3 | How are programs in `examples/` built? | `cxx run --example <name>`; the README has no command yet |
+| 4 | How are old library versions kept once there is a second one? | Git tags, until the remote repository exists |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 3: Repository support
-
-### Versions
-
-
-### Resolving and fetching
-
-
-### Publishing locally
-
-
-### Rest of the manifest
-
-- [ ] **3.17** Test resolution with made-up repositories: shared dependencies, conflicts,
-      yanked versions, wrong checksums, an outdated lockfile.
-
-**Done when** the README example works exactly as written, with `io = "0.1"` taken from
-the local repository, and the same lockfile gives the same versions on another machine.
 
 ## Stage 4: Rest of the library
 
