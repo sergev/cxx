@@ -201,5 +201,5 @@ static test::Case single{"f32", [] {
     test::equal(math::exp(1.0f), 2.71828183f);
     test::equal(math::sin(0.5f), 0.47942554f);
     test::equal(math::pow(2.0f, 0.5f), math::sqrt_2<f32>);
-    test::equal(math::ln(math::largest<f32>), 88.7228391f);
+    test::equal(math::ln(math::max_finite<f32>), 88.7228391f);
 }};

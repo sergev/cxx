@@ -9,7 +9,7 @@ import x509;
 
 using collections::Map, collections::Vec;
 using core::i64, core::Str, core::u8, core::usize;
-using x509::Certificate, x509::Error, x509::Roots;
+using x509::Certificate, x509::ErrorKind, x509::Roots;
 
 Str certificates();
 
@@ -24,18 +24,18 @@ static Vec<u8> bytes(Str hex) {
 static Str name_of(const x509::Result<void>& result) {
     if (result)
         return "good";
-    switch (result.error()) {
-    case Error::malformed: return "malformed";
-    case Error::unsupported: return "unsupported";
-    case Error::unknown_issuer: return "unknown_issuer";
-    case Error::bad_signature: return "bad_signature";
-    case Error::expired: return "expired";
-    case Error::not_yet_valid: return "not_yet_valid";
-    case Error::wrong_name: return "wrong_name";
-    case Error::wrong_purpose: return "wrong_purpose";
-    case Error::weak: return "weak";
-    case Error::forbidden_name: return "forbidden_name";
-    case Error::too_complex: return "too_complex";
+    switch (result.error().kind) {
+    case ErrorKind::malformed: return "malformed";
+    case ErrorKind::unsupported: return "unsupported";
+    case ErrorKind::unknown_issuer: return "unknown_issuer";
+    case ErrorKind::bad_signature: return "bad_signature";
+    case ErrorKind::expired: return "expired";
+    case ErrorKind::not_yet_valid: return "not_yet_valid";
+    case ErrorKind::wrong_name: return "wrong_name";
+    case ErrorKind::wrong_purpose: return "wrong_purpose";
+    case ErrorKind::weak: return "weak";
+    case ErrorKind::forbidden_name: return "forbidden_name";
+    case ErrorKind::too_complex: return "too_complex";
     }
     return "?";
 }

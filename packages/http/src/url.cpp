@@ -9,7 +9,7 @@ import text;
 namespace http {
 
 static Error wrong_address(Str address, Str reason) {
-    return {ErrorKind::address, fmt::format("the address '{}' {}", address, reason)};
+    return {ErrorKind::invalid_url, fmt::format("the address '{}' {}", address, reason)};
 }
 
 static bool is_name(Str host) {

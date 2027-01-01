@@ -90,7 +90,7 @@ Result<ExitStatus> wait_for(Process process) {
     });
 }
 
-Result<core::Option<ExitStatus>> check_exit(Process process) {
+Result<core::Option<ExitStatus>> try_wait_for(Process process) {
     constexpr int do_not_wait = 1;
     int status = 0;
     auto result = call([&] { return waitpid(process.number, &status, do_not_wait); });

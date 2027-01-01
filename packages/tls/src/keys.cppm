@@ -19,8 +19,8 @@ inline void expand_label(HashKind hash, const Digest& secret, Str label, Span<co
 
 // The same, if the result is as long as a hash.
 inline Digest derive(HashKind hash, const Digest& secret, Str label, Span<const u8> context) {
-    crypto::Secret<crypto::largest_hash> space;
-    Span<u8> bytes = space.resize(crypto::size_of(hash));
+    crypto::Secret<crypto::max_digest_size> space;
+    Span<u8> bytes = space.resize(crypto::digest_size(hash));
     expand_label(hash, secret, label, context, bytes);
     return Digest(bytes);
 }
@@ -28,12 +28,13 @@ inline Digest derive(HashKind hash, const Digest& secret, Str label, Span<const 
 // The next secret of the chain: from the previous one, or an empty one at the start, and new input.
 // No input is the same as zeros.
 inline Digest next_secret(HashKind hash, const Digest& previous, Span<const u8> input) {
-    const u8 zeros[crypto::largest_hash] = {};
+    const u8 zeros[crypto::max_digest_size] = {};
     Digest salt;
     if (previous.size() > 0)
         salt = derive(hash, previous, "derived", crypto::hash(hash, {}).bytes());
     return crypto::hkdf_extract(hash, salt.bytes(),
-                                input.is_empty() ? Span<const u8>(zeros, crypto::size_of(hash)) : input);
+                                input.is_empty() ? Span<const u8>(zeros, crypto::digest_size(hash))
+                                                 : input);
 }
 
 // The contents of a message `finished`.

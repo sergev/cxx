@@ -28,13 +28,13 @@ static Result<Vec<u8>> decode_base64(Str text) {
         }
         const core::i32 value = value_of(c);
         if (value < 0 || padding > 0)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         collected = collected << 6 | static_cast<u32>(value);
         if (digits++ % 4 != 0)
             result.push(static_cast<u8>(collected >> (6 - 2 * ((digits - 1) % 4))));
     }
     if (digits % 4 == 1 || padding > 2 || (digits + padding) % 4 != 0)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     return result;
 }
 
@@ -47,7 +47,7 @@ Result<Vec<Vec<u8>>> decode_pem(Span<const u8> file, Str label) {
         rest = rest.slice_from(*start + begin.size());
         auto size = text::position_of(rest, end);
         if (!size)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         auto data = decode_base64(rest.slice(0, *size));
         if (!data)
             return data.error();

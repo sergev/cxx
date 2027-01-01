@@ -37,7 +37,7 @@ public:
     Deque(std::initializer_list<T> elements) {
         reserve(elements.size());
         for (const T& element : elements)
-            push_back(core::clone(element));
+            push(core::clone(element));
     }
 
     Deque(Deque&& other)
@@ -62,7 +62,7 @@ public:
         Deque result;
         result.reserve(size_);
         for (const T& element : *this)
-            result.push_back(core::clone(element));
+            result.push(core::clone(element));
         return result;
     }
 
@@ -92,7 +92,8 @@ public:
     Option<T&> last() { return at_or_none(*this, size_ - 1); }
     Option<const T&> last() const { return at_or_none(*this, size_ - 1); }
 
-    T& push_back(T value) {
+    // Without an end in the name, it is the back, as in a Vec.
+    T& push(T value) {
         reserve(1);
         return construct(data_ + place(size_++), core::move(value));
     }
@@ -102,7 +103,7 @@ public:
         size_++;
         return construct(data_ + start_, core::move(value));
     }
-    Option<T> pop_back() {
+    Option<T> pop() {
         if (size_ == 0)
             return core::none;
         return take_at(place(--size_));

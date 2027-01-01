@@ -60,7 +60,7 @@ static test::Case pipes{"pipes", [] {
 static test::Case stopping{"stopping a program", [] {
     const char* arguments[] = {"sleep", "100", nullptr};
     auto process = *sys::start_program({"/bin/sleep", arguments, nullptr, nullptr});
-    test::check(!*sys::check_exit(process));
+    test::check(!*sys::try_wait_for(process));
     *sys::stop(process, sys::StopRequest::ask);
     test::equal(sys::wait_for(process)->signal, 15);
     test::check(!sys::wait_for(process));

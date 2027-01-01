@@ -95,13 +95,12 @@ private:
     Fields fields_;
 };
 
-// The tags of alternative names.
-inline constexpr u8 dns_name = tag::context(2), ip_address = tag::context(7);
-
 // Whether two names in DER are the same. Only some differences in the form are allowed, so the
 // answer can be a wrong "no", but not a wrong "yes".
 bool is_same_name(Span<const u8> a, Span<const u8> b);
-// Whether two texts are the same, if upper and lower case ASCII letters count as equal.
-bool is_same_ignoring_case(Span<const u8> a, Span<const u8> b);
-
 }  // namespace x509
+
+// The same as in `text`, for bytes that need not be UTF-8.
+namespace x509 {
+bool is_same_ignoring_case(Span<const u8> a, Span<const u8> b);
+}

@@ -32,10 +32,10 @@ static test::Case limits{"checked and saturating operations", [] {
     test::equal(math::saturating_multiply(i8(-20), -20), 127);
     test::equal(math::magnitude(min_of<i32>), 2147483648u);
     test::equal(math::sign(-5), -1);
-    test::equal(math::power(3, 4), 81);
-    test::equal(math::power(-2, 31), min_of<i32>);
-    test::equal(math::power(0, 0), 1);
-    test::check(!math::power(3, 21) && !math::power(-2, 32));
+    test::equal(math::checked_power(3, 4), 81);
+    test::equal(math::checked_power(-2, 31), min_of<i32>);
+    test::equal(math::checked_power(0, 0), 1);
+    test::check(!math::checked_power(3, 21) && !math::checked_power(-2, 32));
 }};
 
 static test::Case dividing{"division", [] {

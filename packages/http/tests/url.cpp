@@ -46,7 +46,7 @@ static test::Case bad{"wrong addresses", [] {
         if (url)
             test::fail(address);
         else
-            test::check(url.error().kind == http::ErrorKind::address);
+            test::check(url.error().kind == http::ErrorKind::invalid_url);
     }
 }};
 

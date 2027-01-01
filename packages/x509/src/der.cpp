@@ -4,7 +4,7 @@ import core;
 
 namespace x509 {
 
-Option<Value> DerReader::take() {
+Option<DerValue> DerReader::take() {
     const usize available = rest_.size();
     if (available < 2)
         return core::none;
@@ -25,7 +25,7 @@ Option<Value> DerReader::take() {
     }
     if (available - start < size)
         return core::none;
-    Value result{tag, rest_.slice(start, start + size), rest_.slice(0, start + size)};
+    DerValue result{tag, rest_.slice(start, start + size), rest_.slice(0, start + size)};
     rest_ = rest_.slice_from(start + size);
     return result;
 }

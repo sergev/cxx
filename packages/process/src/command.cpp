@@ -46,9 +46,9 @@ Result<Status> Child::wait() {
     return *status_;
 }
 
-Result<Option<Status>> Child::check() {
+Result<Option<Status>> Child::try_wait() {
     if (!status_) {
-        auto status = sys::check_exit(process_);
+        auto status = sys::try_wait_for(process_);
         if (!status)
             return io::Error(status.error());
         if (!*status)
@@ -60,7 +60,7 @@ Result<Option<Status>> Child::check() {
 
 Result<void> Child::stop(sys::StopRequest how) {
     // After its end, the number may belong to another program.
-    auto status = check();
+    auto status = try_wait();
     if (!status)
         return status.error();
     if (*status)
@@ -340,7 +340,7 @@ Option<String> find_program(Str name) {
         // An empty entry means the current directory.
         String path = text::concat(directory.is_empty() ? Str(".") : directory, "/", name);
         auto data = sys::metadata(path);
-        if (!data || data->kind != sys::FileKind::file || !data->executable)
+        if (!data || data->kind != sys::FileKind::file || !data->is_executable)
             continue;
         if (text::starts_with(path, "/"))
             return path;

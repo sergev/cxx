@@ -14,8 +14,6 @@ release that others can try, then what they need every day, then packages by oth
 
 After this, published versions never change. So everything that is hard to change comes first.
 
-- [ ] **A2** Review the exported names of all packages with [docs/style.md](docs/style.md). Change now
-      what would break users later.
 - [ ] **A3** Add a `LICENSE` to the 19 library packages without one, and to `json` and `toml`,
       because an archive is all that a user gets. Let `cxx publish` warn if there is none.
 - [ ] **A4** Decide how versions work after 0.1.0: when a package gets a new one, whether all get it

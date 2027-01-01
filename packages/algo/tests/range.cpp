@@ -78,6 +78,7 @@ static test::Case folds{"searching and counting", [] {
     auto texts = Vec<String>::of(String("bb"), String("a"));
     test::equal(*algo::smallest(texts), "a");
     test::equal(algo::collect<Set<i32>>(v).size(), 4u);
+    test::equal(algo::collect<collections::Deque<i32>>(v).size(), v.size());
 }};
 
 static test::Case comparing{"equal and compare", [] {

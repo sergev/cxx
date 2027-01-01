@@ -85,6 +85,12 @@ build $o/cxx: link $
     $o/io-standard.o $
     $o/io-stream.cpp.o $
     $o/io-stream.o $
+    $o/time-clock.o $
+    $o/time-date.cpp.o $
+    $o/time-date.o $
+    $o/time-duration.cpp.o $
+    $o/time-duration.o $
+    $o/time.o $
     $o/fs-directory.cpp.o $
     $o/fs-directory.o $
     $o/fs-file.cpp.o $
@@ -116,12 +122,6 @@ build $o/cxx: link $
     $o/crypto-secret.o $
     $o/crypto-signature.cpp.o $
     $o/crypto-signature.o $
-    $o/time-clock.o $
-    $o/time-date.cpp.o $
-    $o/time-date.o $
-    $o/time-duration.cpp.o $
-    $o/time-duration.o $
-    $o/time.o $
     $o/net-address.cpp.o $
     $o/net-address.o $
     $o/net.o $

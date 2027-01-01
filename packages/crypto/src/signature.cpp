@@ -36,7 +36,7 @@ static Span<const u8> open_rsa(const RsaKey& key, Span<const u8> signature, u8* 
 
 bool verify_rsa_pkcs1(const RsaKey& key, HashKind kind, const Digest& digest,
                       Span<const u8> signature) {
-    if (digest.size() != size_of(kind))
+    if (digest.size() != digest_size(kind))
         return false;
     u8 space[largest_modulus], expected[largest_modulus];
     const auto message = open_rsa(key, signature, space);
@@ -60,7 +60,7 @@ bool verify_rsa_pkcs1(const RsaKey& key, HashKind kind, const Digest& digest,
 
 bool verify_rsa_pss(const RsaKey& key, HashKind kind, const Digest& digest,
                     Span<const u8> signature) {
-    const usize hash_size = size_of(kind);
+    const usize hash_size = digest_size(kind);
     if (digest.size() != hash_size)
         return false;
     u8 space[largest_modulus];

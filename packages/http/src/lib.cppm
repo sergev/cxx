@@ -11,7 +11,7 @@
 //
 // A `Request` can have headers, and a function can look at the response before the file is written:
 //
-//     http::Request request{.address = address, .headers = headers};
+//     http::Request request{.url = address, .headers = headers};
 //     client.get(request, writer, [](const http::Response& r) { return r.status == 200; });
 //
 // Follows redirections, but never from https:// to http://. Uses a proxy if the usual environment

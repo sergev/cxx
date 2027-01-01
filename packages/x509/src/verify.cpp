@@ -57,7 +57,7 @@ bool is_for_host(const Certificate& certificate, Str host) {
     bool result = false;
     if (auto address = sys::parse_address(host)) {
         certificate.for_each_name([&](u8 tag, Span<const u8> name) {
-            result |= tag == ip_address && name == address_bytes(*address);
+            result |= tag == tag::ip_address && name == address_bytes(*address);
         });
         return result;
     }
@@ -65,7 +65,7 @@ bool is_for_host(const Certificate& certificate, Str host) {
     if (!is_valid_host(host))
         return false;
     certificate.for_each_name([&](u8 tag, Span<const u8> name) {
-        result |= tag == dns_name && is_matching(name, host);
+        result |= tag == tag::dns_name && is_matching(name, host);
     });
     return result;
 }
@@ -107,7 +107,7 @@ static bool is_allowed(const NameConstraints& constraints, u8 tag, Span<const u8
             if (!base || base->tag != tag)
                 continue;
             found.has_kind = true;
-            found.has_name |= tag == dns_name ? is_dns_below(name, base->content)
+            found.has_name |= tag == tag::dns_name ? is_dns_below(name, base->content)
                                               : is_address_below(name, base->content);
         }
         return found;
@@ -131,9 +131,9 @@ public:
 private:
     Option<Error> check_time(const Certificate& certificate) const {
         if (now_ < certificate.valid_from())
-            return Error::not_yet_valid;
+            return Error(ErrorKind::not_yet_valid);
         if (now_ > certificate.valid_until())
-            return Error::expired;
+            return Error(ErrorKind::expired);
         return core::none;
     }
 
@@ -145,12 +145,13 @@ private:
         // The name that matters can be hidden behind a `*`.
         bool result;
         if (auto address = sys::parse_address(host_))
-            result = is_allowed(constraints, ip_address, address_bytes(*address));
+            result = is_allowed(constraints, tag::ip_address, address_bytes(*address));
         else
-            result = is_allowed(constraints, dns_name, core::bytes_of(without_last_point(host_)));
+            result = is_allowed(constraints, tag::dns_name,
+                                core::bytes_of(without_last_point(host_)));
         for (usize i = 0; i < size; i++)
             path_[i]->for_each_name([&](u8 tag, Span<const u8> name) {
-                if (tag == dns_name || tag == ip_address)
+                if (tag == tag::dns_name || tag == tag::ip_address)
                     result &= is_allowed(constraints, tag, name);
             });
         return result;
@@ -164,16 +165,16 @@ private:
         // Roots can be older than the rules for authorities.
         if (!(is_root && authority.version() < 3) &&
             (!authority.is_authority() || !authority.can_sign_certificates()))
-            return Error::unknown_issuer;
+            return Error(ErrorKind::unknown_issuer);
         if (authority.path_limit() && *authority.path_limit() < intermediates)
-            return Error::unknown_issuer;
+            return Error(ErrorKind::unknown_issuer);
         if (auto error = check_time(authority))
             return error;
         // What limits an authority also limits those below it. Some roots are only for persons.
         if (!authority.is_for_servers())
-            return Error::wrong_purpose;
+            return Error(ErrorKind::wrong_purpose);
         if (!allows_names(authority, size))
-            return Error::forbidden_name;
+            return Error(ErrorKind::forbidden_name);
         return core::none;
     }
 
@@ -186,9 +187,9 @@ private:
     // closest to the end.
     Result<void> extend(usize size, usize intermediates) {
         const Certificate& last = *path_[size - 1];
-        Error problem = Error::unknown_issuer;
+        Error problem = ErrorKind::unknown_issuer;
         auto note = [&](Error error) {
-            if (problem == Error::unknown_issuer)
+            if (problem == ErrorKind::unknown_issuer)
                 problem = error;
         };
         // Mbed TLS also trusts a server's own certificate if it is among the roots.
@@ -197,7 +198,7 @@ private:
                 if (root.bytes() == last.bytes())
                     return {};
         if (!last.has_known_signature())
-            return Error::weak;
+            return Error(ErrorKind::weak);
 
         for (int is_root = 1; is_root >= 0; is_root--) {
             for (const Certificate& authority : is_root ? roots_.certificates() : chain_) {
@@ -208,14 +209,14 @@ private:
                     continue;
                 }
                 if (!is_root && size > most_intermediates) {
-                    note(Error::too_complex);
+                    note(ErrorKind::too_complex);
                     continue;
                 }
                 if (signatures_ >= most_signatures)
-                    return Error::too_complex;
+                    return Error(ErrorKind::too_complex);
                 if (!is_signed(last, authority)) {
-                    note(authority.key().kind == KeyKind::unsupported ? Error::weak
-                                                                      : Error::bad_signature);
+                    note(authority.key().kind == KeyKind::unsupported ? ErrorKind::weak
+                                                                      : ErrorKind::bad_signature);
                     continue;
                 }
                 if (is_root)
@@ -251,11 +252,11 @@ public:
         if (auto error = check_time(server))
             return error;
         if (server.key().kind == KeyKind::unsupported)
-            return Error::weak;
+            return Error(ErrorKind::weak);
         if (!server.is_for_servers() || !server.can_sign_messages())
-            return Error::wrong_purpose;
+            return Error(ErrorKind::wrong_purpose);
         if (!is_for_host(server, host_))
-            return Error::wrong_name;
+            return Error(ErrorKind::wrong_name);
         return core::none;
     }
 };

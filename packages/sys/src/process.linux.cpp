@@ -82,7 +82,7 @@ Result<ExitStatus> wait_for(Process process) {
     return call(Call::wait4, process.number, &status, 0, 0).map([&](long) { return convert(status); });
 }
 
-Result<core::Option<ExitStatus>> check_exit(Process process) {
+Result<core::Option<ExitStatus>> try_wait_for(Process process) {
     constexpr int do_not_wait = 1;
     i32 status = 0;
     auto result = call(Call::wait4, process.number, &status, do_not_wait, 0);

@@ -9,9 +9,9 @@ using text::String;
 
 static test::Case ends{"Deque: both ends", [] {
     Deque<int> d;
-    test::check(d.is_empty() && !d.pop_back() && !d.pop_front() && !d.first() && !d.last());
-    d.push_back(2);
-    d.push_back(3);
+    test::check(d.is_empty() && !d.pop() && !d.pop_front() && !d.first() && !d.last());
+    d.push(2);
+    d.push(3);
     d.push_front(1);
     test::check(d == Deque<int>{1, 2, 3});
     test::equal(*d.first(), 1);
@@ -19,8 +19,8 @@ static test::Case ends{"Deque: both ends", [] {
     test::equal(d[1], 2);
     test::panics([&] { d[3]++; }, "index 3");
     test::equal(*d.pop_front(), 1);
-    test::equal(*d.pop_back(), 3);
-    test::equal(*d.pop_back(), 2);
+    test::equal(*d.pop(), 3);
+    test::equal(*d.pop(), 2);
     test::check(d.is_empty());
 }};
 
@@ -40,13 +40,13 @@ static test::Case compare{"Deque: compared to Vec", [] {
             v.insert(0, core::move(text));
             break;
         case 1: case 2:
-            d.push_back(text.clone());
+            d.push(text.clone());
             v.push(core::move(text));
             break;
-        case 3: test::check(d.pop_back() == v.pop()); break;
+        case 3: test::check(d.pop() == v.pop()); break;
         case 4:
             if (auto front = d.pop_front())
-                test::equal(*front, v.remove(0));
+                test::equal(*front, v.take(0));
             break;
         }
         if (d.size() != v.size())

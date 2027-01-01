@@ -135,7 +135,7 @@ private:
                 return Error(fmt::format("dependency '{}': {}", dependency.name,
                                          target.error().message),
                              manifest.file, dependency.line);
-            waiting_.push_back({.directory = *core::move(target),
+            waiting_.push({.directory = *core::move(target),
                                 .name = dependency.name.clone(),
                                 .file = manifest.file.clone(),
                                 .line = dependency.line});
@@ -151,7 +151,7 @@ private:
         if (!checkout)
             return Error(checkout.error().message.as_str(), manifest.file, dependency.line,
                          checkout.error().note);
-        waiting_.push_back({.directory = core::move(checkout->directory),
+        waiting_.push({.directory = core::move(checkout->directory),
                             .name = dependency.name.clone(),
                             .file = manifest.file.clone(),
                             .line = dependency.line,
@@ -170,7 +170,7 @@ private:
             auto member = members_.find(requirement.name);
             if (!member)
                 return false;
-            waiting_.push_back({.directory = member->clone(),
+            waiting_.push({.directory = member->clone(),
                                 .name = requirement.name.clone(),
                                 .file = requirement.file.clone(),
                                 .line = requirement.line});

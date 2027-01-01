@@ -52,7 +52,7 @@ public:
     // Returns false, and changes nothing, if the value is there already.
     bool insert(T value) {
         usize old = size();
-        (void)map_.get_or_insert(core::move(value));
+        (void)map_.find_or_insert(core::move(value));
         return size() != old;
     }
     // Returns whether the value was there.

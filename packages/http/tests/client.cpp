@@ -93,9 +93,9 @@ public:
 
 static http::Options options() {
     http::Options result;
-    result.limit = 100;
-    result.patience = time::milliseconds(200);
-    result.least_bytes = 50;
+    result.size_limit = 100;
+    result.progress_timeout = time::milliseconds(200);
+    result.progress_bytes = 50;
     return result;
 }
 
@@ -161,13 +161,13 @@ static test::Case wrong{"wrong answers", [] {
         {"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n-1\r\n", ErrorKind::protocol},
         {"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nabc\r\n", ErrorKind::protocol},
         {"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\n", ErrorKind::too_large},
-        {"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\nCLOSE", ErrorKind::lost},
+        {"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\nCLOSE", ErrorKind::connection_lost},
         {"HTTP/1.1 200 OK\r\nContent-Length: 101\r\n\r\n", ErrorKind::too_large},
-        {"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhelloCLOSE", ErrorKind::lost},
-        {"HTTP/1.1 200 OK\r\nContent-Le" "CLOSE", ErrorKind::lost},
-        {"CLOSE", ErrorKind::lost},
-        {"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhelloWAIT", ErrorKind::slow},
-        {"WAIT", ErrorKind::slow},
+        {"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhelloCLOSE", ErrorKind::connection_lost},
+        {"HTTP/1.1 200 OK\r\nContent-Le" "CLOSE", ErrorKind::connection_lost},
+        {"CLOSE", ErrorKind::connection_lost},
+        {"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhelloWAIT", ErrorKind::timed_out},
+        {"WAIT", ErrorKind::timed_out},
     };
     for (auto& [answer, kind] : cases) {
         ErrorKind found = ErrorKind::output;
@@ -195,7 +195,7 @@ static test::Case redirections{"redirections", [] {
     String file;
     io::StringWriter writer(file);
     auto response = client.get(server.address("/a"), writer);
-    test::equal(response->address, server.address("/d"));
+    test::equal(response->url, server.address("/d"));
     test::equal(file, "x");
     const auto& requests = server.finish();
     test::check(text::starts_with(requests[0], "GET /a HTTP/1.1\nHost: 127.0.0.1:"));
@@ -221,7 +221,7 @@ static test::Case headers{"headers", [] {
     String file, address = server.address("/a");
     io::StringWriter writer(file);
     const http::Request::Header list[] = {{"Range", "bytes=3-"}, {"user-agent", "me"}};
-    auto response = *client.get({.address = address, .headers = list}, writer);
+    auto response = *client.get({.url = address, .headers = list}, writer);
     test::equal(file, "lo");
     test::equal(response.status, 206);
     test::check(response.expected_size == 2u && response.size == 2);
@@ -239,8 +239,8 @@ static test::Case headers{"headers", [] {
              {"", "x"}, {"A B", "x"}, {"A:", "x"}, {"A", "x\r\nB: c"}, {"A\n", "x"}, {"host", "x"},
              {"Content-Length", "5"}}) {
         const http::Request::Header wrong[] = {{name, value}};
-        auto r = client.get({.address = address, .headers = wrong}, writer);
-        test::check(!r && r.error().kind == ErrorKind::header);
+        auto r = client.get({.url = address, .headers = wrong}, writer);
+        test::check(!r && r.error().kind == ErrorKind::invalid_header);
     }
 }};
 
@@ -259,7 +259,7 @@ static test::Case accepting{"a look at the response before the file", [] {
     };
     auto response = *client.get({address}, writer, is_good);
     test::equal(response.status, 404);
-    test::equal(response.address, server.address("/b"));
+    test::equal(response.url, server.address("/b"));
     test::check(response.size == 0 && response.expected_size == 50u);
     test::equal(calls, 1);
     test::equal(client.get({address}, writer, is_good)->size, 2u);
@@ -276,7 +276,7 @@ static test::Case secrets{"secrets are only for the first server", [] {
     String file, address = server.address("/a");
     io::StringWriter writer(file);
     const http::Request::Header list[] = {{"authorization", "x"}, {"Cookie", "y"}, {"A", "z"}};
-    test::equal(client.get({.address = address, .headers = list}, writer)->status, 200);
+    test::equal(client.get({.url = address, .headers = list}, writer)->status, 200);
     for (const String& request : server.finish())
         test::check(text::contains(request, "\nauthorization: x\nCookie: y\nA: z\n"));
     const String& last = other.finish()[0];
@@ -315,7 +315,7 @@ static test::Case failures{"no connection", [] {
     auto response = client.get(fmt::format("http://127.0.0.1:{}/", port), writer);
     test::check(!response && response.error().kind == ErrorKind::no_connection);
     test::equal(response.error().message(), "no connection to '127.0.0.1': connection refused");
-    test::check(client.get("nonsense", writer).error().kind == ErrorKind::address);
+    test::check(client.get("nonsense", writer).error().kind == ErrorKind::invalid_url);
 
     Server server{"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"};
     Full full;

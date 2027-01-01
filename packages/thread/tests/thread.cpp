@@ -43,7 +43,7 @@ static test::Case lifetime{"the destructor waits", [] {
     sync::Atomic<i32> count;
     {
         auto slow = thread::spawn([&] {
-            thread::sleep(time::milliseconds(20));
+            time::sleep(time::milliseconds(20));
             count.add(1);
         });
         test::check(!slow.is_finished());

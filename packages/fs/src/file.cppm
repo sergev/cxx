@@ -5,6 +5,7 @@ import core;
 import sys;
 import collections;
 import text;
+import time;
 import io;
 import :path;
 
@@ -13,7 +14,15 @@ export namespace fs {
 using collections::Vec;
 using core::i64, core::Span, core::u64, core::u8;
 using io::Result;
-using sys::FileKind, sys::Metadata, sys::SeekFrom;
+using sys::FileKind, sys::SeekFrom;
+
+// What the system knows about a file.
+struct Metadata {
+    FileKind kind;
+    bool is_executable;  // by its owner
+    u64 size;            // in bytes
+    time::Timestamp modified;
+};
 
 // An open file, which is closed by the destructor.
 //
@@ -28,9 +37,9 @@ public:
     // The same, but fails if the file exists.
     static Result<File> create_new(Str path);
     // Opens a file for writing at its end. Creates it if necessary.
-    static Result<File> append(Str path);
+    static Result<File> open_append(Str path);
     // Opens an existing file for reading and writing.
-    static Result<File> update(Str path);
+    static Result<File> open_update(Str path);
 
     File(File&& other) : handle_(core::exchange(other.handle_, no_file)) {}
     File& operator=(File&& other);

@@ -17,7 +17,6 @@ import core;
 import alloc;
 import sync;
 import sys;
-import time;
 
 // What a thread and its owner share.
 template <class F, class R>
@@ -169,8 +168,6 @@ void parallel(usize count, F&& function) {
 inline core::u32 id() { return sys::thread_id(); }
 // How many threads can really run at the same time. At least 1.
 inline usize processor_count() { return sys::processor_count(); }
-// Lets the current thread wait, at least for this time.
-inline void sleep(time::Duration duration) { time::sleep(duration); }
 // Lets another thread run, if one is waiting for a processor.
 inline void yield() { sys::yield_thread(); }
 

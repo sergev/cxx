@@ -117,7 +117,7 @@ static test::Case dictionary{"dictionaries", [] {
             test::equal(deflater.total_in(), 2000u);
 
             auto without = zlib::decompress(packed, format, 5000);
-            using Kind = zlib::Error::Kind;
+            using Kind = zlib::ErrorKind;
             test::check(!without && without.error().kind == (format == Format::raw
                                                                  ? Kind::corrupt
                                                                  : Kind::needs_dictionary));

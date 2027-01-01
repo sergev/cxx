@@ -9,10 +9,10 @@ export namespace crypto {
 enum class HashKind : u8 { sha256, sha384, sha512 };
 
 // The size of the result in bytes: 32, 48 or 64.
-constexpr usize size_of(HashKind kind) {
+constexpr usize digest_size(HashKind kind) {
     return kind == HashKind::sha256 ? 32 : kind == HashKind::sha384 ? 48 : 64;
 }
-inline constexpr usize largest_hash = 64;
+inline constexpr usize max_digest_size = 64;
 
 // The result.
 class Digest {
@@ -28,7 +28,7 @@ public:
     }
 
 private:
-    Secret<largest_hash> bytes_;  // often it is a key
+    Secret<max_digest_size> bytes_;  // often it is a key
 };
 
 // For data that come in pieces.

@@ -58,7 +58,7 @@ static test::Case basics{"signs, neighbors and remainders", [] {
     test::equal(math::next_up(0.0f), 0x1p-149f);
     test::equal(math::next_up(-0x1p-1074), 0.0);
     test::equal(math::next_down(1.0), 1 - 0x1p-53);
-    test::equal(math::next_up(math::largest<f64>), infinity<f64>);
+    test::equal(math::next_up(math::max_finite<f64>), infinity<f64>);
     test::equal(math::fmod(7.5, 2.0), 1.5);
     test::equal(math::fmod(-7.5, 2.0), -1.5);
     test::equal(math::fmod(1e300, 7.0), 1.0);

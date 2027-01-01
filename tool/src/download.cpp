@@ -53,8 +53,8 @@ static DownloadStatus status_of(const http::Result<http::Response>& response) {
     if (!response) {
         switch (response.error().kind) {
         case http::ErrorKind::no_connection:
-        case http::ErrorKind::lost:
-        case http::ErrorKind::slow:
+        case http::ErrorKind::connection_lost:
+        case http::ErrorKind::timed_out:
         case http::ErrorKind::insecure: return DownloadStatus::unavailable;
         default: return DownloadStatus::failed;  // above all, a wrong certificate
         }
@@ -69,7 +69,7 @@ static DownloadStatus status_of(const http::Result<http::Response>& response) {
 // Whether it is worth trying again at once. Without a network it is not.
 static bool is_temporary(const http::Result<http::Response>& response) {
     return response ? status_of(response) == DownloadStatus::unavailable
-                    : response.error().kind == http::ErrorKind::lost;
+                    : response.error().kind == http::ErrorKind::connection_lost;
 }
 
 static String reason_of(const http::Result<http::Response>& response) {
@@ -129,7 +129,7 @@ Result<Vec<DownloadResult>> download(Str address, const Vec<Download>& files, us
         // Each thread takes the next file, and keeps its connection for it.
         sync::Atomic<usize> next{0};
         thread::parallel(core::min(waiting.size(), at_once), [&](usize) {
-            http::Client client({.roots = &roots, .limit = limit, .user_agent = "cxx"});
+            http::Client client({.roots = &roots, .size_limit = limit, .user_agent = "cxx"});
             for (usize k; (k = next.add(1)) < waiting.size();) {
                 const usize i = waiting[k];
                 try_download(client, fmt::format("{}/{}", address, files[i].path), files[i].file,

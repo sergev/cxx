@@ -31,7 +31,7 @@ static Error invalid(Str reason) {
 }
 
 static bool is_same(Str a, Str b) {
-    return x509::is_same_ignoring_case(core::bytes_of(a), core::bytes_of(b));
+    return text::is_same_ignoring_ascii_case(a, b);
 }
 
 // Sends a request, and reads the first part of the answer.
@@ -60,7 +60,8 @@ Result<Client::Head> Client::ask(const Url& url, Str headers) {
     for (;; is_old = false) {
         if (!is_old) {
             connection_ = core::none;
-            const Limits limits{options_.connect_timeout, options_.patience, options_.least_bytes};
+            const Limits limits{options_.connect_timeout, options_.progress_timeout,
+                                options_.progress_bytes};
             auto opened = Connection::open(url, *proxy,
                                            options_.roots ? options_.roots : own_roots_ ? &*own_roots_ : nullptr,
                                            limits);
@@ -163,7 +164,8 @@ Result<u64> Client::read_body(const Head& head, io::Writer& output, u64 limit) {
             if (data->is_empty()) {
                 if (!size)
                     return {};
-                return Error{ErrorKind::lost, String("only a part of the file has arrived")};
+                return Error{ErrorKind::connection_lost,
+                             String("only a part of the file has arrived")};
             }
             if (data->size() > limit - total)
                 return too_large();
@@ -238,10 +240,10 @@ static Result<String> header_lines(const Request& request, Str user_agent, bool 
         for (char c : header.value)
             is_valid &= (static_cast<u8>(c) >= 0x20 && c != 0x7f) || c == '\t';
         if (!is_valid)
-            return Error{ErrorKind::header, String("a header of the request is not valid")};
+            return Error{ErrorKind::invalid_header, String("a header of the request is not valid")};
         if (is({"Host", "Connection", "Content-Length", "Transfer-Encoding", "Proxy-Authorization",
                 "Proxy-Connection", "Keep-Alive", "TE", "Trailer", "Upgrade", "Expect"}))
-            return Error{ErrorKind::header,
+            return Error{ErrorKind::invalid_header,
                          fmt::format("the header '{}' cannot be changed", header.name)};
         if (!secrets && is({"Authorization", "Cookie"}))
             continue;
@@ -268,7 +270,7 @@ Result<Response> Client::get_one(const Url& url, Str headers, io::Writer& output
     const bool is_elsewhere = (status == 301 || status == 302 || status == 303 || status == 307 ||
                                status == 308) && !head->location.is_empty();
     Response response{.status = status,
-                      .address = url.to_string(),
+                      .url = url.to_string(),
                       .expected_size = head->is_chunked ? Option<u64>() : head->size,
                       .headers = core::move(head->headers)};
     if (!is_elsewhere && !accept(response)) {
@@ -277,7 +279,7 @@ Result<Response> Client::get_one(const Url& url, Str headers, io::Writer& output
     }
     Nowhere nowhere;
     auto size = is_elsewhere ? read_body(*head, nowhere, largest_useless)
-                             : read_body(*head, output, options_.limit);
+                             : read_body(*head, output, options_.size_limit);
     if (!size || !head->keeps_connection)
         connection_ = core::none;
     if (!size && !is_elsewhere)
@@ -295,7 +297,7 @@ Result<Response> Client::get(const Request& request, io::Writer& output) {
 
 Result<Response> Client::get(const Request& request, io::Writer& output,
                              core::FunctionRef<bool(const Response&)> accept) {
-    auto url = Url::parse(request.address);
+    auto url = Url::parse(request.url);
     if (!url)
         return core::move(url).error();
     auto headers = header_lines(request, options_.user_agent, true);
@@ -306,9 +308,10 @@ Result<Response> Client::get(const Request& request, io::Writer& output,
         auto response = get_one(*url, *headers, output, accept, location);
         if (!response || location.is_empty())
             return response;
-        if (i >= options_.redirections)
+        if (i >= options_.redirection_limit)
             return Error{ErrorKind::redirection,
-                         fmt::format("the server redirects more than {} times", options_.redirections)};
+                         fmt::format("the server redirects more than {} times",
+                                     options_.redirection_limit)};
         auto next = url->resolve(location);
         if (!next)
             return Error{ErrorKind::redirection,

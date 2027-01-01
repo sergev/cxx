@@ -14,9 +14,12 @@ inline constexpr u8 boolean = 0x01, integer = 0x02, bit_string = 0x03, octet_str
 // With a meaning that depends on the place.
 constexpr u8 context(u8 number) { return 0x80 | number; }
 constexpr u8 context_sequence(u8 number) { return 0xa0 | number; }
+
+// Of alternative names
+inline constexpr u8 dns_name = context(2), ip_address = context(7);
 }  // namespace tag
 
-struct Value {
+struct DerValue {
     u8 tag;
     Span<const u8> content;
     Span<const u8> whole;  // with the tag and the size
@@ -32,7 +35,7 @@ public:
     bool has(u8 tag) const { return !rest_.is_empty() && rest_[0] == tag; }
 
     // Any value. Nothing if the size is not in the shortest form, or larger than what is there.
-    Option<Value> take();
+    Option<DerValue> take();
     // The contents of a value with this tag.
     Option<Span<const u8>> take(u8 tag);
     Option<bool> take_boolean();

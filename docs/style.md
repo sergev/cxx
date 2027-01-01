@@ -25,6 +25,9 @@ come first; this file adds the details.
   | `take(...)`, `pop()` | remove and return the thing |
   | `T::parse(text)`, `text::parse<T>(text)` | read a value from text; fail with `text::ParseError` |
   | `from_x(...)`, `to_x()` | convert from and to another form |
+  | `as_x()` | the same thing seen in another way, without a copy |
+  | `make(...)` | a static function that builds an object from its arguments |
+  | `create()` | a static function that gets something new: a file, a key, a generator |
   | `try_x(...)` | reports a failure for which `x(...)` panics or waits |
 
 - A constructor that converts is `explicit`, unless it only wraps a view or a value
@@ -40,6 +43,8 @@ come first; this file adds the details.
 - **Running out of memory panics.** Nearly every program would do the same, and handling it
   everywhere would hide the errors that matter. Code that can continue without the memory
   uses the `Allocator` interface directly, which reports the failure.
+- An error type has a member `kind`, if there are several, of the type `ErrorKind`. A text that it
+  owns is called `description`.
 - An error type has a function `Str message() const`, which gives a few words in lower case.
   `fmt` uses it to format the error.
 - An error type that owns memory also has `clone()`. Then `return r.error();` passes it on.

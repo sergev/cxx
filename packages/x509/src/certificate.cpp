@@ -42,7 +42,7 @@ static bool is(Span<const u8> oid, const u8 (&known)[n]) {
 // AlgorithmIdentifier ::= SEQUENCE { algorithm OBJECT IDENTIFIER, parameters ANY OPTIONAL }
 struct Algorithm {
     Span<const u8> oid;
-    Option<Value> parameters;
+    Option<DerValue> parameters;
 
     bool has_no_parameters() const { return !parameters; }
     bool has_null() const { return parameters && parameters->tag == tag::null && parameters->content.is_empty(); }
@@ -80,7 +80,7 @@ static Option<crypto::HashKind> hash_of(const Algorithm& algorithm) {
 //
 // Everything that is left out means SHA-1. Accepts only what TLS also allows: the same hash
 // everywhere, and as many random bytes as the hash has.
-static Option<crypto::HashKind> parse_pss(const Option<Value>& parameters) {
+static Option<crypto::HashKind> parse_pss(const Option<DerValue>& parameters) {
     if (!parameters || parameters->tag != tag::sequence)
         return core::none;
     DerReader reader(parameters->content);
@@ -108,7 +108,7 @@ static Option<crypto::HashKind> parse_pss(const Option<Value>& parameters) {
         return core::none;
     DerReader inner(*salt);
     auto size = inner.take_small_number();
-    if (!size || !inner.is_empty() || *size != crypto::size_of(*hash))
+    if (!size || !inner.is_empty() || *size != crypto::digest_size(*hash))
         return core::none;
     if (reader.has(tag::context_sequence(3))) {
         DerReader trailer(take(3).value_or({}));
@@ -122,12 +122,12 @@ static Option<crypto::HashKind> parse_pss(const Option<Value>& parameters) {
 // SubjectPublicKeyInfo ::= SEQUENCE { algorithm AlgorithmIdentifier, subjectPublicKey BIT STRING }
 static Result<PublicKey> parse_key(Option<Span<const u8>> sequence) {
     if (!sequence)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     DerReader reader(*sequence);
     auto algorithm = parse_algorithm(reader.take(tag::sequence));
     auto bits = reader.take(tag::bit_string);
     if (!algorithm || !bits || !reader.is_empty() || bits->is_empty() || (*bits)[0] != 0)
-        return Error::malformed;  // the first byte is the number of bits that do not count
+        return Error(ErrorKind::malformed);  // the first byte counts the bits that do not matter
     const auto key = bits->slice_from(1);
     PublicKey result;
     if (is(algorithm->oid, rsa_encryption)) {
@@ -135,12 +135,12 @@ static Result<PublicKey> parse_key(Option<Span<const u8>> sequence) {
         DerReader outer(key);
         auto numbers = outer.take(tag::sequence);
         if (!algorithm->has_null() || !numbers || !outer.is_empty())
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         DerReader inner(*numbers);
         auto modulus = inner.take(tag::integer), exponent = inner.take(tag::integer);
         if (!modulus || !exponent || !inner.is_empty() || modulus->is_empty() ||
             exponent->is_empty() || (*modulus)[0] >= 0x80 || (*exponent)[0] >= 0x80)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         result.kind = KeyKind::rsa;
         result.rsa = {*modulus, *exponent};
     } else if (is(algorithm->oid, ec_public_key)) {
@@ -211,16 +211,16 @@ Result<void> Certificate::read() {
     DerReader file(bytes_);
     auto outer = file.take(tag::sequence);
     if (!outer || !file.is_empty())
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     DerReader parts(*outer);
     if (!parts.has(tag::sequence))
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     auto signed_part = parts.take();
     auto signature_algorithm = parts.take(tag::sequence);
     auto signature = parts.take(tag::bit_string);
     if (!signed_part || !signature_algorithm || !signature || !parts.is_empty() ||
         signature->is_empty() || (*signature)[0] != 0)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     f.signed_part = signed_part->whole;
     f.signature = signature->slice_from(1);
 
@@ -228,23 +228,23 @@ Result<void> Certificate::read() {
     if (reader.has(tag::context_sequence(0))) {
         auto version = reader.take(tag::context_sequence(0));
         if (!version)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         DerReader inner(*version);
         auto number = inner.take_small_number();
         if (!number || *number > 2 || !inner.is_empty())
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         f.version = *number + 1;
     }
     auto serial = reader.take(tag::integer);
     auto algorithm = reader.take(tag::sequence);
     if (!serial || serial->is_empty() || !algorithm)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     // The signature does not protect the second place.
     if (*algorithm != *signature_algorithm)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     auto parsed = parse_algorithm(algorithm);
     if (!parsed)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     auto set_signature = [&](SignatureKind kind, crypto::HashKind hash) {
         f.signature_kind = kind;
         f.signature_hash = hash;
@@ -271,13 +271,13 @@ Result<void> Certificate::read() {
     auto validity = reader.take(tag::sequence);
     auto subject = reader.take(tag::sequence);
     if (!issuer || issuer->is_empty() || !validity || !subject)
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     f.issuer = *issuer;
     f.subject = *subject;
     DerReader times(*validity);
     auto from = parse_time(times), until = parse_time(times);
     if (!from || !until || !times.is_empty())
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     f.valid_from = *from;
     f.valid_until = *until;
     auto key = parse_key(reader.take(tag::sequence));
@@ -288,21 +288,21 @@ Result<void> Certificate::read() {
     if (f.version >= 2) {
         for (u8 number : {u8(1), u8(2)})
             if (reader.has(tag::context(number)) && !reader.take())
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
     }
     if (f.version == 3 && reader.has(tag::context_sequence(3))) {
         auto extensions = reader.take(tag::context_sequence(3));
         if (!extensions)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         DerReader inner(*extensions);
         auto list = inner.take(tag::sequence);
         if (!list || list->is_empty() || !inner.is_empty())
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         if (auto r = read_extensions(*list); !r)
             return r;
     }
     if (!reader.is_empty())
-        return Error::malformed;
+        return Error(ErrorKind::malformed);
     return {};
 }
 
@@ -322,7 +322,7 @@ static bool is_valid_subtrees(Span<const u8> list) {
         auto base = inner.take();
         if (!base || !inner.is_empty())
             return false;
-        if (base->tag == ip_address && base->content.size() != 8 && base->content.size() != 32)
+        if (base->tag == tag::ip_address && base->content.size() != 8 && base->content.size() != 32)
             return false;  // an address and a mask
     }
     return true;
@@ -338,84 +338,84 @@ Result<void> Certificate::read_extensions(Span<const u8> list) {
     while (!reader.is_empty()) {
         auto extension = reader.take(tag::sequence);
         if (!extension)
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         DerReader parts(*extension);
         auto oid = parts.take(tag::oid);
         bool is_critical = false;
         if (parts.has(tag::boolean)) {
             auto value = parts.take_boolean();
             if (!value)
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             is_critical = *value;
         }
         auto value = parts.take(tag::octet_string);
         if (!oid || !value || !parts.is_empty())
-            return Error::malformed;
+            return Error(ErrorKind::malformed);
         DerReader outer(*value);
 
         if (is(*oid, basic_constraints)) {
             // SEQUENCE { cA BOOLEAN DEFAULT FALSE, pathLenConstraint INTEGER OPTIONAL }
             auto content = outer.take(tag::sequence);
             if (!is_first(0) || !content || !outer.is_empty())
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             DerReader inner(*content);
             if (inner.has(tag::boolean)) {
                 auto is_authority = inner.take_boolean();
                 if (!is_authority)
-                    return Error::malformed;
+                    return Error(ErrorKind::malformed);
                 f.is_authority = *is_authority;
             }
             if (!inner.is_empty()) {
                 f.path_limit = inner.take_small_number();
                 if (!f.path_limit || !inner.is_empty())
-                    return Error::malformed;
+                    return Error(ErrorKind::malformed);
             }
         } else if (is(*oid, key_usage)) {
             auto bits = outer.take(tag::bit_string);
             if (!is_first(1) || !bits || !outer.is_empty() || bits->is_empty() || (*bits)[0] > 7)
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             f.key_usage = bits->size() > 1 ? (*bits)[1] : u8(0);
         } else if (is(*oid, extended_key_usage)) {
             auto content = outer.take(tag::sequence);
             if (!is_first(2) || !content || content->is_empty() || !outer.is_empty())
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             f.is_for_servers = false;
             DerReader inner(*content);
             while (!inner.is_empty()) {
                 auto purpose = inner.take(tag::oid);
                 if (!purpose)
-                    return Error::malformed;
+                    return Error(ErrorKind::malformed);
                 f.is_for_servers |= is(*purpose, for_servers) || is(*purpose, any_purpose);
             }
         } else if (is(*oid, subject_alt_name)) {
             auto content = outer.take(tag::sequence);
             if (!is_first(3) || !content || content->is_empty() || !outer.is_empty())
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             f.names = *content;
             DerReader inner(*content);
             while (!inner.is_empty()) {
                 auto name = inner.take();
                 if (!name || (name->tag & 0xc0) != 0x80)
-                    return Error::malformed;
+                    return Error(ErrorKind::malformed);
             }
         } else if (is(*oid, name_constraints)) {
             // SEQUENCE { permittedSubtrees [0], excludedSubtrees [1] }
             auto content = outer.take(tag::sequence);
             if (!is_first(4) || !content || content->is_empty() || !outer.is_empty())
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
             DerReader inner(*content);
             f.constraints.permitted = inner.take(tag::context_sequence(0));
             f.constraints.excluded = inner.take(tag::context_sequence(1));
             if (!inner.is_empty() ||
                 (f.constraints.permitted && !is_valid_subtrees(*f.constraints.permitted)) ||
                 (f.constraints.excluded && !is_valid_subtrees(*f.constraints.excluded)))
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
         } else if (is(*oid, certificate_policies)) {
             // Only tells how the authority works. Nobody here asks for a policy, so none is wrong.
             if (!is_first(5))
-                return Error::malformed;
+                return Error(ErrorKind::malformed);
         } else if (is_critical) {
-            return Error::unsupported;
+            return Error(ErrorKind::unsupported);
         }
     }
     return {};

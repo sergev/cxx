@@ -5,6 +5,7 @@ import sys;
 import collections;
 import env;
 import text;
+import time;
 import io;
 
 namespace fs {
@@ -20,6 +21,13 @@ static Result<T> convert(sys::Result<T>&& result) {
         return *core::move(result);
 }
 
+static Result<Metadata> convert_metadata(const sys::Result<sys::Metadata>& result) {
+    if (!result)
+        return io::Error(result.error());
+    return Metadata{result->kind, result->is_executable, result->size,
+                    time::Timestamp::from_unix_nanoseconds(result->modified)};
+}
+
 // File
 
 Result<File> File::open_as(Str path, sys::OpenMode mode) {
@@ -32,8 +40,8 @@ Result<File> File::open_as(Str path, sys::OpenMode mode) {
 Result<File> File::open(Str path) { return open_as(path, sys::OpenMode::read); }
 Result<File> File::create(Str path) { return open_as(path, sys::OpenMode::write); }
 Result<File> File::create_new(Str path) { return open_as(path, sys::OpenMode::create_new); }
-Result<File> File::append(Str path) { return open_as(path, sys::OpenMode::append); }
-Result<File> File::update(Str path) { return open_as(path, sys::OpenMode::update); }
+Result<File> File::open_append(Str path) { return open_as(path, sys::OpenMode::append); }
+Result<File> File::open_update(Str path) { return open_as(path, sys::OpenMode::update); }
 
 File& File::operator=(File&& other) {
     File old = core::move(other);
@@ -56,7 +64,7 @@ Result<usize> File::write(Span<const u8> data) { return convert(sys::write(check
 Result<u64> File::seek(i64 offset, SeekFrom from) {
     return convert(sys::seek(checked(), offset, from));
 }
-Result<Metadata> File::metadata() const { return convert(sys::metadata(checked())); }
+Result<Metadata> File::metadata() const { return convert_metadata(sys::metadata(checked())); }
 Result<void> File::lock() { return convert(sys::lock(checked())); }
 Result<void> File::set_size(u64 size) { return convert(sys::set_size(checked(), size)); }
 Result<void> File::sync() { return convert(sys::sync(checked())); }
@@ -153,14 +161,14 @@ Result<void> copy_file(Str from, Str to) {
     }
     if (auto r = target->close(); !r)
         return r.error();
-    return set_executable(to, data->executable);
+    return set_executable(to, data->is_executable);
 }
 
 Result<void> rename(Str from, Str to) { return convert(sys::rename(from, to)); }
 Result<void> remove_file(Str path) { return convert(sys::remove_file(path)); }
 
-Result<Metadata> metadata(Str path) { return convert(sys::metadata(path)); }
-Result<Metadata> link_metadata(Str path) { return convert(sys::link_metadata(path)); }
+Result<Metadata> metadata(Str path) { return convert_metadata(sys::metadata(path)); }
+Result<Metadata> link_metadata(Str path) { return convert_metadata(sys::link_metadata(path)); }
 
 bool exists(Str path) { return bool(sys::metadata(path)); }
 bool is_file(Str path) {

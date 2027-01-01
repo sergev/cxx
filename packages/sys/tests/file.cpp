@@ -54,8 +54,8 @@ static test::Case directories{"directories and metadata", [] {
     *sys::remove_directory(other_path);
 
     test::check(sys::metadata("cxx.toml")->kind == sys::FileKind::file);
-    test::check(!sys::metadata("cxx.toml")->executable);
-    test::check(sys::metadata(sys::argument(0))->executable);
+    test::check(!sys::metadata("cxx.toml")->is_executable);
+    test::check(sys::metadata(sys::argument(0))->is_executable);
 }};
 
 static test::Case failures{"errors of file operations", [] {
@@ -135,11 +135,11 @@ static test::Case links{"links, permissions and the current directory", [] {
     *sys::write(file, bytes_of("x"));
     *sys::sync(file);
     *sys::close(file);
-    test::check(!sys::metadata(path)->executable);
+    test::check(!sys::metadata(path)->is_executable);
     *sys::set_executable(path, true);
-    test::check(sys::metadata(path)->executable);
+    test::check(sys::metadata(path)->is_executable);
     *sys::set_executable(path, false);
-    test::check(!sys::metadata(path)->executable);
+    test::check(!sys::metadata(path)->is_executable);
     *sys::remove_file(path);
 
     Str directory = *sys::current_directory(buffer);

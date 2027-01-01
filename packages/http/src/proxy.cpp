@@ -72,7 +72,7 @@ http::Result<Proxy> parse_proxy(Str text) {
 }
 
 static bool is_same_name(Str a, Str b) {
-    return x509::is_same_ignoring_case(core::bytes_of(a), core::bytes_of(b));
+    return text::is_same_ignoring_ascii_case(a, b);
 }
 
 bool is_excluded(Str list, Str host) {

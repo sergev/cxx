@@ -44,7 +44,7 @@ template <core::Integer T>
 constexpr Numbers<T> numbers(T end) { return {0, end}; }
 
 template <Range R, class F>
-class Map {
+class Mapped {
 public:
     class Iterator {
     public:
@@ -64,7 +64,7 @@ public:
         F* function_;
     };
 
-    constexpr Map(R&& range, F function)
+    constexpr Mapped(R&& range, F function)
         : source_{core::forward<R>(range)}, function_(core::move(function)) {}
     constexpr Iterator begin() { return {begin_of(source_.range), function_}; }
     constexpr EndOf<R> end() { return end_of(source_.range); }
@@ -76,11 +76,11 @@ private:
 // The results of a function for all elements.
 template <Range R, class F>
 constexpr auto map(R&& range, F function) {
-    return Map<R, F>(core::forward<R>(range), core::move(function));
+    return Mapped<R, F>(core::forward<R>(range), core::move(function));
 }
 
 template <Range R, class F>
-class Filter {
+class Filtered {
 public:
     class Iterator {
     public:
@@ -108,7 +108,7 @@ public:
         F* condition_;
     };
 
-    constexpr Filter(R&& range, F condition)
+    constexpr Filtered(R&& range, F condition)
         : source_{core::forward<R>(range)}, condition_(core::move(condition)) {}
     constexpr Iterator begin() {
         return {begin_of(source_.range), end_of(source_.range), condition_};
@@ -122,7 +122,7 @@ private:
 // Only the elements for which the condition is true.
 template <Range R, class F>
 constexpr auto filter(R&& range, F condition) {
-    return Filter<R, F>(core::forward<R>(range), core::move(condition));
+    return Filtered<R, F>(core::forward<R>(range), core::move(condition));
 }
 
 template <class T>
@@ -132,7 +132,7 @@ struct Numbered {
 };
 
 template <Range R>
-class Enumerate {
+class Enumerated {
 public:
     class Iterator {
     public:
@@ -152,7 +152,7 @@ public:
         usize index_ = 0;
     };
 
-    constexpr explicit Enumerate(R&& range) : source_{core::forward<R>(range)} {}
+    constexpr explicit Enumerated(R&& range) : source_{core::forward<R>(range)} {}
     constexpr Iterator begin() { return Iterator(begin_of(source_.range)); }
     constexpr EndOf<R> end() { return end_of(source_.range); }
 
@@ -162,7 +162,7 @@ private:
 // The elements with their numbers, from 0: for (auto [i, name] : algo::enumerate(names))
 template <Range R>
 constexpr auto enumerate(R&& range) {
-    return Enumerate<R>(core::forward<R>(range));
+    return Enumerated<R>(core::forward<R>(range));
 }
 
 template <class A, class B>
@@ -175,7 +175,7 @@ struct Pair {
 struct End {};
 
 template <Range A, Range B>
-class Zip {
+class Zipped {
 public:
     class Iterator {
     public:
@@ -198,7 +198,7 @@ public:
         EndOf<B> b_end_;
     };
 
-    constexpr Zip(A&& a, B&& b) : a_{core::forward<A>(a)}, b_{core::forward<B>(b)} {}
+    constexpr Zipped(A&& a, B&& b) : a_{core::forward<A>(a)}, b_{core::forward<B>(b)} {}
     constexpr Iterator begin() {
         return {begin_of(a_.range), end_of(a_.range), begin_of(b_.range), end_of(b_.range)};
     }
@@ -211,11 +211,11 @@ private:
 // The elements of two ranges side by side, as long as both have one.
 template <Range A, Range B>
 constexpr auto zip(A&& a, B&& b) {
-    return Zip<A, B>(core::forward<A>(a), core::forward<B>(b));
+    return Zipped<A, B>(core::forward<A>(a), core::forward<B>(b));
 }
 
 template <Range R>
-class Take {
+class Taken {
 public:
     class Iterator {
     public:
@@ -238,7 +238,7 @@ public:
         usize count_;
     };
 
-    constexpr Take(R&& range, usize count) : source_{core::forward<R>(range)}, count_(count) {}
+    constexpr Taken(R&& range, usize count) : source_{core::forward<R>(range)}, count_(count) {}
     constexpr Iterator begin() {
         return {begin_of(source_.range), end_of(source_.range), count_};
     }
@@ -251,13 +251,13 @@ private:
 // The first `count` elements, or all if there are fewer.
 template <Range R>
 constexpr auto take(R&& range, usize count) {
-    return Take<R>(core::forward<R>(range), count);
+    return Taken<R>(core::forward<R>(range), count);
 }
 
 template <Range R>
-class Skip {
+class Skipped {
 public:
-    constexpr Skip(R&& range, usize count) : source_{core::forward<R>(range)}, count_(count) {}
+    constexpr Skipped(R&& range, usize count) : source_{core::forward<R>(range)}, count_(count) {}
     constexpr IteratorOf<R> begin() {
         auto position = begin_of(source_.range);
         auto end = end_of(source_.range);
@@ -274,7 +274,7 @@ private:
 // Everything after the first `count` elements.
 template <Range R>
 constexpr auto skip(R&& range, usize count) {
-    return Skip<R>(core::forward<R>(range), count);
+    return Skipped<R>(core::forward<R>(range), count);
 }
 
 template <class R> concept Indexable = requires(core::RemoveReference<R>& r) {

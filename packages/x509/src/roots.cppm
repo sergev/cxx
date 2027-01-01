@@ -13,8 +13,8 @@ using text::String;
 
 // Why there are none.
 struct RootsError {
-    String text;
-    Str message() const { return text; }
+    String description;
+    Str message() const { return description; }
 };
 
 // Certificates that are trusted without a signature. Several threads can use the same object.

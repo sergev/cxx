@@ -74,7 +74,7 @@ template <core::UnsignedInteger T> constexpr Option<T> lcm(T a, core::Identity<T
 }
 
 // base * base * ..., if it fits into T. 1 if the exponent is 0.
-template <Integer T> constexpr Option<T> power(T base, u32 exponent) {
+template <Integer T> constexpr Option<T> checked_power(T base, u32 exponent) {
     Option<T> result = T(1), factor = base;
     for (; exponent != 0; exponent >>= 1) {
         if (!factor)

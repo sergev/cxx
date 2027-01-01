@@ -55,7 +55,7 @@ public:
     // again, and then returns the same.
     Result<Status> wait();
     // Returns nothing if the program is still running.
-    Result<Option<Status>> check();
+    Result<Option<Status>> try_wait();
     // Asks the program to end. It may save its work first, or refuse. Does nothing if it has
     // ended already.
     Result<void> terminate() { return stop(sys::StopRequest::ask); }

@@ -128,11 +128,21 @@ build $o/io-standard.o | $o/io-standard.pcm: module ../packages/io/src/standard.
 build $o/io-stream.cpp.o: object ../packages/io/src/stream.cpp | $o/core.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
 build $o/io-stream.o | $o/io-stream.pcm: module ../packages/io/src/stream.cppm | $o/core.pcm $o/fmt.pcm $o/io-error.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/io-stream.pcm
+build $o/time-clock.o | $o/time-clock.pcm: module ../packages/time/src/clock.cppm | $o/core.pcm $o/sys.pcm $o/time-duration.pcm
+  pcm = $o/time-clock.pcm
+build $o/time-date.cpp.o: object ../packages/time/src/date.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
+build $o/time-date.o | $o/time-date.pcm: module ../packages/time/src/date.cppm | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time-clock.pcm $o/time-duration.pcm
+  pcm = $o/time-date.pcm
+build $o/time-duration.cpp.o: object ../packages/time/src/duration.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
+build $o/time-duration.o | $o/time-duration.pcm: module ../packages/time/src/duration.cppm | $o/core.pcm $o/fmt.pcm
+  pcm = $o/time-duration.pcm
+build $o/time.o | $o/time.pcm: module ../packages/time/src/lib.cppm | $o/time-clock.pcm $o/time-date.pcm $o/time-duration.pcm
+  pcm = $o/time.pcm
 build $o/fs-directory.cpp.o: object ../packages/fs/src/directory.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/fs.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
 build $o/fs-directory.o | $o/fs-directory.pcm: module ../packages/fs/src/directory.cppm | $o/collections.pcm $o/core.pcm $o/fs-file.pcm $o/fs-path.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/fs-directory.pcm
-build $o/fs-file.cpp.o: object ../packages/fs/src/file.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/fs.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
-build $o/fs-file.o | $o/fs-file.pcm: module ../packages/fs/src/file.cppm | $o/collections.pcm $o/core.pcm $o/fs-path.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
+build $o/fs-file.cpp.o: object ../packages/fs/src/file.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/fs.pcm $o/io.pcm $o/sys.pcm $o/text.pcm $o/time.pcm
+build $o/fs-file.o | $o/fs-file.pcm: module ../packages/fs/src/file.cppm | $o/collections.pcm $o/core.pcm $o/fs-path.pcm $o/io.pcm $o/sys.pcm $o/text.pcm $o/time.pcm
   pcm = $o/fs-file.pcm
 build $o/fs.o | $o/fs.pcm: module ../packages/fs/src/lib.cppm | $o/fs-directory.pcm $o/fs-file.pcm $o/fs-path.pcm $o/fs-temporary.pcm
   pcm = $o/fs.pcm
@@ -178,16 +188,6 @@ build $o/crypto-secret.o | $o/crypto-secret.pcm: module ../packages/crypto/src/s
 build $o/crypto-signature.cpp.o: object ../packages/crypto/src/signature.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-signature.o | $o/crypto-signature.pcm: module ../packages/crypto/src/signature.cppm | $o/core.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm
   pcm = $o/crypto-signature.pcm
-build $o/time-clock.o | $o/time-clock.pcm: module ../packages/time/src/clock.cppm | $o/core.pcm $o/sys.pcm $o/time-duration.pcm
-  pcm = $o/time-clock.pcm
-build $o/time-date.cpp.o: object ../packages/time/src/date.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
-build $o/time-date.o | $o/time-date.pcm: module ../packages/time/src/date.cppm | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time-clock.pcm $o/time-duration.pcm
-  pcm = $o/time-date.pcm
-build $o/time-duration.cpp.o: object ../packages/time/src/duration.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
-build $o/time-duration.o | $o/time-duration.pcm: module ../packages/time/src/duration.cppm | $o/core.pcm $o/fmt.pcm
-  pcm = $o/time-duration.pcm
-build $o/time.o | $o/time.pcm: module ../packages/time/src/lib.cppm | $o/time-clock.pcm $o/time-date.pcm $o/time-duration.pcm
-  pcm = $o/time.pcm
 build $o/net-address.cpp.o: object ../packages/net/src/address.cpp | $o/core.pcm $o/fmt.pcm $o/net.pcm $o/sys.pcm $o/text.pcm
 build $o/net-address.o | $o/net-address.pcm: module ../packages/net/src/address.cppm | $o/core.pcm $o/fmt.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/net-address.pcm
@@ -210,7 +210,7 @@ build $o/x509-certificate.o | $o/x509-certificate.pcm: module ../packages/x509/s
 build $o/x509-der.cpp.o: object ../packages/x509/src/der.cpp | $o/core.pcm $o/x509.pcm
 build $o/x509-der.o | $o/x509-der.pcm: module ../packages/x509/src/der.cppm | $o/core.pcm $o/x509-error.pcm
   pcm = $o/x509-der.pcm
-build $o/x509-error.o | $o/x509-error.pcm: module ../packages/x509/src/error.cppm | $o/core.pcm $o/fmt.pcm
+build $o/x509-error.o | $o/x509-error.pcm: module ../packages/x509/src/error.cppm | $o/core.pcm
   pcm = $o/x509-error.pcm
 build $o/x509.o | $o/x509.pcm: module ../packages/x509/src/lib.cppm | $o/x509-certificate.pcm $o/x509-der.pcm $o/x509-error.pcm $o/x509-pem.pcm $o/x509-roots.pcm $o/x509-verify.pcm
   pcm = $o/x509.pcm
@@ -269,7 +269,7 @@ build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-ar
   pcm = $o/sync.pcm
 build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
   pcm = $o/sync-mutex.pcm
-build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/alloc.pcm $o/core.pcm $o/sync.pcm $o/sys.pcm $o/time.pcm
+build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/alloc.pcm $o/core.pcm $o/sync.pcm $o/sys.pcm
   pcm = $o/thread.pcm
 build $o/toml.o | $o/toml.pcm: module ../extra/toml/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm
   pcm = $o/toml.pcm

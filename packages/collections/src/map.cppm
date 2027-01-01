@@ -202,9 +202,9 @@ public:
     // The value of a key. If it is not there, first adds the one that the function returns, or
     // V() without a function:
     //
-    //     counts.get_or_insert(word)++;
+    //     counts.find_or_insert(word)++;
     template <class F>
-    V& get_or_insert(K key, F&& make) {
+    V& find_or_insert(K key, F&& make) {
         u64 hash = hash_of(key);
         usize index = find_slot(key, hash);
         if (index != absent)
@@ -212,8 +212,8 @@ public:
         V value = make();  // may change this Map, but must not add the key
         return add(hash, core::move(key), core::move(value));
     }
-    V& get_or_insert(K key) {
-        return get_or_insert(core::move(key), [] { return V(); });
+    V& find_or_insert(K key) {
+        return find_or_insert(core::move(key), [] { return V(); });
     }
 
     // Removes an entry. Returns whether it was there.

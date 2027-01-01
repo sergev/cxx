@@ -9,7 +9,7 @@ Hmac::Hmac(HashKind kind, Span<const u8> key) : inner_(kind), outer_(kind) {
     Secret<128> padded;
     Span<u8> bytes = padded.resize(block);
     if (key.size() > block)
-        copy_bytes(bytes.data(), hash(kind, key).bytes().data(), size_of(kind));
+        copy_bytes(bytes.data(), hash(kind, key).bytes().data(), digest_size(kind));
     else
         copy_bytes(bytes.data(), key.data(), key.size());
     for (u8& b : bytes)
@@ -30,7 +30,7 @@ Digest hkdf_extract(HashKind kind, Span<const u8> salt, Span<const u8> secret) {
 }
 
 void hkdf_expand(HashKind kind, Span<const u8> key, Span<const u8> info, Span<u8> output) {
-    core::check(output.size() <= 255 * size_of(kind), "the output of HKDF is too long");
+    core::check(output.size() <= 255 * digest_size(kind), "the output of HKDF is too long");
     Hmac start(kind, key);
     Digest previous;
     for (u8 i = 1; !output.is_empty(); i++) {

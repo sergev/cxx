@@ -53,7 +53,7 @@ enum class FileKind : u8 { file, directory, link, other };
 
 struct Metadata {
     FileKind kind;
-    bool executable;  // by its owner
+    bool is_executable;  // by its owner
     u64 size;         // in bytes
     i64 modified;     // nanoseconds since 1970
 };

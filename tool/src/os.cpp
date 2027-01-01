@@ -29,7 +29,7 @@ static Result<T> explain(io::Result<T>&& result, Str action, Str path) {
 
 bool is_executable(Str path) {
     auto data = fs::metadata(path);
-    return data && data->executable && data->kind != fs::FileKind::directory;
+    return data && data->is_executable && data->kind != fs::FileKind::directory;
 }
 
 Result<String> read_text(Str path) { return explain(fs::read_text(path), "read", path); }
@@ -89,7 +89,7 @@ Result<void> make_new_directory(Str path) {
 Result<String> real_path(Str path) { return explain(fs::real_path(path), "open", path); }
 
 Result<fs::File> lock_file(Str path) {
-    auto file = fs::File::append(path);
+    auto file = fs::File::open_append(path);
     if (!file)
         return failure("open", path, file.error());
     if (auto r = file->lock(); !r)

@@ -18,7 +18,7 @@ template <Float T> inline constexpr T infinity = static_cast<T>(__builtin_inf())
 template <Float T> inline constexpr T nan = static_cast<T>(__builtin_nan(""));
 
 // The largest finite number, and the smallest positive one with full accuracy.
-template <Float T> inline constexpr T largest =
+template <Float T> inline constexpr T max_finite =
     static_cast<T>(core::Same<T, f32> ? 0x1.fffffep127 : 0x1.fffffffffffffp1023);
 template <Float T> inline constexpr T smallest_normal =
     static_cast<T>(core::Same<T, f32> ? 0x1p-126 : 0x1p-1022);

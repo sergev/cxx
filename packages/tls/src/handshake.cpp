@@ -276,12 +276,12 @@ tls::Result<void> Handshake::read_protocol(Span<const u8> data) {
 }
 
 tls::Error Handshake::refuse(x509::Error error) {
-    switch (error) {
-    case x509::Error::expired:
-    case x509::Error::not_yet_valid: return records_.fail(Alert::certificate_expired, error);
-    case x509::Error::unknown_issuer: return records_.fail(Alert::unknown_ca, error);
-    case x509::Error::unsupported:
-    case x509::Error::weak: return records_.fail(Alert::unsupported_certificate, error);
+    switch (error.kind) {
+    case x509::ErrorKind::expired:
+    case x509::ErrorKind::not_yet_valid: return records_.fail(Alert::certificate_expired, error);
+    case x509::ErrorKind::unknown_issuer: return records_.fail(Alert::unknown_ca, error);
+    case x509::ErrorKind::unsupported:
+    case x509::ErrorKind::weak: return records_.fail(Alert::unsupported_certificate, error);
     default: return records_.fail(Alert::bad_certificate, error);
     }
 }
@@ -301,7 +301,7 @@ tls::Result<void> Handshake::read_certificates(Input& list, bool has_extensions)
         if (!list.is_good() || data.is_empty())
             return bad_message();
         if (++count > most_certificates)
-            return refuse(x509::Error::too_complex);
+            return refuse(x509::ErrorKind::too_complex);
         auto certificate = x509::Certificate::parse(data);
         if (certificate)
             certificates_.push(*core::move(certificate));
@@ -341,7 +341,7 @@ bool Handshake::verify(const SignatureScheme& scheme, Span<const u8> data,
 
 tls::Result<Outcome> Handshake::run() {
     if (target_.host.size() > 255)
-        return tls::Error(x509::Error::wrong_name);  // no name is so long
+        return tls::Error(x509::ErrorKind::wrong_name);  // no name is so long
     sys::random_bytes(client_random_);
     sys::random_bytes(session_);
     key_pair_ = crypto::KeyPair::create(crypto::Group::x25519);

@@ -50,7 +50,7 @@ Result<TemporaryFile> TemporaryFile::create_in(Str directory) {
         return created.error();
     TemporaryFile result(*core::move(created), core::move(path));
     // `create_new` gives a file only for writing.
-    auto file = File::update(result.path_);
+    auto file = File::open_update(result.path_);
     if (!file)
         return file.error();
     result.file_ = *core::move(file);

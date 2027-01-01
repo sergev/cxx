@@ -82,10 +82,10 @@ static test::Case changes{"Vec: insert and remove", [] {
         v.insert(10, 100);
         test::equal(v[0].value, 9);
         test::equal(v[10].value, 100);
-        test::equal(v.remove(0).value, 9);
-        test::equal(v.swap_remove(0).value, 8);
+        test::equal(v.take(0).value, 9);
+        test::equal(v.take_unordered(0).value, 8);
         test::equal(v[0].value, 100);
-        test::equal(v.swap_remove(8).value, 0);
+        test::equal(v.take_unordered(8).value, 0);
         // now 100 7 6 5 4 3 2 1
         v.retain([](const Counted& c) { return c.value % 2 == 1; });
         test::check(v == Vec<Counted>{7, 5, 3, 1});
@@ -103,7 +103,7 @@ static test::Case changes{"Vec: insert and remove", [] {
         test::equal(Counted::alive, 9);
         test::panics([&] { v.insert(10, 0); });
         Counted::alive = 9;  // the panic leaked its argument
-        test::panics([&] { (void)v.remove(9); });
+        test::panics([&] { (void)v.take(9); });
     }
     test::equal(Counted::alive, 0);
 }};

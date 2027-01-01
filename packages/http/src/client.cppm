@@ -22,14 +22,14 @@ struct Options {
     // client loads those of the system when it needs them.
     const x509::Roots* roots = nullptr;
     // The largest file that is accepted.
-    u64 limit = core::max_of<u64>;
-    i32 redirections = 5;
+    u64 size_limit = core::max_of<u64>;
+    i32 redirection_limit = 5;
     // For reaching a server, with everything that is needed before the request can be sent. Finding the
     // address by the name is not included.
     time::Duration connect_timeout = time::seconds(10);
     // Gives up if fewer bytes arrive in this time.
-    time::Duration patience = time::seconds(30);
-    u64 least_bytes = 30 * 1024;
+    time::Duration progress_timeout = time::seconds(30);
+    u64 progress_bytes = 30 * 1024;
     Str user_agent = "cxx-http/0.1";
 };
 
@@ -37,7 +37,7 @@ struct Request {
     struct Header {
         Str name, value;
     };
-    Str address;
+    Str url;
     // For example {"Range", "bytes=1000-"}. They replace the usual "User-Agent" and "Accept". Those that
     // belong to the connection, such as "Host", are an error. "Authorization" and "Cookie" are not sent
     // to another server if this one redirects to it.
@@ -49,7 +49,7 @@ struct Response {
         String name, value;
     };
     u16 status;      // 200 if everything is good, 404 if there is no such file
-    String address;  // where it was found, after all redirections
+    String url;      // where it was found, after all redirections
     u64 size = 0;    // of what was written
     Option<u64> expected_size{};  // of the file, if the server says it before
     Vec<Header> headers{};
@@ -77,7 +77,7 @@ public:
 
     // Writes the file to `output`. Any status is a success here; then the output gets what the server
     // says about it. After an error the output can have a part of the file.
-    Result<Response> get(Str address, io::Writer& output) { return get(Request{address}, output); }
+    Result<Response> get(Str url, io::Writer& output) { return get(Request{url}, output); }
     Result<Response> get(const Request& request, io::Writer& output);
     // The same, but first shows the response, whose `size` is still 0. If the function returns false,
     // nothing is written, and the result is the response as it was. Redirections are not shown.

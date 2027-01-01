@@ -134,14 +134,14 @@ Digest Hasher::finish() const {
     usize total = (used < block - size_bytes ? block : 2 * block) - used;
     store_be64(end + total - 8, size_ * 8);
     last.add({end, total});
-    u8 bytes[largest_hash];
+    u8 bytes[max_digest_size];
     for (usize i = 0; i < 8; i++) {
         if (kind_ == HashKind::sha256)
             store_be32(bytes + 4 * i, last.narrow_[i]);
         else
             store_be64(bytes + 8 * i, last.wide_[i]);
     }
-    Digest result({bytes, size_of(kind_)});
+    Digest result({bytes, digest_size(kind_)});
     erase(bytes, sizeof bytes);
     return result;
 }

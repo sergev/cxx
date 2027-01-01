@@ -24,7 +24,7 @@ public:
                     auto [other, minimum] = *text::split_once(dependency, " ");
                     fmt::append(list, "{}{} = \"{}\"", list.is_empty() ? Str() : Str(", "), other, minimum);
                 }
-            fmt::append(index_.get_or_insert(String(name)),
+            fmt::append(index_.find_or_insert(String(name)),
                         "[[version]]\nversion = \"{}\"\nchecksum = \"{}\"\nyanked = {}\n"
                         "dependencies = {{ {} }}\n",
                         version, checksum(version), version.size() != rest.size(), list);

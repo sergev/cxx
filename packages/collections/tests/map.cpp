@@ -35,9 +35,9 @@ static test::Case basics{"Map: insert, find and remove", [] {
     test::equal(map.find(Str("two")), 2);
     test::equal(map["two"], 2);
     map["two"]++;
-    test::equal(map.get_or_insert(String("two")), 3);
-    map.get_or_insert(String("three")) = 5;
-    test::equal(map.get_or_insert(String("four"), [] { return 4; }), 4);
+    test::equal(map.find_or_insert(String("two")), 3);
+    map.find_or_insert(String("three")) = 5;
+    test::equal(map.find_or_insert(String("four"), [] { return 4; }), 4);
     test::equal(*map.find_key("four"), "four");
     test::check(map.contains("three") && !map.contains("five"));
     test::panics([&] { map["five"]++; }, "the key is not in the Map");
@@ -99,7 +99,7 @@ static test::Case compare{"Map: compared to a simple list", [] {
             test::equal(map.remove(Clumsy{key}), present);
             test::equal(simple.remove(u32(key)), present);
             if (present)
-                keys.remove(place);
+                keys.take(place);
         }
         bool same = map.size() == keys.size() && simple.size() == keys.size();
         usize n = 0;

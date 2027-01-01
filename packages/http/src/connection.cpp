@@ -60,13 +60,14 @@ void Watched::start_transfer() {
 
 http::Error Connection::error_of(io::Error error) {
     if (stream_.is_slow())
-        return {ErrorKind::slow, String("the server is too slow")};
+        return {ErrorKind::timed_out, String("the server is too slow")};
     if (secure_)
         if (auto problem = secure_->problem();
-            problem && problem->kind() != tls::ErrorKind::connection)
-            return {problem->kind() == tls::ErrorKind::cut ? ErrorKind::lost : ErrorKind::insecure,
+            problem && problem->kind != tls::ErrorKind::connection)
+            return {problem->kind == tls::ErrorKind::connection_lost ? ErrorKind::connection_lost
+                                                                     : ErrorKind::insecure,
                     String(problem->message())};
-    return {ErrorKind::lost, fmt::format("the connection was lost: {}", error)};
+    return {ErrorKind::connection_lost, fmt::format("the connection was lost: {}", error)};
 }
 
 // Tries the addresses of a host one after the other.
@@ -116,11 +117,11 @@ http::Result<alloc::Box<Connection>> Connection::open(const Url& url, const Opti
     }
     const tls::Error& error = secure.error();
     if (result->stream_.is_slow())
-        return Error{ErrorKind::slow, fmt::format("'{}' does not answer in time", url.host)};
-    const ErrorKind kind = error.kind() == tls::ErrorKind::certificate ? ErrorKind::certificate
-                           : error.kind() == tls::ErrorKind::connection ||
-                                   error.kind() == tls::ErrorKind::cut
-                               ? ErrorKind::lost
+        return Error{ErrorKind::timed_out, fmt::format("'{}' does not answer in time", url.host)};
+    const ErrorKind kind = error.kind == tls::ErrorKind::certificate ? ErrorKind::certificate
+                           : error.kind == tls::ErrorKind::connection ||
+                                   error.kind == tls::ErrorKind::connection_lost
+                               ? ErrorKind::connection_lost
                                : ErrorKind::insecure;
     return Error{kind, fmt::format("no secure connection to '{}': {}", url.host, error)};
 }
@@ -206,7 +207,8 @@ http::Result<Str> Connection::read_line() {
         if (!has_more)
             return core::move(has_more).error();
         if (!*has_more)
-            return Error{ErrorKind::lost, String("the connection has ended before the answer")};
+            return Error{ErrorKind::connection_lost,
+                         String("the connection has ended before the answer")};
     }
 }
 

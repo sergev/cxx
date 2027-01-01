@@ -59,7 +59,7 @@ static test::Case pieces{"hash: data in pieces", [] {
     for (HashKind kind : {HashKind::sha256, HashKind::sha384, HashKind::sha512}) {
         for (usize size = 0; size <= 300; size++) {
             auto whole = crypto::hash(kind, data.slice(0, size));
-            test::equal(whole.size(), crypto::size_of(kind));
+            test::equal(whole.size(), crypto::digest_size(kind));
             for (usize step : {1, 13, 64, 129}) {
                 crypto::Hasher hasher(kind);
                 for (usize at = 0; at < size; at += step)

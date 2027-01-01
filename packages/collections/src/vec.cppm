@@ -162,7 +162,7 @@ public:
         return take_at(--size_);
     }
     // Removes an element and closes the gap. Panics if the index is out of range.
-    T remove(usize index, Location at = Location::here()) {
+    T take(usize index, Location at = Location::here()) {
         if (index >= size_)
             core::panic_index(index, size_, at);
         T result = take_at(index);
@@ -171,7 +171,7 @@ public:
         return result;
     }
     // Faster: puts the last element into the gap.
-    T swap_remove(usize index, Location at = Location::here()) {
+    T take_unordered(usize index, Location at = Location::here()) {
         if (index >= size_)
             core::panic_index(index, size_, at);
         T result = take_at(index);

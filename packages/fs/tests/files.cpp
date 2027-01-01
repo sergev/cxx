@@ -5,6 +5,7 @@ import fs;
 import io;
 import test;
 import text;
+import time;
 
 using core::Str, core::u8, core::usize;
 using collections::Vec;
@@ -34,7 +35,7 @@ static test::Case whole{"whole files", [] {
     *fs::set_executable(path, true);
     String copy = dir.join("copy");
     *fs::copy_file(path, copy);
-    test::check(*fs::read_bytes(copy) == large && fs::metadata(copy)->executable);
+    test::check(*fs::read_bytes(copy) == large && fs::metadata(copy)->is_executable);
 
     test::check(fs::read_text(dir.join("none")).error().is(ErrorKind::not_found));
     test::check(fs::read_bytes(dir.path()).error().is(ErrorKind::is_directory));
@@ -51,7 +52,7 @@ static test::Case opened{"File", [] {
     }
     test::check(fs::File::create_new(path).error().is(ErrorKind::already_exists));
     {
-        auto file = *fs::File::append(path);
+        auto file = *fs::File::open_append(path);
         *file.write_text("line 2\n");
         *file.sync();
         *file.close();
@@ -66,12 +67,13 @@ static test::Case opened{"File", [] {
         test::equal(line, count++ == 0 ? Str("line 1") : Str("line 2"));
     test::equal(count, 2);
 
-    file = *fs::File::update(path);
+    file = *fs::File::open_update(path);
     test::equal(*file.seek(-2, fs::SeekFrom::end), 12u);
     *file.write_text("3");
     *file.seek(0);
     test::equal(*file.read_text(), "line 1\nline 3\n");
     test::equal(file.metadata()->size, 14u);
+    test::check(time::Timestamp::now() - file.metadata()->modified < time::hours(1));
     *file.set_size(6);
     *file.seek(0);
     test::equal(*file.read_text(), "line 1");

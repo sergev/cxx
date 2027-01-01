@@ -1258,21 +1258,21 @@ core::Result<Vec<u8>, Error> decompress(Span<const u8> data, Format format, usiz
         Status status = inflater.step(data, output);
         usize size = part.size() - output.size();
         if (size > limit - result.size())
-            return Error{Error::Kind::too_large, "the data are larger than the limit"};
+            return Error{ErrorKind::too_large, "the data are larger than the limit"};
         result.append(part.slice(0, size));
         switch (status) {
         case Status::ok:
             break;
         case Status::end:
             if (!data.is_empty())
-                return Error{Error::Kind::corrupt, "something follows after the end of the data"};
+                return Error{ErrorKind::corrupt, "something follows after the end of the data"};
             return result;
         case Status::needs_dictionary:
-            return Error{Error::Kind::needs_dictionary, "the data need a dictionary"};
+            return Error{ErrorKind::needs_dictionary, "the data need a dictionary"};
         case Status::stuck:
-            return Error{Error::Kind::incomplete, "the end of the data is missing"};
+            return Error{ErrorKind::incomplete, "the end of the data is missing"};
         case Status::corrupt:
-            return Error{Error::Kind::corrupt, inflater.message()};
+            return Error{ErrorKind::corrupt, inflater.message()};
         }
     }
 }

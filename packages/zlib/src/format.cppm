@@ -31,14 +31,15 @@ enum class Status : u8 {
 };
 
 // Why data cannot be decompressed.
+enum class ErrorKind : u8 {
+    corrupt,           // the data are not valid
+    incomplete,        // the end is missing
+    too_large,         // the result would be larger than the limit
+    needs_dictionary,  // they were compressed with a dictionary
+};
+
 struct Error {
-    enum class Kind : u8 {
-        corrupt,           // the data are not valid
-        incomplete,        // the end is missing
-        too_large,         // the result would be larger than the limit
-        needs_dictionary,  // they were compressed with a dictionary
-    };
-    Kind kind;
+    ErrorKind kind;
     Str description;
     constexpr Str message() const { return description; }
 };

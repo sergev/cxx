@@ -20,7 +20,7 @@ public:
 
     // Whether it is this error of the system.
     constexpr bool is(ErrorKind kind) const {
-        return reason_ == Reason::system && system_.kind() == kind;
+        return reason_ == Reason::system && system_.kind == kind;
     }
     // The data ended earlier than expected.
     constexpr bool is_unexpected_end() const { return reason_ == Reason::unexpected_end; }

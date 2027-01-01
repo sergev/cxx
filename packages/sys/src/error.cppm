@@ -36,22 +36,22 @@ enum class ErrorKind : core::u8 {
 
 class Error {
 public:
-    constexpr Error(ErrorKind kind) : kind_(kind) {}
-    // `code` is the number that the system uses for this error.
-    constexpr Error(ErrorKind kind, core::i32 code) : kind_(kind), code_(code) {}
+    ErrorKind kind;
 
-    constexpr ErrorKind kind() const { return kind_; }
-    constexpr bool is(ErrorKind kind) const { return kind_ == kind; }
+    constexpr Error(ErrorKind kind) : kind(kind) {}
+    // `code` is the number that the system uses for this error.
+    constexpr Error(ErrorKind kind, core::i32 code) : kind(kind), code_(code) {}
+
+    constexpr bool is(ErrorKind other) const { return kind == other; }
     // The system's own number, for messages about unusual errors. It means something else on
     // another system. 0 if the error did not come from the system.
     constexpr core::i32 code() const { return code_; }
     // A few words, such as "file not found".
     core::Str message() const;
 
-    friend constexpr bool operator==(const Error& a, const Error& b) { return a.kind_ == b.kind_; }
+    friend constexpr bool operator==(const Error& a, const Error& b) { return a.kind == b.kind; }
 
 private:
-    ErrorKind kind_;
     core::i32 code_ = 0;
 };
 

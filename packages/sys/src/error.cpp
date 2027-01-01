@@ -3,7 +3,7 @@ module sys;
 import core;
 
 core::Str sys::Error::message() const {
-    switch (kind_) {
+    switch (kind) {
     case ErrorKind::address_in_use: return "address in use";
     case ErrorKind::address_not_available: return "address not available";
     case ErrorKind::already_exists: return "already exists";

@@ -44,7 +44,7 @@ struct ExitStatus {
 // system keeps a record of it.
 Result<ExitStatus> wait_for(Process process);
 // Does not wait. Returns nothing if the program is still running.
-Result<core::Option<ExitStatus>> check_exit(Process process);
+Result<core::Option<ExitStatus>> try_wait_for(Process process);
 
 enum class StopRequest : u8 {
     ask,    // the program may save its work first, or refuse

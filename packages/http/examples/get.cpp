@@ -20,6 +20,6 @@ int main() {
         io::eprintln("error: {}", response.error());
         return 1;
     }
-    io::eprintln("status {}, {} bytes from {}", response->status, response->size, response->address);
+    io::eprintln("status {}, {} bytes from {}", response->status, response->size, response->url);
     return response->status == 200 ? 0 : 1;
 }

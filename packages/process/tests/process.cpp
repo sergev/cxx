@@ -99,12 +99,12 @@ static test::Case children{"start", [] {
     String line;
     test::check(*reader.read_line(line));
     test::equal(line, "one");
-    test::check(!*child.check());
+    test::check(!*child.try_wait());
     *child.input->write_text("two");
     child.input.reset();
     test::equal(*reader.read_text(), "two");
     test::check(child.wait()->is_success() && child.wait()->is_success());
-    test::check((*child.check())->is_success());
+    test::check((*child.try_wait())->is_success());
     *child.kill();  // does nothing now
 
     auto sleeper = *Command("sleep").argument("100").start();

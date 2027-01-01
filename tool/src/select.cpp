@@ -17,7 +17,7 @@ static void add_requirements(Deque<Requirement>& waiting, Str name, const IndexE
     for (const auto* list :
          {&entry.dependencies, &entry.macos_dependencies, &entry.linux_dependencies})
         for (const NamedRequirement& dependency : *list)
-            waiting.push_back({.name = dependency.name.clone(),
+            waiting.push({.name = dependency.name.clone(),
                                .minimum = dependency.minimum,
                                .by = fmt::format("{} {}", name, entry.version)});
 }
@@ -64,7 +64,7 @@ Result<void> Selector::visit_all(Local local) {
     for (;;) {
         // `local` may add more of them.
         while (next_root < roots_.size())
-            waiting.push_back(roots_[next_root++].clone());
+            waiting.push(roots_[next_root++].clone());
         if (waiting.is_empty())
             return {};
         Vec<Requirement> level;
@@ -91,10 +91,10 @@ Result<void> Selector::visit_all(Local local) {
                 return entry.error();
             const Version& version = (*entry)->version;
             auto& best =
-                chosen_.get_or_insert(group_of(requirement.name, version), [&] { return *entry; });
+                chosen_.find_or_insert(group_of(requirement.name, version), [&] { return *entry; });
             if (best->version < version)
                 best = *entry;
-            if (visited.get_or_insert(requirement.name.clone()).insert(version))
+            if (visited.find_or_insert(requirement.name.clone()).insert(version))
                 add_requirements(waiting, requirement.name, **entry);
         }
     }
@@ -113,7 +113,7 @@ Result<Vec<Selected>> Selector::run(Local local) {
     Map<String, Needed> needed;
     Deque<Requirement> waiting;
     for (const Requirement& root : roots_)
-        waiting.push_back(root.clone());
+        waiting.push(root.clone());
     while (!waiting.is_empty()) {
         Requirement requirement = *waiting.pop_front();
         auto is_local = local(requirement);

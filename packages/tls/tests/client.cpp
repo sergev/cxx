@@ -52,7 +52,7 @@ static bool contains(Span<const u8> data, Str part) {
 
 static test::Case hello{"first message", [] {
     Recorder recorder;
-    test::check(connect({}, recorder).kind() == ErrorKind::cut);
+    test::check(connect({}, recorder).kind == ErrorKind::connection_lost);
     const auto& data = recorder.written;
     test::equal(data[0], 22);
     test::equal((usize(data[3]) << 8 | data[4]) + 5, data.size());
@@ -75,11 +75,11 @@ static test::Case errors{"errors", [] {
     Recorder recorder;
     const u8 alert[] = {21, 3, 3, 0, 2, 2, 40};
     auto error = connect(alert, recorder);
-    test::check(error.kind() == ErrorKind::refused);
+    test::check(error.kind == ErrorKind::refused);
     test::check(text::contains(error.message(), "nothing that both sides support"));
     test::check(error.to_io().is_invalid_data());
 
-    test::check(connect(core::bytes_of("HTTP/1.1 400 Bad Request\r\n\r\n"), recorder).kind() ==
+    test::check(connect(core::bytes_of("HTTP/1.1 400 Bad Request\r\n\r\n"), recorder).kind ==
                 ErrorKind::protocol);
     // The server learns about it.
     const auto& data = recorder.written;
@@ -89,14 +89,14 @@ static test::Case errors{"errors", [] {
     Recorder broken;
     broken.is_broken = true;
     error = connect({}, broken);
-    test::check(error.kind() == ErrorKind::connection);
+    test::check(error.kind == ErrorKind::connection);
     test::check(error.to_io().is(io::ErrorKind::connection_reset));
     test::equal(error.message(), "connection reset");
 
     text::String host;
     for (int i = 0; i < 70000; i++)
         host.push('a');
-    test::check(connect({}, recorder, host).kind() == ErrorKind::certificate);
+    test::check(connect({}, recorder, host).kind == ErrorKind::certificate);
 }};
 
 // Random records that look right from the outside

@@ -7,7 +7,7 @@ import zlib;
 using collections::Vec;
 using core::Span, core::Str, core::u32, core::u8, core::usize;
 using zlib::Flush, zlib::Format, zlib::Inflater, zlib::Status;
-using Kind = zlib::Error::Kind;
+using Kind = zlib::ErrorKind;
 
 namespace {
 
