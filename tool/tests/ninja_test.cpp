@@ -11,7 +11,7 @@ TEST(ninja_file) {
     Unit x{1, SourceKind::partition, "src/x y.cppm", "", {"a:x", {"b"}}, {0}, "a/x y-2"};
     Unit a{1, SourceKind::library, "src/lib.cppm", "", {"a", {"a:x"}}, {1}, "a/lib-3"};
     Unit m{1, SourceKind::program, "src/$m.cpp", "", {"", {"a"}}, {2}, "a/m-4"};
-    Plan plan{"build/debug", false, {b, x, a, m}, "build/debug/a"};
+    Plan plan{.directory = "build/debug", .units = {b, x, a, m}, .program = "build/debug/a"};
     std::string text = generate_ninja(plan, toolchain);
 
     CHECK(contains(text, "builddir = build/debug\n"));

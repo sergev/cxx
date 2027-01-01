@@ -5,10 +5,10 @@ description = "Reading, writing, buffering and the standard streams"
 license = "MIT"
 
 [dependencies]
-core = { path = "../core" }
-sys = { path = "../sys" }
-text = { path = "../text" }
-fmt = { path = "../fmt" }
+core = "0.1"
+sys = "0.1"
+text = "0.1"
+fmt = "0.1"
 
 [dev-dependencies]
-test = { path = "../test" }
+test = "0.1"

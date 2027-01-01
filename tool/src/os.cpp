@@ -258,6 +258,9 @@ static int wait_for(pid_t pid) {
 
 // In the child process: start the program or report why it cannot be started.
 [[noreturn]] static void start(const std::vector<std::string>& command, const std::string& dir) {
+    // PWD would be wrong in another directory, and some programs trust it, such as Clang.
+    if (dir != ".")
+        unsetenv("PWD");
     if (chdir(dir.c_str()) == 0)
         execv(command[0].c_str(), arguments(command).data());
     std::string message = "cannot run '" + command[0] + "': " + std::strerror(errno) + "\n";

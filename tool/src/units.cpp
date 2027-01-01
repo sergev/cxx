@@ -15,9 +15,6 @@ std::vector<Unit> list_units(const std::vector<Package>& packages) {
                 continue;
             Unit unit{i, source.kind, path::join(dir, source.path)};
             unit.shown = label.empty() ? unit.path : label + "/" + source.path;
-            // The same for the places that panics report.
-            if (!label.empty())
-                unit.flags.push_back("-fmacro-prefix-map=" + dir + "/=" + label + "/");
             units.push_back(std::move(unit));
         }
     }

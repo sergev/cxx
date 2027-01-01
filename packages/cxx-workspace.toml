@@ -1,0 +1,3 @@
+# While working on these packages, they use each other directly and not the published versions.
+# See "Workspaces" in docs/repository.md.
+directories = ["."]

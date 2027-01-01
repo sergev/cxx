@@ -5,8 +5,8 @@ description = "The heap, and types that own objects on it"
 license = "MIT"
 
 [dependencies]
-core = { path = "../core" }
-sys = { path = "../sys" }
+core = "0.1"
+sys = "0.1"
 
 [dev-dependencies]
-test = { path = "../test" }
+test = "0.1"

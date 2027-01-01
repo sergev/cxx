@@ -78,7 +78,8 @@ std::string generate_ninja(const Plan& plan, const Toolchain& toolchain) {
         std::vector<std::string> command = {toolchain.clang};
         for (const auto& flag : toolchain.compile_flags(plan.release))
             command.push_back(flag);
-        command.insert(command.end(), unit.flags.begin(), unit.flags.end());
+        for (const auto* flags : {&plan.flags, &unit.flags})
+            command.insert(command.end(), flags->begin(), flags->end());
         command.push_back("-fcolor-diagnostics");  // Ninja removes colors if necessary
 
         std::string inputs, outputs = escape_path(object);

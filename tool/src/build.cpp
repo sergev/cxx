@@ -113,6 +113,22 @@ static Result<void> remove_old_results(const std::string& dir, const Plan& plan)
     return {};
 }
 
+// Makes the places that panics report short, and the same on every machine. In a template they
+// come from a compiled module, and then the compiler makes them absolute. So every file needs
+// the flags for all packages. The last one that matches wins.
+static std::vector<std::string> path_flags(const std::vector<Package>& packages) {
+    const std::string& root = packages.back().dir;
+    std::vector<std::string> flags = {"-fmacro-prefix-map=" + root + "/="};
+    for (const auto& package : packages) {
+        if (package.label.empty())
+            continue;
+        const std::string dir = path::relative(root, package.dir);
+        for (const auto& prefix : {dir, root + "/" + dir})
+            flags.push_back("-fmacro-prefix-map=" + prefix + "/=" + package.label + "/");
+    }
+    return flags;
+}
+
 Result<std::string> build(const std::string& dir, const BuildOptions& options) {
     auto packages = load_packages(dir, options.tests);
     if (!packages)
@@ -153,7 +169,10 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
     if (!sorted)
         return sorted.error();
     plan.units = *sorted;
+    plan.flags = path_flags(*packages);
     std::string compiler = toolchain->version;
+    for (const auto& flag : plan.flags)
+        compiler += "\n" + flag;
     for (const auto& flag : toolchain->compile_flags(options.release))
         compiler += "\n" + flag;
     name_results(*packages, plan.units, compiler);

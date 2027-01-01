@@ -5,4 +5,4 @@ description = "Basic types that need neither the heap nor the operating system"
 license = "MIT"
 
 [dev-dependencies]
-test = { path = "../test" }
+test = "0.1"

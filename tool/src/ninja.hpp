@@ -10,6 +10,7 @@
 struct Plan {
     std::string directory;     // for the results, relative to the main package: "build/debug"
     bool release = false;
+    std::vector<std::string> flags{};  // for all files, besides those of the toolchain
     std::vector<Unit> units{};  // sorted by sort_units
     std::string program{};     // path of the program to link, "" for a library
     bool has_startup = false;  // the package `sys` is part of the program

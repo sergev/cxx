@@ -36,9 +36,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Publishing locally
 
-- [ ] **3.11** Change the seven library packages to version requirements and publish them as
-      0.1.0. Add a script that publishes everything in `packages/` after a fresh clone.
-      Provide a way to use the sources in `packages/` while developing them.
 - [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`. Until
       then the greeting calls `puts` from libc, and `--lib` creates no test file.
 

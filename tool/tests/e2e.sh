@@ -228,10 +228,10 @@ test_run_library() {
     contains "$err" "the package is a library"
 }
 
-# A program that uses the library packages `core` and `sys` of this project.
+# A program that uses the library packages `core` and `sys`.
 test_panic_and_exit() {
     package app
-    printf 'core = { path = "%s/core" }\nsys = { path = "%s/sys" }\n' "$packages" "$packages" >>app/cxx.toml
+    printf 'core = "0.1"\nsys = "0.1"\n' >>app/cxx.toml
     echo 'import core;
 import sys;
 struct Global {
@@ -258,8 +258,7 @@ int main() {
 # Wrong format texts must not compile, and the message must say why.
 test_format_errors() {
     package app
-    printf 'core = { path = "%s/core" }\nfmt = { path = "%s/fmt" }\nsys = { path = "%s/sys" }\n' \
-        "$packages" "$packages" "$packages" >>app/cxx.toml
+    printf 'core = "0.1"\nfmt = "0.1"\nsys = "0.1"\n' >>app/cxx.toml
     echo 'import core;
 import fmt;
 struct Unknown {};
@@ -286,10 +285,10 @@ int main() {
     equal "$(echo "$out" | grep -c 'src/main.cpp:[0-9]*:[0-9]*: error:')" 9
 }
 
-# The first program in the README, with a path dependency.
+# The first program in the README.
 test_hello_from_readme() {
     package hello
-    printf 'io = { path = "%s/io" }\n' "$packages" >>hello/cxx.toml
+    printf 'io = "0.1"\n' >>hello/cxx.toml
     echo 'import io;
 
 int main() {
@@ -305,8 +304,7 @@ int main() {
 
 test_standard_streams() {
     package app
-    printf 'core = { path = "%s/core" }\nio = { path = "%s/io" }\ntext = { path = "%s/text" }\nsys = { path = "%s/sys" }\n' \
-        "$packages" "$packages" "$packages" "$packages" >>app/cxx.toml
+    printf 'core = "0.1"\nio = "0.1"\ntext = "0.1"\nsys = "0.1"\n' >>app/cxx.toml
     echo 'import core;
 import io;
 import sys;
@@ -337,7 +335,7 @@ int main() {
 # greet [line]...: a library with a test file that contains the given lines
 greet() {
     package greet
-    printf '\n[dev-dependencies]\ntest = { path = "%s/test" }\n' "$packages" >>greet/cxx.toml
+    printf '\n[dev-dependencies]\ntest = "0.1"\n' >>greet/cxx.toml
     echo 'export module greet;
 export namespace greet { int add(int a, int b) { return a + b; } }' >greet/src/lib.cppm
     mkdir -p greet/tests
@@ -373,7 +371,7 @@ test_tests_fail() {
         '}};' \
         'test::Case bad{"bad", [] { core::panic("stop"); }};' \
         'test::Case good{"good", [] {}};'
-    printf 'core = { path = "%s/core" }\n' "$packages" >>greet/cxx.toml
+    printf 'core = "0.1"\n' >>greet/cxx.toml
     cd greet
     expect 1 "$cxx" test
     equal "$out" 'tests/greet.cpp:5: the values are not equal
@@ -651,6 +649,29 @@ test_publish() {
     sed -i.bak 's/^low = .*/low = "0.5"/' cxx.toml
     expect 1 "$cxx" publish
     contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
+}
+
+# The library from the repository, as it is after a fresh clone.
+test_published_library() {
+    own_home
+    mkdir empty
+    echo 'directories = ["empty"]' >cxx-workspace.toml
+    expect 0 "$packages/publish.sh"
+    contains "$out" "Published io 0.1.0"
+    expect 0 "$packages/publish.sh"
+    contains "$out" "io 0.1.0 is already published"
+    package hello
+    echo 'io = "0.1"' >>hello/cxx.toml
+    printf 'import io;\n\nint main() {\n    io::println("Hello, world!");\n}\n' >hello/src/main.cpp
+    cd hello
+    expect 0 "$cxx" run
+    equal "$out" "Hello, world!"
+    equal "$(locked)" "alloc 0.1.0 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.0 text 0.1.0 "
+    # a panic in the library names the package, and not its place in ~/.cxx
+    sed -i.bak 's/^io = .*/io = "0.1"\ncore = "0.1"/' cxx.toml
+    printf 'import core;\nimport io;\nint main() { core::Option<int> x; return *x; }\n' >src/main.cpp
+    expect 134 "$cxx" run
+    equal "$err" "core-0.1.0/src/option.cppm:$(grep -n 'auto&& operator\*' "$packages/core/src/option.cppm" | cut -d: -f1 | awk '{print $1+1}'): panic: the Option has no value"
 }
 
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail
