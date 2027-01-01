@@ -35,7 +35,6 @@ using the system's C++ library, in `tool/`.
 
 ### Foundation
 
-- [ ] **1.1** Create `tool/` and a bootstrap script that compiles it with one command.
 - [ ] **1.2** Keep files, processes and the environment behind a small internal layer.
       This is the part that stage 5 replaces.
 - [ ] **1.3** Add a unit test program and a script for end-to-end tests that run `cxx` in
