@@ -46,7 +46,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `text` and `fmt`
 
-- [ ] **2.13** `String`: growth, UTF-8 validation, iteration by code point.
 - [ ] **2.14** Searching, splitting, trimming, and parsing of integers and
       floating-point numbers.
 - [ ] **2.15** `fmt`: format strings checked at compile time, integers, text, width and
