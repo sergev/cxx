@@ -29,6 +29,11 @@ struct Stat {
 };
 static_assert(sizeof(Stat) == 144);
 
+struct PollEntry {
+    i32 file;
+    short wanted, found;
+};
+
 struct Dirent {
     u64 inode;
     u64 position;
@@ -66,6 +71,25 @@ int closedir(void* directory);
 int dirfd(void* directory);
 int fstatat(int directory, const char* path, Stat* result, int flags);
 int getentropy(void* buffer, usize size);
+int pipe(int* files);
+int fcntl(int file, int command, ...);
+int chdir(const char* path);
+int dup2(int from, int to);
+int poll(PollEntry* entries, u32 count, int timeout);
+int posix_spawn(int* process, const char* path, void* const* actions, void* const* attributes,
+                const char* const* arguments, const char* const* environment);
+int posix_spawnattr_init(void** attributes);
+int posix_spawnattr_setflags(void** attributes, short flags);
+int posix_spawnattr_destroy(void** attributes);
+int posix_spawn_file_actions_init(void** actions);
+int posix_spawn_file_actions_adddup2(void** actions, int from, int to);
+int posix_spawn_file_actions_addinherit_np(void** actions, int file);
+int posix_spawn_file_actions_addchdir_np(void** actions, const char* path);
+int posix_spawn_file_actions_destroy(void** actions);
+int execve(const char* path, const char* const* arguments, const char* const* environment);
+int waitpid(int process, int* status, int options);
+int kill(int process, int signal);
+int getpid();
 void* mmap(void* start, usize size, int protection, int flags, int file, i64 offset);
 int munmap(void* start, usize size);
 int getpagesize();

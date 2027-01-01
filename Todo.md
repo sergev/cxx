@@ -33,7 +33,6 @@ repository.
 
 ### Needed for self-hosting
 
-- [ ] **4.5** `process`: start programs, redirect streams, wait for exit.
 
 ### Everything else
 

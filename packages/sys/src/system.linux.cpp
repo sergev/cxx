@@ -34,7 +34,6 @@ _start:
 
 static usize argument_total;
 static char** arguments;
-static char** environment;
 static usize system_page_size = 4096;
 
 // Destructors of global variables, to run in reverse order. The first block is static; more
@@ -93,9 +92,9 @@ int program_main(int, char**) asm("main");
 [[noreturn]] void cxx_start(long* stack) {
     argument_total = static_cast<usize>(stack[0]);
     arguments = reinterpret_cast<char**>(stack + 1);
-    environment = arguments + argument_total + 1;
+    inherited_environment = arguments + argument_total + 1;
 
-    char** end = environment;
+    char** end = inherited_environment;
     while (*end)
         end++;
     constexpr long page_size_key = 6;
@@ -105,7 +104,7 @@ int program_main(int, char**) asm("main");
 
     int count = static_cast<int>(argument_total);
     for (Initializer* f = __init_array_start; f != __init_array_end; f++)
-        (*f)(count, arguments, environment);
+        (*f)(count, arguments, inherited_environment);
     sys::exit(program_main(count, arguments));
 }
 
@@ -138,9 +137,9 @@ core::Str argument(core::usize index, core::Location at) {
 }
 
 core::Option<core::Str> environment_entry(core::usize index) {
-    for (usize i = 0; environment[i]; i++)
+    for (usize i = 0; inherited_environment[i]; i++)
         if (i == index)
-            return core::Str::from_c(environment[i]);
+            return core::Str::from_c(inherited_environment[i]);
     return core::none;
 }
 

@@ -51,6 +51,9 @@ public:
     // destructor must ignore.
     Result<void> close();
 
+    // For functions of the packages `sys` and `process`. It stays the property of this File.
+    sys::Handle handle() const { return checked(); }
+
 private:
     static constexpr sys::Handle no_file{-1};
     explicit File(sys::Handle handle) : handle_(handle) {}

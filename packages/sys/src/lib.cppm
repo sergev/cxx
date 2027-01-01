@@ -8,5 +8,6 @@ export module sys;
 export import :error;
 export import :file;
 export import :memory;
+export import :process;
 export import :program;
 export import :time;
