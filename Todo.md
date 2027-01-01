@@ -35,8 +35,6 @@ using the system's C++ library, in `tool/`.
 
 ### Foundation
 
-- [ ] **1.3** Add a unit test program and a script for end-to-end tests that run `cxx` in
-      temporary directories.
 - [ ] **1.4** Set up continuous integration on macOS and Linux.
 - [ ] **1.5** Define how errors are reported: one format, with file and line where known,
       and fixed exit codes.
