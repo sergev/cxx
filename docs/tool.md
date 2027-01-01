@@ -97,5 +97,5 @@ working `build/cxx` until the new one passes them.
 `packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
 finished program in temporary directories. It needs Python for a small web server.
 `packages/tls/tests/interop.py` tests TLS with OpenSSL, and with a server in Python that breaks the
-rules. The certificates and test vectors of `crypto` and `x509` are made by scripts in their `tests/`,
+rules; `packages/http/tests/interop.py` tests HTTP with TLS and proxies. The certificates and test vectors of `crypto` and `x509` are made by scripts in their `tests/`,
 which only run when something in them changes.

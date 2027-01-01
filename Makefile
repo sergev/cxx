@@ -38,6 +38,7 @@ test: all
 	packages/test.sh
 	packages/test.sh --release
 	packages/tls/tests/interop.py
+	packages/http/tests/interop.py
 
 check:
 	tool/bootstrap/bootstrap.sh check

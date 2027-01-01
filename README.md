@@ -202,12 +202,16 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | `x509` | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
 | `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | `tls` | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
+| `http` | Getting files from web servers | `tls`, `net` |
 | `test` | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that
 is imported directly. The comment at the start of `src/lib.cppm` describes a package, and
-`examples/` shows it at work. Packages such as JSON, regular expressions, TLS and HTTP belong
-in the repository, but not in the standard set.
+`examples/` shows it at work. Packages such as JSON and regular expressions belong in the
+repository, but not in the standard set.
+
+Nobody has audited `crypto`, `x509` and `tls` yet. [docs/tls.md](docs/tls.md) tells where they come
+from and what is tested.
 
 A short example of the intended style:
 
