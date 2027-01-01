@@ -32,8 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.7** On Linux, do the same with no libc: own `_start`, raw system calls, static
-      link. Run global constructors from `.init_array`, which `test` depends on.
 - [ ] **0.8** List the symbols the compiler still expects: `memcpy`, `memmove`, `memset`,
       `memcmp`, `__cxa_atexit`, `__cxa_pure_virtual`, static-variable guards, 128-bit
       division. Decide which to supply and which to turn off with flags.

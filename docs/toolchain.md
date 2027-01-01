@@ -178,3 +178,28 @@ without extra work.
 - Homebrew's Clang finds the SDK through its own configuration file. `cxx` should ignore
   that file with `--no-default-config` and pass `-isysroot "$(xcrun --show-sdk-path)"`, so
   that every Clang behaves the same.
+
+## Linux without libc
+
+```
+clang++ --target=aarch64-linux-gnu -fuse-ld=lld -static -nostdlib sys.o main.o -o hello
+```
+
+The result is a static program with no libraries. It was cross-compiled on macOS for
+`aarch64` and `x86_64`, and run as the init process of an Alpine 7.3 kernel in QEMU.
+
+`sys` has to provide what libc normally does:
+
+- **`_start`**, in assembly: pass the original stack pointer to a C++ function and align
+  the stack to 16 bytes. The stack holds `argc`, `argv`, a null, then the environment.
+- **Global constructors:** call each function from `__init_array_start` to
+  `__init_array_end`, which the linker defines. Modules with global variables use this
+  too.
+- **Global destructors:** `__cxa_atexit` records them, and `exit` runs them in reverse
+  order.
+- **System calls**, in inline assembly. A result from -4095 to -1 is a negated error
+  number. The call numbers differ between the two architectures, and `aarch64` has only
+  the newer calls, such as `openat` but not `open`.
+
+Such a program loads at a fixed address. A position-independent one (`-static-pie`) would
+have to relocate itself in `_start`; that has not been tried.
