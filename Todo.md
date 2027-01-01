@@ -39,7 +39,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Rest of the manifest
 
-- [ ] **3.16** Build the programs in `examples/`.
 - [ ] **3.17** Test resolution with made-up repositories: shared dependencies, conflicts,
       yanked versions, wrong checksums, an outdated lockfile.
 

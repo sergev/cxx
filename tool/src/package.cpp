@@ -65,10 +65,26 @@ Result<std::string> find_package_root(const std::string& dir) {
     }
 }
 
-// Replaces the program of a package by its tests.
-Result<void> use_tests(Package& package) {
+static Result<void> use_example(Package& package, const std::string& name) {
+    const std::string file = "examples/" + name + ".cpp";
+    if (name.find('/') == std::string::npos && os::exists(path::join(package.dir, file))) {
+        package.sources.push_back({SourceKind::example, file});
+        return {};
+    }
+    std::string names;
+    if (auto entries = os::list_directory(path::join(package.dir, "examples")))
+        for (const auto& entry : *entries)
+            if (entry.name.ends_with(".cpp") && !entry.name.starts_with('.'))
+                names += (names.empty() ? "" : ", ") + entry.name.substr(0, entry.name.size() - 4);
+    return Error{"the package has no example '" + name + "'", package.dir, 0,
+                 names.empty() ? "examples are in examples/*.cpp" : "it has: " + names};
+}
+
+Result<void> use_goal(Package& package, const Goal& goal) {
     std::erase_if(package.sources,
                   [](const Source& source) { return source.kind == SourceKind::program; });
+    if (!goal.example.empty())
+        return use_example(package, goal.example);
     bool found = false;
     std::string tests = path::join(package.dir, "tests");
     if (os::is_directory(tests)) {

@@ -13,6 +13,7 @@ enum class SourceKind {
     partition,       // other .cppm
     implementation,  // other .cpp
     test,            // tests/*.cpp
+    example,         // examples/*.cpp
 };
 
 struct Source {
@@ -38,16 +39,25 @@ struct Package {
 // Looks for cxx.toml in `dir` and its parents. Returns the directory that has it.
 Result<std::string> find_package_root(const std::string& dir);
 
-// Replaces the program of a package by its tests.
-Result<void> use_tests(Package& package);
+// What to build from the main package.
+struct Goal {
+    bool tests = false;     // the tests, or
+    std::string example{};  // this example, or if it is empty the program
+
+    // Tests and examples may use [dev-dependencies].
+    bool is_dev() const { return tests || !example.empty(); }
+};
+
+// Replaces the program of a package by its tests or by an example.
+Result<void> use_goal(Package& package, const Goal& goal);
 
 // Loads the package in `dir` and everything it depends on. The requested package is the last.
 //
 // Selects the versions of packages from the repository, gets their files and updates cxx.lock.
 //
-// For tests, this includes the packages in [dev-dependencies]. They may depend on the requested
-// package. Its sources are then those in tests/ instead of src/main.cpp.
+// For tests and examples, this includes the packages in [dev-dependencies]. They may depend on
+// the requested package. Its sources are then those of the goal instead of src/main.cpp.
 //
 // `features` are enabled in the requested package, besides the default ones.
-Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests = false,
+Result<std::vector<Package>> load_packages(const std::string& dir, const Goal& goal = {},
                                            const std::vector<std::string>& features = {});

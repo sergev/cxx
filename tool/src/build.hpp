@@ -4,11 +4,12 @@
 #include <string>
 #include <vector>
 
+#include "package.hpp"
 #include "result.hpp"
 
 struct BuildOptions {
     bool release = false;
-    bool tests = false;  // build the tests instead of the program
+    Goal goal{};
     std::vector<std::string> features{};  // to enable in the package itself
     bool quiet = false;  // show only errors, and nothing on standard output
 };

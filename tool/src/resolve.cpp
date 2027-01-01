@@ -20,7 +20,7 @@ public:
     Resolver(const std::string& root, const std::string& home, const std::string& repository)
         : root_(root), home_(home), repository_(repository) {}
 
-    Result<std::vector<Package>> run(bool for_tests) {
+    Result<std::vector<Package>> run(const Goal& goal) {
         if (auto r = read_lock(); !r)
             return r.error();
         auto members = find_workspace_members(root_);
@@ -37,7 +37,7 @@ public:
             return r.error();
         if (auto r = write_lock(); !r)
             return r.error();
-        return collect(for_tests);
+        return collect(goal);
     }
 
 private:
@@ -245,15 +245,16 @@ private:
     }
 
     // The packages that this build needs, each after its dependencies.
-    Result<std::vector<Package>> collect(bool for_tests) {
+    Result<std::vector<Package>> collect(const Goal& goal) {
         std::vector<Package> result;
         const Package& root = locals_.at(root_name_);
         if (auto r = add_to(result, root_name_, nullptr, ""); !r)
             return r.error();
-        if (for_tests) {
-            // The package itself is complete now, so its tests may use packages that need it.
+        if (goal.is_dev()) {
+            // The package itself is complete now, so its tests and examples may
+            // use packages that need it.
             Package package = result.back();
-            if (auto r = use_tests(package); !r)
+            if (auto r = use_goal(package, goal); !r)
                 return r.error();
             for (const auto& dependency : root.manifest.dev_dependencies)
                 if (auto r = add_to(result, dependency.name, &dependency, root.manifest.file); !r)
@@ -348,7 +349,7 @@ static bool enable(Package& package, const std::string& name) {
 
 // A feature that any package asks for is enabled for all of them, since there is only one copy
 // of each package in a build.
-static Result<void> enable_features(std::vector<Package>& packages, bool for_tests,
+static Result<void> enable_features(std::vector<Package>& packages, const Goal& goal,
                                     const std::vector<std::string>& features) {
     for (const auto& name : features)
         if (!enable(packages.back(), name))
@@ -357,7 +358,7 @@ static Result<void> enable_features(std::vector<Package>& packages, bool for_tes
         enable(package, "default");
     for (const auto& package : packages) {
         auto dependencies = package.manifest.active_dependencies();
-        if (for_tests && &package == &packages.back())
+        if (goal.is_dev() && &package == &packages.back())
             dependencies.insert(dependencies.end(), package.manifest.dev_dependencies.begin(),
                                 package.manifest.dev_dependencies.end());
         for (const auto& dependency : dependencies)
@@ -374,7 +375,7 @@ static Result<void> enable_features(std::vector<Package>& packages, bool for_tes
     return {};
 }
 
-Result<std::vector<Package>> load_packages(const std::string& dir, bool for_tests,
+Result<std::vector<Package>> load_packages(const std::string& dir, const Goal& goal,
                                            const std::vector<std::string>& features) {
     auto home = home_directory();
     if (!home)
@@ -382,9 +383,9 @@ Result<std::vector<Package>> load_packages(const std::string& dir, bool for_test
     auto repository = repository_directory(*home);
     if (!repository)
         return repository.error();
-    auto packages = Resolver(dir, *home, *repository).run(for_tests);
+    auto packages = Resolver(dir, *home, *repository).run(goal);
     if (packages)
-        if (auto r = enable_features(*packages, for_tests, features); !r)
+        if (auto r = enable_features(*packages, goal, features); !r)
             return r.error();
     return packages;
 }

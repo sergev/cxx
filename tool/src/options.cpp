@@ -15,6 +15,7 @@ Usage:
 Options:
     --lib           Create a library instead of a program
     --release       Optimize
+    --example name  Run examples/<name>.cpp instead of the program
     --features a,b  Enable features of the package (build, run and test)
     -h, --help      Show this text
     -V, --version   Show the version
@@ -67,6 +68,10 @@ Result<Options> parse_options(const std::vector<std::string>& args) {
                 options.features.push_back(args[i].substr(start, end - start));
                 start = end + 1;
             }
+        } else if (arg == "--example" && options.command == Command::run) {
+            if (++i == args.size() || args[i].empty() || args[i].starts_with('-'))
+                return Error{"'--example' needs a name", "", 0, help};
+            options.example = args[i];
         } else if (arg == "--lib" && options.command == Command::create) {
             options.library = true;
         } else if (arg.starts_with('-')) {

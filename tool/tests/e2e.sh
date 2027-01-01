@@ -742,6 +742,22 @@ test_profiles() {
     equal "$(grep -c -- ' -O0 -g ' build/debug/build.ninja)" 2
 }
 
+test_examples() {
+    greet
+    mkdir greet/examples
+    printf 'import greet;\nint main() { return greet::add(40, 2); }\n' >greet/examples/sum.cpp
+    printf 'import test;\nint main(int argc, char**) { return argc; }\n' >greet/examples/args.cpp
+    cd greet
+    expect 42 "$cxx" run --example sum
+    expect 42 "$cxx" run --release --example sum
+    expect 3 "$cxx" run --example args -- a b   # may use [dev-dependencies]
+    expect 1 "$cxx" run --example nothing
+    contains "$err" "the package has no example 'nothing'"
+    contains "$err" "note: it has: args, sum"
+    expect 1 "$cxx" run
+    contains "$err" "the package is a library"
+}
+
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
     own_home

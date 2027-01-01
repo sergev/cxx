@@ -130,7 +130,7 @@ static std::vector<std::string> path_flags(const std::vector<Package>& packages)
 }
 
 Result<std::string> build(const std::string& dir, const BuildOptions& options) {
-    auto packages = load_packages(dir, options.tests, options.features);
+    auto packages = load_packages(dir, options.goal, options.features);
     if (!packages)
         return packages.error();
     auto toolchain = find_toolchain();
@@ -138,22 +138,28 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
         return toolchain.error();
 
     const Package& main_package = packages->back();
-    // Tests have their own directory: each build removes the results that it does not use.
+    // Tests and examples have their own directories: each build removes the results that it does
+    // not use.
+    const bool is_example = !options.goal.example.empty();
+    std::string directory = options.goal.tests ? "test" : is_example ? "example" : "";
+    if (directory.empty())
+        directory = options.release ? "release" : "debug";
+    else if (options.release)
+        directory += "-release";
     // The profile comes from the main package; those of the dependencies do not count.
-    Plan plan{options.tests ? "build/test" : options.release ? "build/release" : "build/debug",
-              options.release ? main_package.manifest.release_profile
-                              : main_package.manifest.debug_profile};
-    if (options.tests && options.release)
-        plan.directory += "-release";
+    Plan plan{"build/" + directory, options.release ? main_package.manifest.release_profile
+                                                    : main_package.manifest.debug_profile};
     if (auto r = os::make_directories(path::join(dir, plan.directory)); !r)
         return r.error();
-    if (main_package.has(SourceKind::program))
+    if (is_example)
+        plan.program = plan.directory + "/" + options.goal.example;
+    else if (main_package.has(SourceKind::program))
         plan.program = plan.directory + "/" + main_package.manifest.name;
     for (const auto& package : *packages)
         plan.has_startup |= package.manifest.name == "sys";
 
     auto units = list_units(*packages);
-    if (options.tests) {
+    if (options.goal.tests) {
         plan.program = plan.directory + "/" + main_package.manifest.name + "-tests";
         const std::string file = plan.directory + "/main.cpp";
         if (auto r = os::write_file(path::join(dir, file),
