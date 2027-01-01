@@ -158,3 +158,23 @@ struct Location {
 A function defined inside a class is **not** implicitly `inline` in a module, and its body
 is not available to importing files. Even at `-O2`, calls to it are real calls. Mark small
 functions `inline` or `constexpr`; templates need nothing.
+
+## macOS without headers
+
+A program that declares the `libSystem` functions it uses, and includes nothing, compiles
+with `-nostdinc` and links with:
+
+```
+clang++ -nostdlib++ sys.o main.o -o hello
+```
+
+`otool -L` shows `libSystem` as the only library. Global constructors and destructors run
+without extra work.
+
+- `errno` is the function `int* __error()`.
+- The program's arguments are available anywhere from `_NSGetArgc()` and `_NSGetArgv()`.
+- Declare `open` and other variadic functions with `...`. On arm64 they receive these
+  arguments differently, so a declaration with fixed parameters compiles but fails.
+- Homebrew's Clang finds the SDK through its own configuration file. `cxx` should ignore
+  that file with `--no-default-config` and pass `-isysroot "$(xcrun --show-sdk-path)"`, so
+  that every Clang behaves the same.

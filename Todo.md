@@ -32,8 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.6** On macOS, link with `-nostdlib++` and print using only declarations written
-      by hand, with no system headers.
 - [ ] **0.7** On Linux, do the same with no libc: own `_start`, raw system calls, static
       link. Run global constructors from `.init_array`, which `test` depends on.
 - [ ] **0.8** List the symbols the compiler still expects: `memcpy`, `memmove`, `memset`,
