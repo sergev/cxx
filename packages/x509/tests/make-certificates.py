@@ -234,6 +234,7 @@ certificate("for-all", name("leaf"), "root", [names(dns("good.example")), purpos
 case("good", "root", "for-all")
 certificate("client-middle", "middle", "root", CA + [purposes(CLIENT)])
 case("wrong_purpose", "root", "leaf,client-middle")
+case("wrong_purpose", "client-middle", "leaf")
 
 # Authorities
 for label, extensions in [("no-authority", [basic(False)]), ("no-basic", [usage(5)]), ("no-signing", [basic(), usage(0)]),

@@ -169,8 +169,8 @@ private:
             return Error::unknown_issuer;
         if (auto error = check_time(authority))
             return error;
-        // What limits an authority also limits those below it.
-        if (!is_root && !authority.is_for_servers())
+        // What limits an authority also limits those below it. Some roots are only for persons.
+        if (!authority.is_for_servers())
             return Error::wrong_purpose;
         if (!allows_names(authority, size))
             return Error::forbidden_name;
