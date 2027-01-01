@@ -19,6 +19,20 @@ static test::Case capturing{"capture and run", [] {
     test::equal(*os::run("/bin/sh", strings({"-c", "kill -9 $$"})), 137);
 }};
 
+static test::Case several{"several programs at once", [] {
+    Vec<Vec<String>> arguments;
+    for (Str text : {Str("a"), Str("b"), Str("c"), Str("d"), Str("e")})
+        arguments.push(strings({"-c", text::concat("echo ", text, "; echo x >&2; exit 2")}));
+    auto outputs = *os::capture_all("/bin/sh", arguments, 2);
+    String all;
+    for (const os::Output& output : outputs) {
+        all.append(output.out);
+        test::check(output.err == "x\n" && output.status == 2);
+    }
+    test::equal(all, "a\nb\nc\nd\ne\n");
+    test::check(!os::capture_all("/no/such/program", arguments, 2));
+}};
+
 static test::Case files{"files", [] {
     auto temporary = *fs::TemporaryDirectory::create();
     auto in = [&](Str name) { return temporary.join(name); };

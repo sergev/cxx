@@ -30,11 +30,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Downloading
 
-- [x] **6.1** Extend `docs/repository.md` with the remote layout, archive format, caching
-      and error handling.
-- [ ] **6.2** Accept an `https://` address in `config.toml`. Download and cache index files.
-- [x] **6.3** Add package `zlib` to `packages/`: decompress, with a limit for the size, and CRC-32.
-      Test it with damaged data too.
 - [ ] **6.4** Download and unpack zip archives, then verify checksums. Reject entries that
       would be written outside the package directory.
 - [ ] **6.5** Build without a network when everything needed is already cached.

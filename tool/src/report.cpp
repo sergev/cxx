@@ -35,6 +35,12 @@ int report(const Error& error, int status) {
     return status;
 }
 
+void warn(Str message, Str note) {
+    io::eprintln("warning: {}", message);
+    if (!note.is_empty())
+        io::eprintln("note: {}", note);
+}
+
 String current_directory() {
     auto directory = env::current_directory();
     return directory ? *core::move(directory) : String(".");

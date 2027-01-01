@@ -111,6 +111,8 @@ build $o/cxx: link $
     $o/cxx-contents.o $
     $o/cxx-create.cpp.o $
     $o/cxx-create.o $
+    $o/cxx-download.cpp.o $
+    $o/cxx-download.o $
     $o/cxx-error.o $
     $o/cxx-fetch.cpp.o $
     $o/cxx-fetch.o $

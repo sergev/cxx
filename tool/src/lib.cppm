@@ -19,6 +19,7 @@ export import :toolchain;
 export import :scan;
 export import :units;
 export import :ninja;
+export import :download;
 export import :build;
 export import :create;
 export import :publish;

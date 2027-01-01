@@ -9,6 +9,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 cxx=${CXX_TOOL:-$PWD/build/cxx}
 packages=$(cd ../packages && pwd)
+tests=$PWD/tests
 
 fail() {
     echo "line ${BASH_LINENO[1]}: $*" >&2
@@ -651,6 +652,97 @@ test_publish() {
     sed -i.bak 's/^low = .*/low = "0.5"/' cxx.toml
     expect 1 "$cxx" publish
     contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
+}
+
+# serve: make $PWD/home/repo available on a server, and use only that from now on
+serve() {
+    mkdir server
+    (cd server && exec python3 "$tests/server.py" ../home/repo) &
+    server=$!
+    trap 'kill $server' EXIT
+    while [ ! -e server/port ]; do
+        kill -0 $server || fail "the server does not start"
+        sleep 0.1
+    done
+    address=http://127.0.0.1:$(cat server/port)
+    printf '[repository]\ndefault = "%s/"\n' "$address" >home/config.toml
+}
+
+# requested: the files that were requested since the last call, in alphabetical order
+requested() {
+    [ ! -e "$served/requests" ] || LC_ALL=C sort "$served/requests" | tr '\n' ' '
+    rm -f "$served/requests"
+}
+
+test_remote_index() {
+    own_home
+    release low 0.1.0 1
+    release mid 0.1.0 10 low 0.1
+    program mid 0.1
+    (cd app && expect 11 "$cxx" run && rm cxx.lock) || exit 1  # the packages are in the cache now
+    serve
+    served=$PWD/server
+    cd app
+    expect 11 "$cxx" run
+    equal "$(requested)" "/index/low.toml /index/mid.toml "
+    expect 11 "$cxx" run
+    equal "$(requested)" ""
+
+    # Another requirement needs the newest index, but only once.
+    release_index=$CXX_HOME/repo/index/low.toml
+    echo 'low = "0.1"' >>cxx.toml
+    expect 11 "$cxx" run
+    equal "$(requested)" "/index/low.toml /index/mid.toml "
+
+    # A version that was yanked meanwhile
+    sed -i.bak 's/^yanked = false/yanked = true/' "$release_index"
+    expect 11 "$cxx" run
+    rm cxx.lock
+    expect 1 "$cxx" run
+    contains "$err" "no published version of 'low' satisfies"
+    mv "$release_index.bak" "$release_index"
+    expect 11 "$cxx" run
+    rm cxx.lock
+
+    # The server has a problem, or is gone.
+    requested >/dev/null
+    echo 503 >"$served/status"
+    expect 11 "$cxx" run
+    contains "$err" "warning: cannot ask '$address' for new versions"
+    contains "$err" "note: the server answered with status 503"
+    for status in 403 302; do
+        echo $status >"$served/status"
+        rm -f cxx.lock
+        expect 1 "$cxx" run
+        contains "$err" "error: cannot download '$address/index/"
+    done
+    echo cut >"$served/status"
+    expect 11 "$cxx" run
+    contains "$err" "note: curl says: curl: (18)"
+    rm "$served/status"
+
+    # Other answers
+    echo 'nonsense' >"$release_index"
+    rm -f cxx.lock
+    expect 1 "$cxx" run
+    contains "$err" "$address/index/low.toml:1: error: "
+    rm "$release_index"
+    expect 1 "$cxx" run
+    contains "$err" "package 'low', needed by 'app', is not in the repository"
+    contains "$err" "note: the repository is '$address'"
+    expect 1 "$cxx" publish
+    contains "$err" "cannot publish in '$address'"
+
+    kill $server
+    wait $server
+    trap - EXIT
+    expect 11 "$cxx" run
+    contains "$err" "warning: cannot ask"
+    expect 11 "$cxx" run
+    equal "$err" ""
+    rm -r cxx.lock "$CXX_HOME/index"
+    expect 1 "$cxx" run
+    contains "$err" "error: cannot download '$address/index/"
 }
 
 test_features() {

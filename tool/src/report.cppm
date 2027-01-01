@@ -15,6 +15,9 @@ String describe(const Error& error, Str current_directory);
 // Shows an error and returns `status`.
 int report(const Error& error, int status = exit_failure);
 
+// Shows something that the user should know, although the command goes on.
+void warn(Str message, Str note = "");
+
 // Where the program was started. "." if that directory does not exist any more.
 String current_directory();
 

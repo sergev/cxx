@@ -16,6 +16,7 @@ cxx.toml:7: error: unknown key 'licence' in [package]
   line, or the file and the line, are left out when they do not apply.
 - A message starts in lower case, has no full stop, and quotes names with `'...'`.
 - Advice on what to do goes on a second line that starts with `note: `.
+- A problem that does not stop the command starts with `warning: ` instead.
 - `cxx` stops at the first error. Errors from the compiler are shown unchanged.
 
 ## Exit status
@@ -94,4 +95,4 @@ working `build/cxx` until the new one passes them.
 ## Tests
 
 `packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
-finished program in temporary directories.
+finished program in temporary directories. It needs Python for a small web server.

@@ -10,14 +10,15 @@ ideas; this file has the details.
 | `config.toml` | Settings. Optional |
 | `repo/` | The local repository, unless `config.toml` names another one |
 | `packages/<name>/<version>-<hash>/` | Packages taken from a repository |
-| `index/<hash>/<name>.toml` | Index files of a remote repository. Planned, see [below](#remote-repositories) |
+| `index/<hash>/<name>.toml` | Index files of a remote repository |
 | `git/<name>-<hash>/<commit>/` | Packages taken from Git |
 | `lock` | Keeps two `cxx` processes from changing these files at once |
 
 The environment variable `CXX_HOME` replaces `~/.cxx`. Everything except `config.toml` and
 `repo/` can be deleted at any time; `cxx` gets it again when it is needed.
 
-`config.toml` has one setting, the absolute path of the repository:
+`config.toml` has one setting, the absolute path of the repository, or the address of a
+[remote one](#remote-repositories):
 
 ```toml
 [repository]
@@ -77,7 +78,8 @@ The lines have the format of `sha256sum`. Permissions and times do not count.
 
 ## Remote repositories
 
-> Planned for stage 6 of [Todo.md](../Todo.md). `cxx` refuses such an address until then.
+> Work in progress, see stage 6 of [Todo.md](../Todo.md). `cxx` gets the index, but cannot unpack
+> archives yet.
 
 A remote repository is a set of files on a web server. `cxx` only downloads from it. It is selected
 by its address:
@@ -152,8 +154,10 @@ a wrong place, whatever the archive says.
 - `curl` ignores `~/.curlrc`, but uses the usual variables, such as `https_proxy` and
   `CURL_CA_BUNDLE`.
 - It gives up if there is no connection after 10 seconds, or if less than 1 KB/s arrives for 30
-  seconds. Problems that may be temporary, such as the status 503, are tried 2 more times.
-- Several files are downloaded at once where possible.
+  seconds. After problems that may be temporary, such as the status 503, `cxx` tries
+  2 more times, with pauses of 1 and 2 seconds.
+- Up to 8 files are downloaded at once, each by its own `curl`.
+- An index has at most 8 MiB.
 
 A package is fetched like this:
 

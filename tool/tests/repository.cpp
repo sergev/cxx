@@ -41,14 +41,34 @@ static test::Case errors{"errors in an index", [] {
 
 static test::Case settings{"config.toml", [] {
     auto home = *fs::TemporaryDirectory::create();
-    test::equal(*repository_directory(home.path()), home.join("repo"));
+    test::equal(*repository_location(home.path()), home.join("repo"));
     for (auto [text, expected] : std::initializer_list<Str[2]>{
              {"[repository]\ndefault = \"/some/where\"\n", "/some/where"},
-             {"[repository]\ndefault = \"https://x\"\n", "remote repositories are not supported yet"},
-             {"[repository]\ndefault = \"repo\"\n", "'default' must be an absolute path"},
+             {"[repository]\ndefault = \"https://x/y//\"\n", "https://x/y"},
+             {"[repository]\ndefault = \"http://x\"\n",
+              "only the local machine can be used without 'https://'"},
+             {"[repository]\ndefault = \"repo\"\n",
+              "'default' must be an absolute path or an address with 'https://'"},
              {"[repo]\n", "unknown setting 'repo'"}}) {
         *fs::write_text(home.join("config.toml"), text);
-        auto r = repository_directory(home.path());
+        auto r = repository_location(home.path());
         test::equal(r ? *r : r.error().message, expected);
     }
+}};
+
+static test::Case addresses{"addresses of repositories", [] {
+    for (Str good : std::initializer_list<Str>{
+             "https://example.com", "https://example.com:8080/a/b", "http://localhost",
+             "http://localhost:80/x", "http://127.0.0.1:1", "http://[::1]:1/"})
+        test::equal(check_address(good), "");
+    for (auto& [address, reason] : std::initializer_list<Str[2]>{
+             {"ftp://x", "the address must start with 'https://'"},
+             {"https://", "the address has no host"},
+             {"https:///x", "the address has no host"},
+             {"https://me@x", "the address must not contain a user name"},
+             {"https://x/?a", "the address must not contain '?' or '#'"},
+             {"https://x/a b", "the address contains a character that is not allowed"},
+             {"http://localhost.example.com", "only the local machine can be used without 'https://'"},
+             {"http://127.0.0.11", "only the local machine can be used without 'https://'"}})
+        test::equal(check_address(address), reason);
 }};

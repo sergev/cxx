@@ -30,6 +30,8 @@ Result<String> fetch_package(Str home, const Repository& repository, Str name,
     if (fs::exists(directory))
         return directory;  // another process was faster
 
+    if (repository.is_remote())
+        return Error(fmt::format("cannot download '{}' {} yet", name, entry.version));
     String source = repository.package_directory(name, entry.version);
     if (!fs::is_directory(source))
         return Error(fmt::format("the files of '{}' {} are missing in the repository", name,

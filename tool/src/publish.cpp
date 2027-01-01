@@ -63,6 +63,16 @@ static Result<IndexEntry> make_entry(const Manifest& manifest) {
 }
 
 Result<String> publish_package(Str directory) {
+    auto home = home_directory();
+    if (!home)
+        return home.error();
+    auto repository_path = repository_location(*home);
+    if (!repository_path)
+        return repository_path.error();
+    if (text::contains(*repository_path, "://"))
+        return Error(fmt::format("cannot publish in '{}'", *repository_path), "", 0,
+                     "only a local repository can be changed yet");
+
     auto manifest = load_manifest(directory);
     if (!manifest)
         return manifest.error();
@@ -73,12 +83,6 @@ Result<String> publish_package(Str directory) {
     if (!checksum)
         return checksum.error();
 
-    auto home = home_directory();
-    if (!home)
-        return home.error();
-    auto repository_path = repository_directory(*home);
-    if (!repository_path)
-        return repository_path.error();
     Repository repository(*repository_path);
 
     // A published version stays forever, so make sure that it is not obviously broken.

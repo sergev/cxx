@@ -13,7 +13,7 @@ namespace cxx {
 class Resolver {
 public:
     Resolver(Str root, Str home, Str repository)
-        : root_(root), home_(home), repository_(repository) {}
+        : root_(root), home_(home), repository_(repository, home) {}
 
     Result<Vec<Package>> run(const Goal& goal) {
         if (auto r = read_lock(); !r)
@@ -376,7 +376,7 @@ Result<Vec<Package>> load_packages(Str directory, const Goal& goal, const Vec<St
     auto home = home_directory();
     if (!home)
         return home.error();
-    auto repository = repository_directory(*home);
+    auto repository = repository_location(*home);
     if (!repository)
         return repository.error();
     auto packages = Resolver(directory, *home, *repository).run(goal);

@@ -3,6 +3,7 @@ export module cxx:repository;
 
 import core;
 import :error;
+import text;
 import :version;
 
 export namespace cxx {
@@ -10,8 +11,9 @@ export namespace cxx {
 // ~/.cxx, or the directory in CXX_HOME.
 Result<String> home_directory();
 
-// The directory of the repository, from config.toml or the default one.
-Result<String> repository_directory(Str home);
+// Where the repository is, from config.toml or the default place: an absolute path, or an address
+// such as "https://example.com" without a `/` at the end.
+Result<String> repository_location(Str home);
 
 struct NamedRequirement {
     String name;
@@ -38,19 +40,40 @@ Result<Index> load_index(Str file);
 
 class Repository {
 public:
-    explicit Repository(Str directory) : directory_(directory) {}
+    // `home` is for copies of files from a server.
+    explicit Repository(Str location, Str home = "") : location_(location), home_(home) {}
 
-    Str directory() const { return directory_; }
+    Str location() const { return location_; }
+    bool is_remote() const { return text::contains(location_, "://"); }
+
+    // Only for a local repository.
     String index_file(Str name) const;
     String package_directory(Str name, const Version& version) const;
 
-    // The published versions of a package. Empty if there are none. The entries stay valid as
-    // long as the Repository.
+    struct Wanted {
+        String name;
+        Option<Version> locked;  // the version in cxx.lock, if that is the only one that matters
+    };
+    // Loads the indexes of several packages. Does not ask the server if an older copy of an index
+    // has the locked version, or if it was asked before.
+    Result<void> load(const Vec<Wanted>& packages);
+
+    // The published versions of a package. Empty if there are none. Loads them if necessary. The
+    // entries stay valid as long as the Repository.
     Result<Span<const IndexEntry>> index(Str name);
 
 private:
-    String directory_;
-    Map<String, Index> loaded_;
+    struct Loaded {
+        Index index;
+        bool is_current;  // not an older copy
+    };
+    Result<void> load_remote(const Vec<Wanted>& packages);
+    void store(Str name, Index index, bool is_current);
+
+    String location_, home_;
+    Map<String, Loaded> loaded_{};
+    Vec<Index> replaced_{};      // somebody may still use them
+    bool is_unavailable_ = false;  // the server did not answer
 };
 
 }  // namespace cxx

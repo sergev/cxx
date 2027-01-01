@@ -6,6 +6,7 @@ import collections;
 import env;
 import fmt;
 import fs;
+import sha256;
 import text;
 import toml;
 
@@ -25,7 +26,7 @@ Result<String> home_directory() {
     return fs::join(*home, ".cxx");
 }
 
-Result<String> repository_directory(Str home) {
+Result<String> repository_location(Str home) {
     String result = fs::join(home, "repo");
     String file = fs::join(home, "config.toml");
     if (!fs::exists(file))
@@ -45,10 +46,17 @@ Result<String> repository_directory(Str home) {
                 return wrong(fmt::format("unknown key '{}' in [repository]", setting.key));
             if (setting.kind != Kind::string)
                 return wrong("'default' must be a string");
-            if (text::contains(setting.string, "://"))
-                return wrong("remote repositories are not supported yet");
+            if (text::contains(setting.string, "://")) {
+                if (Str reason = check_address(setting.string); !reason.is_empty())
+                    return wrong(reason);
+                Str address = setting.string;
+                while (auto shorter = text::strip_suffix(address, "/"))
+                    address = *shorter;
+                result = String(address);
+                continue;
+            }
             if (!fs::is_absolute(setting.string))
-                return wrong("'default' must be an absolute path");
+                return wrong("'default' must be an absolute path or an address with 'https://'");
             result = setting.string.clone();
         }
     }
@@ -160,21 +168,118 @@ Result<Index> load_index(Str file) {
 }
 
 String Repository::index_file(Str name) const {
-    return fmt::format("{}/index/{}.toml", directory_, name);
+    return fmt::format("{}/index/{}.toml", location_, name);
 }
 
 String Repository::package_directory(Str name, const Version& version) const {
-    return fmt::format("{}/packages/{}/{}", directory_, name, version);
+    return fmt::format("{}/packages/{}/{}", location_, name, version);
+}
+
+static constexpr usize index_limit = usize(8) << 20;
+
+void Repository::store(Str name, Index index, bool is_current) {
+    if (auto old = loaded_.find(name)) {
+        replaced_.push(core::move(old->index));
+        *old = {core::move(index), is_current};
+    } else {
+        loaded_.insert(String(name), {core::move(index), is_current});
+    }
+}
+
+Result<void> Repository::load(const Vec<Wanted>& packages) {
+    if (is_remote())
+        return load_remote(packages);
+    for (const Wanted& wanted : packages) {
+        if (loaded_.contains(wanted.name))
+            continue;
+        auto index = load_index(index_file(wanted.name));
+        if (!index)
+            return index.error();
+        store(wanted.name, *core::move(index), true);
+    }
+    return {};
+}
+
+Result<void> Repository::load_remote(const Vec<Wanted>& packages) {
+    String cache = fmt::format("{}/index/{}", home_, sha256::hex_of(location_).slice(0, 16));
+    auto cache_file = [&](Str name) { return fmt::format("{}/{}.toml", cache, name); };
+    Vec<Str> names;
+    for (const Wanted& wanted : packages) {
+        auto known = loaded_.find(wanted.name);
+        if (!known && fs::exists(cache_file(wanted.name))) {
+            // A damaged copy is as good as none.
+            if (auto index = load_index(cache_file(wanted.name))) {
+                store(wanted.name, *core::move(index), false);
+                known = loaded_.find(wanted.name);
+            }
+        }
+        bool is_enough =
+            known && (known->is_current || (wanted.locked && algo::any(known->index, [&](const IndexEntry& e) {
+                                                return e.version == *wanted.locked;
+                                            })));
+        if (!is_enough && !algo::contains(names, wanted.name))
+            names.push(wanted.name);
+    }
+    if (names.is_empty())
+        return {};
+
+    auto temporary = fs::TemporaryDirectory::create();
+    if (!temporary)
+        return Error(fmt::format("cannot create a temporary directory: {}", temporary.error()));
+    Vec<Download> files;
+    for (Str name : names)
+        files.push({fmt::format("index/{}.toml", name), temporary->join(name)});
+    Vec<DownloadResult> results;
+    if (!is_unavailable_) {
+        auto downloaded = download(location_, files, index_limit);
+        if (!downloaded)
+            return downloaded.error();
+        results = *core::move(downloaded);
+    }
+    for (auto [i, name] : algo::enumerate(names)) {
+        String url = fmt::format("{}/{}", location_, files[i].path);
+        auto status = results.is_empty() ? DownloadStatus::unavailable : results[i].status;
+        Str reason = results.is_empty() ? Str("the server did not answer before") : results[i].reason;
+        switch (status) {
+        case DownloadStatus::ok: {
+            auto text = os::read_text(files[i].file);
+            if (!text)
+                return Error("the index is not valid text", url);
+            auto index = parse_index(*text, url);
+            if (!index)
+                return index.error();
+            if (auto r = os::make_directories(cache); !r)
+                return r;
+            if (auto r = os::write_file(cache_file(name), *text); !r)
+                return r;
+            store(name, *core::move(index), true);
+            break;
+        }
+        case DownloadStatus::missing: store(name, {}, true); break;
+        case DownloadStatus::unavailable:
+            if (auto known = loaded_.find(name)) {
+                if (!is_unavailable_)
+                    warn(fmt::format("cannot ask '{}' for new versions, so older information is used",
+                                     location_),
+                         reason);
+                is_unavailable_ = known->is_current = true;
+                break;
+            }
+            [[fallthrough]];
+        case DownloadStatus::failed: return Error(fmt::format("cannot download '{}'", url), "", 0, reason);
+        }
+    }
+    return {};
 }
 
 Result<Span<const IndexEntry>> Repository::index(Str name) {
-    if (auto found = loaded_.find(name))
-        return Span<const IndexEntry>(*found);
-    auto index = load_index(index_file(name));
-    if (!index)
-        return index.error();
-    return Span<const IndexEntry>(
-        loaded_.get_or_insert(String(name), [&] { return *core::move(index); }));
+    if (!loaded_.contains(name)) {
+        Vec<Wanted> wanted;
+        wanted.push({String(name), core::none});
+        if (auto r = load(wanted); !r)
+            return r.error();
+    }
+    return Span<const IndexEntry>(loaded_[name].index);
 }
 
 }  // namespace cxx

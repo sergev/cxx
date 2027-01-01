@@ -32,7 +32,7 @@ Result<const IndexEntry*> Selector::find(const Requirement& requirement) {
     if (index->is_empty())
         return error(fmt::format("package '{}', needed by '{}', is not in the repository",
                                  requirement.name, requirement.by),
-                     fmt::format("the repository is '{}'", repository_.directory()));
+                     fmt::format("the repository is '{}'", repository_.location()));
 
     auto locked = locked_.find(requirement.name);
     bool is_locked = locked && accepts(requirement.minimum, locked->version);
@@ -49,38 +49,54 @@ Result<const IndexEntry*> Selector::find(const Requirement& requirement) {
     if (keep_ && is_locked)
         return error(fmt::format("cxx.lock has '{}' {}, which is not in the repository",
                                  requirement.name, locked->version),
-                     fmt::format("the repository '{}' has {}", repository_.directory(), all));
+                     fmt::format("the repository '{}' has {}", repository_.location(), all));
     return error(fmt::format("no published version of '{}' satisfies '{}', which needs {}",
                              requirement.name, requirement.by, requirement.minimum),
                  fmt::format("the repository has {}", all));
 }
 
-// Visits every version that any visited version asks for, and remembers the highest.
+// Visits every version that any visited version asks for, and remembers the highest. Goes on
+// level by level, so that a repository can load many indexes at once.
 Result<void> Selector::visit_all(Local local) {
     Map<String, Set<Version>> visited;
     Deque<Requirement> waiting;
     usize next_root = 0;
     for (;;) {
-        if (waiting.is_empty()) {
-            if (next_root == roots_.size())
-                return {};
+        // `local` may add more of them.
+        while (next_root < roots_.size())
             waiting.push_back(roots_[next_root++].clone());
+        if (waiting.is_empty())
+            return {};
+        Vec<Requirement> level;
+        Vec<Repository::Wanted> wanted;
+        for (usize count = waiting.size(); count > 0; count--) {
+            Requirement requirement = *waiting.pop_front();
+            auto is_local = local(requirement);
+            if (!is_local)
+                return is_local.error();
+            if (*is_local)
+                continue;
+            Option<Version> version;
+            if (auto locked = locked_.find(requirement.name);
+                keep_ && locked && accepts(requirement.minimum, locked->version))
+                version = locked->version;
+            wanted.push({requirement.name.clone(), version});
+            level.push(core::move(requirement));
         }
-        Requirement requirement = *waiting.pop_front();
-        auto is_local = local(requirement);
-        if (!is_local)
-            return is_local.error();
-        if (*is_local)
-            continue;
-        auto entry = find(requirement);
-        if (!entry)
-            return entry.error();
-        const Version& version = (*entry)->version;
-        auto& best = chosen_.get_or_insert(group_of(requirement.name, version), [&] { return *entry; });
-        if (best->version < version)
-            best = *entry;
-        if (visited.get_or_insert(requirement.name.clone()).insert(version))
-            add_requirements(waiting, requirement.name, **entry);
+        if (auto r = repository_.load(wanted); !r)
+            return r;
+        for (const Requirement& requirement : level) {
+            auto entry = find(requirement);
+            if (!entry)
+                return entry.error();
+            const Version& version = (*entry)->version;
+            auto& best =
+                chosen_.get_or_insert(group_of(requirement.name, version), [&] { return *entry; });
+            if (best->version < version)
+                best = *entry;
+            if (visited.get_or_insert(requirement.name.clone()).insert(version))
+                add_requirements(waiting, requirement.name, **entry);
+        }
     }
 }
 
