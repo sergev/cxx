@@ -37,8 +37,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `core`
 
-- [ ] **2.1** Write `docs/style.md`: naming, error handling, when to panic, what a
-      package must document, and when to write `inline` (see `docs/toolchain.md`).
 - [ ] **2.2** Integer types, concepts, type traits, `move`, `forward`, `swap`, and the
       `std` declarations listed in `docs/toolchain.md`.
 - [ ] **2.3** Panic with message and source location. `core` cannot print, so define the
