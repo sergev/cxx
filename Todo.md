@@ -33,7 +33,6 @@ repository.
 
 ### Needed for self-hosting
 
-- [ ] **4.2** `algo`: iterators, sorting, searching.
 - [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename. Listing a
       directory is still missing in `sys`.
 - [ ] **4.4** `env`: arguments and environment variables on both systems.
