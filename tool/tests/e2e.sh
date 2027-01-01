@@ -67,6 +67,8 @@ test_new_library() {
     expect 0 "$cxx" new greet --lib
     cd greet
     expect 0 "$cxx" build
+    expect 0 "$cxx" test
+    equal "$out" "1 passed, 0 failed"
     cd ..
     package app greet
     echo 'import greet;
@@ -660,9 +662,7 @@ test_published_library() {
     contains "$out" "Published io 0.1.0"
     expect 0 "$packages/publish.sh"
     contains "$out" "io 0.1.0 is already published"
-    package hello
-    echo 'io = "0.1"' >>hello/cxx.toml
-    printf 'import io;\n\nint main() {\n    io::println("Hello, world!");\n}\n' >hello/src/main.cpp
+    expect 0 "$cxx" new hello
     cd hello
     expect 0 "$cxx" run
     equal "$out" "Hello, world!"

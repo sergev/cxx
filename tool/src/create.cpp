@@ -14,11 +14,10 @@ Result<void> create_package(const std::string& dir, const std::string& name, boo
     if (os::exists(root))
         return Error{"'" + name + "' already exists"};
 
-    std::vector<std::pair<std::string, std::string>> files = {
-        {"cxx.toml", "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n\n[dependencies]\n"},
-        {".gitignore", "build/\n"},
-    };
-    if (library)
+    std::string manifest = "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n\n[dependencies]\n";
+    std::vector<std::pair<std::string, std::string>> files = {{".gitignore", "build/\n"}};
+    if (library) {
+        manifest += "\n[dev-dependencies]\ntest = \"0.1\"\n";
         files.push_back({"src/lib.cppm", "export module " + name +
                                              ";\n\n"
                                              "export namespace " + name +
@@ -27,20 +26,31 @@ Result<void> create_package(const std::string& dir, const std::string& name, boo
                                              "    return a + b;\n"
                                              "}\n\n"
                                              "}\n"});
-    else
-        // Until the package `io` exists, the greeting needs a function of the C library.
-        files.push_back({"src/main.cpp", "extern \"C\" int puts(const char* text);\n\n"
+        files.push_back({"tests/" + name + ".cpp", "import " + name +
+                                                       ";\n"
+                                                       "import test;\n\n"
+                                                       "static test::Case adds{\"adds\", [] {\n"
+                                                       "    test::equal(" + name +
+                                                       "::add(2, 2), 4);\n"
+                                                       "}};\n"});
+    } else {
+        manifest += "io = \"0.1\"\n";
+        files.push_back({"src/main.cpp", "import io;\n\n"
                                          "int main() {\n"
-                                         "    puts(\"Hello, world!\");\n"
+                                         "    io::println(\"Hello, world!\");\n"
                                          "}\n"});
+    }
+    files.push_back({"cxx.toml", manifest});
 
     // The package directory itself must be new, even if someone creates it just now.
     if (auto r = os::make_new_directory(root); !r)
         return r;
-    if (auto r = os::make_directories(path::join(root, "src")); !r)
-        return r;
-    for (const auto& [file, text] : files)
-        if (auto r = os::write_file(path::join(root, file), text); !r)
+    for (const auto& [file, text] : files) {
+        const std::string target = path::join(root, file);
+        if (auto r = os::make_directories(path::parent(target)); !r)
             return r;
+        if (auto r = os::write_file(target, text); !r)
+            return r;
+    }
     return {};
 }

@@ -36,8 +36,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Publishing locally
 
-- [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`. Until
-      then the greeting calls `puts` from libc, and `--lib` creates no test file.
 
 ### Rest of the manifest
 
