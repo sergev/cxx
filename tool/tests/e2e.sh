@@ -1007,6 +1007,63 @@ test_site() {
     equal "$(ls site/packages/low)" "0.1.1.zip"
 }
 
+# The pages of the website show the manuals of the newest versions.
+test_manuals() {
+    own_home
+    local make=$tests/../make-manuals.py
+    package low
+    package mid
+    package top
+    echo 'export module low;' >low/src/lib.cppm
+    echo 'export module mid;' >mid/src/lib.cppm
+    echo 'export module top;' >top/src/lib.cppm
+    mkdir low/manual
+    echo '<svg xmlns="http://www.w3.org/2000/svg"/>' >low/manual/picture.svg
+    printf '# low\n\nThe first.\n\n![A picture](manual/picture.svg)\n' >low/README.md
+    printf '# mid\n\nSee [low](../low/README.md#low) and [top](../top/README.md).\n\n<script>bad()</script>\n' >mid/README.md
+    for name in low mid top; do
+        (cd $name && expect 0 "$cxx" publish) || exit 1
+    done
+    expect 0 "$tests/../make-site.py" home/repo site
+    expect 0 "$make" site
+    contains "$out" "2 manuals of 3 packages"
+    contains "$(cat site/index.html)" '<a href="manual/low/index.html"><code>low</code></a>'
+    contains "$(cat site/index.html)" '<td><code>top</code></td>'       # without a manual
+    contains "$(cat site/manual/low/index.html)" "The first."
+    contains "$(cat site/manual/low/index.html)" 'src="manual/picture.svg"'
+    cmp low/manual/picture.svg site/manual/low/manual/picture.svg || fail "the picture is different"
+    contains "$(cat site/manual/mid/index.html)" 'href="../low/index.html#low"'
+    contains "$(cat site/manual/mid/index.html)" 'href="../../index.html"'
+    contains "$(cat site/manual/mid/index.html)" "&lt;script&gt;"
+    case $(cat site/manual/mid/index.html) in *"<script"*) fail "HTML gets through" ;; esac
+
+    # A new version without the picture, which is then yanked
+    rm -r low/manual
+    printf '# low\n\nThe second.\n' >low/README.md
+    sed -i.bak 's/^version = .*/version = "0.1.10"/' low/cxx.toml
+    rm low/cxx.toml.bak
+    (cd low && expect 0 "$cxx" publish) || exit 1
+    expect 0 "$tests/../make-site.py" home/repo site
+    expect 0 "$make" site
+    contains "$(cat site/manual/low/index.html)" "The second."
+    [ ! -e site/manual/low/manual/picture.svg ] || fail "the old picture is still there"
+    sed -i.bak '/0.1.10/,$s/yanked = false/yanked = true/' site/index/low.toml
+    rm site/index/low.toml.bak
+    expect 0 "$make" site
+    contains "$(cat site/manual/low/index.html)" "The first."
+
+    # A manual that is not allowed changes nothing.
+    cp -R site before
+    printf '# top\n\n[x](javascript:bad)\n' >top/README.md
+    sed -i.bak 's/^version = .*/version = "0.1.1"/' top/cxx.toml
+    rm top/cxx.toml.bak
+    (cd top && expect 0 "$cxx" publish) || exit 1
+    expect 0 "$tests/../make-site.py" home/repo site
+    expect 1 "$make" site
+    contains "$err" "error: the manual of top must not link to 'javascript:bad'"
+    diff -r before/manual site/manual || fail "the pages have changed"
+}
+
 test_features() {
     package low
     printf '[features]\ndefault = ["one"]\none = []\ntwo = ["three"]\nthree = []\n' >>low/cxx.toml
@@ -1118,7 +1175,7 @@ test_release() {
     git config --global user.name test
     git config --global user.email test@example.com
     mkdir -p library/tool library/packages site
-    cp "$tests/../release.py" "$tests/../make-site.py" library/tool
+    cp -R "$tests/../release.py" "$tests/../make-site.py" "$tests/../make-manuals.py" "$tests/../site" library/tool
     echo 'directories = ["."]' >library/packages/workspace.toml
     local low mid release=$PWD/library/tool/release.py site=$PWD/site
     export CXX_TOOL=$cxx
@@ -1138,6 +1195,7 @@ export namespace mid { int value() { return low::value(); } }' >mid/src/lib.cppm
     expect 0 "$release" check "$site"
     equal "$out" "All versions are right. New: low 0.1.0, mid 0.1.0"
     expect 0 "$release" site "$site"
+    contains "$(cat "$site/index.html")" "<code>low</code>"
     equal "$(ls "$site/packages"/*)" "$site/packages/low:"$'\n'"0.1.0.zip"$'\n\n'"$site/packages/mid:"$'\n'"0.1.0.zip"
     expect 1 "$release" site "$site"
     contains "$err" "has changes that are not committed"

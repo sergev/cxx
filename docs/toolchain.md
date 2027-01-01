@@ -52,6 +52,9 @@ Ubuntu 26.04 has Clang 21 in its own packages, which is enough:
 sudo apt install clang-21 clang-tools-21 lld-21 ninja-build
 ```
 
+**pandoc** makes the website from the manuals. Only `make manual`, releases and the end-to-end tests need
+it: `brew install pandoc` or `sudo apt install pandoc`. Version 3.1 or later is enough.
+
 ## Compiling modules
 
 A library `greet` has an interface `lib.cppm` and a partition `parse.cppm`, and `main.cpp`

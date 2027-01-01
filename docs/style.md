@@ -97,6 +97,32 @@ then really call it. So:
   It tells what the caller gets, when the function fails, and when it panics.
 - Comments explain why, not what the next line does.
 
+## Manuals
+
+Every package has a manual, `README.md`, which the website shows too. Look at the one of
+`collections` first.
+
+- **Terse.** First what the package is for, then a small program, an overview, and a section for each
+  type or group of functions: a table of the calls, and a short example.
+- It mentions every exported name. The names of members are in the section of their type.
+- It says when a call fails, panics, or needs care. It does not explain how the code works.
+- Links lead to other manuals (`../text/README.md`) or to addresses with `https://`.
+- Pictures are SVG files in `manual/`, and only where they say more than words. They must be readable
+  on a light and on a dark page.
+
+`packages/manuals.py` checks this, and compiles the blocks with the language `cpp`:
+
+| Block | Check |
+|---|---|
+| Starts with `import`, and has a `main` | Is a program, and must run |
+| Starts with `import`, without a `main` | Must compile. For functions that return errors, or need a network |
+| Anything else | Statements. Packages that they name are imported |
+| `cpp fragment` | None. Only for what cannot compile alone |
+
+If a block with the language `text` follows a program or statements, it must be what they print.
+
+`make manual` shows how the website will look.
+
 ## Tests
 
 - Every package has `tests/`, with a file for each partition.

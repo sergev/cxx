@@ -1,0 +1,12 @@
+<h1>Packages for cxx</h1>
+<p><a href="https://github.com/sergev/cxx">cxx</a> is a package manager and build tool for C++23, with
+a standard library of its own. Each part of the library is a package. They are here, with their
+manuals. <code>cxx</code> uses this repository by default, so there is nothing to set up: add a
+line to <code>cxx.toml</code>, and import the module.</p>
+<div class="sourceCode"><pre><code>[dependencies]
+io = "0.1"</code></pre></div>
+<p>This is a trial. Until the first release of the library, its packages can still change without a
+new version.</p>
+<h2>Overview</h2>
+<p>A package uses only packages in the rows below it.</p>
+<p><img src="manual/packages.svg" alt="The packages in rows, from http at the top to core at the bottom"></p>

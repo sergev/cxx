@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 190" width="440" height="190">
+<style>
+text { font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #1f2328; text-anchor: middle }
+.note { font: 13px system-ui, sans-serif; fill: #7a8591 }
+.left { text-anchor: start }
+.box { fill: #dbe9ff; stroke: #4a7fc4 }
+.free { fill: none; stroke: #9aa4af; stroke-dasharray: 3 3 }
+.gone { fill: #e6e9ed; stroke: #9aa4af }
+.line { fill: none; stroke: #7a8591; stroke-width: 1.5 }
+.head { fill: #7a8591 }
+@media (prefers-color-scheme: dark) {
+text { fill: #d8dee4 } .note { fill: #7a8591 }
+.box { fill: #213a5c; stroke: #6c9fe0 } .free { stroke: #7a8591 } .gone { fill: #2b323a; stroke: #7a8591 }
+.line { stroke: #7a8591 } .head { fill: #7a8591 }
+}
+</style>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="box" x="20" y="16" width="130" height="34"/>
+<text x="85" y="38">root</text>
+<text class="note left" x="170" y="38">in Roots: trusted without a signature</text>
+<path class="line" d="M85 52V76" marker-end="url(#arrow)"/>
+<text class="note left" x="95" y="69">signs</text>
+<rect class="box" x="20" y="78" width="130" height="34"/>
+<text x="85" y="100">intermediate</text>
+<text class="note left" x="170" y="100">sent by the server</text>
+<path class="line" d="M85 114V138" marker-end="url(#arrow)"/>
+<text class="note left" x="95" y="131">signs</text>
+<rect class="box" x="20" y="140" width="130" height="34"/>
+<text x="85" y="162">example.com</text>
+<text class="note left" x="170" y="162">sent by the server; has its public key</text>
+</svg>

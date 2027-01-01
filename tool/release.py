@@ -17,6 +17,7 @@ import io
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -229,6 +230,8 @@ def make_site(site):
         packages = read_packages(source)
         indexes = read_indexes(str(site), packages)
         check(packages, indexes)
+        if not shutil.which("pandoc") and any((source / "packages").glob("*/README.md")):
+            fail("the manuals need the program 'pandoc'; docs/toolchain.md")
         new = in_order(new_packages(packages, indexes))
         for package in new:
             if low := low_requirements(package, packages):
@@ -254,8 +257,14 @@ def make_site(site):
         (source / "packages/workspace.toml").unlink(missing_ok=True)
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda package: run(package, "build"), new))
-        # Only now change the website, and leave it alone if anything was wrong.
-        subprocess.run([sys.executable, ROOT / "tool/make-site.py", repository, site], check=True)
+        # Make everything in a copy first: a page that fails must not leave half of a release.
+        trial = pathlib.Path(temporary, "site")
+        shutil.copytree(site, trial, ignore=shutil.ignore_patterns(".git"))
+        for target in (trial, site):
+            quiet = {"stdout": subprocess.DEVNULL} if target == trial else {}
+            for command in (["make-site.py", repository, target], ["make-manuals.py", target]):
+                if subprocess.run([sys.executable, ROOT / "tool" / command[0], *command[1:]], **quiet).returncode:
+                    fail(f"{command[0]} has failed")
     print(f"Look at the changes in '{site}', then commit and push them there. "
           "From then on, these versions can never change.")
 

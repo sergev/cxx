@@ -39,8 +39,8 @@ After this, published versions never change. So everything that is hard to chang
       down what does not, and why.
 - [ ] **B8** Lock `build/<profile>` during a build. Two at the same time, for example of an editor and
       in a terminal, disturb each other.
-- [ ] **B9** `cxx doc`: make pages from the exported declarations and the comments above them. Put
-      those of the library on the web site.
+- [ ] **B9** `cxx doc`: make pages from the exported declarations and the comments above them, for
+      packages without a manual. Those of the library are written by hand.
 
 **Done when** the tool itself is developed with an editor that completes names and shows errors, and
 no ordinary change of dependencies needs an editor.

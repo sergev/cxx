@@ -4,6 +4,8 @@
 #
 # make test     -- build the tool, and run all tests
 #
+# make manual   -- make the website with the manuals of all packages: tool/build/manual/index.html
+#
 # make check    -- build the tool, and check that it can build itself with the same result
 #
 # make publish  -- put the library packages into the local repository that ~/.cxx/config.toml names
@@ -24,7 +26,7 @@ export CXX_TOOL
 # Ninja would warn that it cannot share the jobs of `make -j`, and the tests compare its output.
 unexport MAKEFLAGS MFLAGS
 
-.PHONY: all test check publish install update clean
+.PHONY: all test manual check publish install update clean
 
 all:
 	tool/bootstrap/bootstrap.sh
@@ -37,8 +39,12 @@ test: all
 	tool/tests/e2e.sh
 	packages/test.sh
 	packages/test.sh --release
+	packages/manuals.py
 	packages/tls/tests/interop.py
 	packages/http/tests/interop.py
+
+manual:
+	tool/make-manuals.py --preview tool/build/manual
 
 check:
 	tool/bootstrap/bootstrap.sh check

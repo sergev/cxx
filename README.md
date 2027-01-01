@@ -198,37 +198,38 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 
 ### Packages of the library
 
+![The packages in rows; each uses only packages in the rows below it](tool/site/packages.svg)
+
 | Package | Contents | Depends on |
 |---|---|---|
-| `core` | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, hashes, panic | none |
-| `sys` | Files, memory, clocks, threads and sockets at system-call level; program startup | `core` |
-| `alloc` | Allocator interface, `Box`, `Rc` | `core`, `sys` |
-| `text` | Growable UTF-8 `String`, searching, splitting, number parsing | `alloc` |
-| `collections` | `Vec`, `Map`, `Set`, `Deque` | `alloc` |
-| `algo` | Iterators, sorting, searching | `core` |
-| `fmt` | Type-safe formatting | `text` |
-| `io` | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
-| `fs` | Files, directories, paths | `io`, `env` |
-| `env` | Arguments, environment variables | `sys`, `text` |
-| `process` | Starting and controlling other programs | `io`, `env` |
-| `time` | Durations, clocks, dates | `sys` |
-| `sync` | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc`, `time` |
-| `thread` | Starting threads and waiting for them | `sync`, `time` |
-| `math` | Elementary functions, constants, bit operations | `core` |
-| `random` | Random number generators, system entropy | `sys` |
-| `net` | Addresses, TCP, UDP | `io`, `time` |
-| `crypto` | Hashes, encryption, key exchange, checking of signatures | `sys` |
-| `x509` | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
-| `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
-| `json` | Reading JSON | `collections`, `fmt` |
-| `toml` | Reading configuration files in a part of TOML | `collections`, `fmt` |
-| `tls` | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
-| `http` | Getting files from web servers | `tls`, `net` |
-| `test` | Test cases and assertions | `io` |
+| [`core`](packages/core/README.md) | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, hashes, panic | none |
+| [`sys`](packages/sys/README.md) | Files, memory, clocks, threads and sockets at system-call level; program startup | `core` |
+| [`alloc`](packages/alloc/README.md) | Allocator interface, `Box`, `Rc` | `core`, `sys` |
+| [`text`](packages/text/README.md) | Growable UTF-8 `String`, searching, splitting, number parsing | `alloc` |
+| [`collections`](packages/collections/README.md) | `Vec`, `Map`, `Set`, `Deque` | `alloc` |
+| [`algo`](packages/algo/README.md) | Iterators, sorting, searching | `core` |
+| [`fmt`](packages/fmt/README.md) | Type-safe formatting | `text` |
+| [`io`](packages/io/README.md) | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
+| [`fs`](packages/fs/README.md) | Files, directories, paths | `io`, `env` |
+| [`env`](packages/env/README.md) | Arguments, environment variables | `sys`, `text` |
+| [`process`](packages/process/README.md) | Starting and controlling other programs | `io`, `env` |
+| [`time`](packages/time/README.md) | Durations, clocks, dates | `sys` |
+| [`sync`](packages/sync/README.md) | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc`, `time` |
+| [`thread`](packages/thread/README.md) | Starting threads and waiting for them | `sync`, `time` |
+| [`math`](packages/math/README.md) | Elementary functions, constants, bit operations | `core` |
+| [`random`](packages/random/README.md) | Random number generators, system entropy | `sys` |
+| [`net`](packages/net/README.md) | Addresses, TCP, UDP | `io`, `time` |
+| [`crypto`](packages/crypto/README.md) | Hashes, encryption, key exchange, checking of signatures | `sys` |
+| [`x509`](packages/x509/README.md) | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
+| [`zlib`](packages/zlib/README.md) | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
+| [`json`](packages/json/README.md) | Reading JSON | `collections`, `fmt` |
+| [`toml`](packages/toml/README.md) | Reading configuration files in a part of TOML | `collections`, `fmt` |
+| [`tls`](packages/tls/README.md) | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
+| [`http`](packages/http/README.md) | Getting files from web servers | `tls`, `net` |
+| [`test`](packages/test/README.md) | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that
-is imported directly. The comment at the start of `src/lib.cppm` describes a package, and
-`examples/` shows it at work.
+is imported directly. Each package has a manual, which <https://cxxpkgs.github.io> shows too.
 
 Nobody has audited `crypto`, `x509` and `tls` yet. [docs/tls.md](docs/tls.md) tells where they come
 from and what is tested.

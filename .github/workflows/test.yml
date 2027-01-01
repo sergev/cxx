@@ -21,13 +21,13 @@ jobs:
       # The same steps as in docs/toolchain.md
       - name: Install LLVM and Ninja (macOS)
         if: runner.os == 'macOS'
-        run: brew install llvm ninja
+        run: brew install llvm ninja pandoc
       - name: Install LLVM and Ninja (Linux)
         if: runner.os == 'Linux'
         run: |
           wget https://apt.llvm.org/llvm.sh
           sudo bash llvm.sh 23
-          sudo apt-get install -y clang-tools-23 ninja-build
+          sudo apt-get install -y clang-tools-23 ninja-build pandoc
 
       - name: Build the tool, and let it build itself
         run: tool/bootstrap/bootstrap.sh check
@@ -35,6 +35,8 @@ jobs:
         run: tool/tests/e2e.sh
       - name: Test the library packages and the parts of the tool
         run: packages/test.sh && packages/test.sh --release
+      - name: Check the manuals and their examples
+        run: packages/manuals.py
       - name: Test TLS with other programs
         run: packages/tls/tests/interop.py
       - name: Test HTTP with TLS and proxies

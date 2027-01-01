@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 376" width="560" height="376">
+<style>
+text { font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #1f2328; text-anchor: middle }
+.note { font: 13px system-ui, sans-serif; fill: #7a8591 }
+.left { text-anchor: start }
+.box { fill: #dbe9ff; stroke: #4a7fc4 }
+.free { fill: none; stroke: #9aa4af; stroke-dasharray: 3 3 }
+.gone { fill: #e6e9ed; stroke: #9aa4af }
+.line { fill: none; stroke: #7a8591; stroke-width: 1.5 }
+.head { fill: #7a8591 }
+@media (prefers-color-scheme: dark) {
+text { fill: #d8dee4 } .note { fill: #7a8591 }
+.box { fill: #213a5c; stroke: #6c9fe0 } .free { stroke: #7a8591 } .gone { fill: #2b323a; stroke: #7a8591 }
+.line { stroke: #7a8591 } .head { fill: #7a8591 }
+}
+</style>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="box" x="230.0" y="10" width="100" height="28"/>
+<text x="280" y="29">http</text>
+<rect class="box" x="230.0" y="46" width="100" height="28"/>
+<text x="280" y="65">tls</text>
+<rect class="box" x="176.0" y="82" width="100" height="28"/>
+<text x="226" y="101">thread</text>
+<rect class="box" x="284.0" y="82" width="100" height="28"/>
+<text x="334" y="101">x509</text>
+<rect class="box" x="14.0" y="118" width="100" height="28"/>
+<text x="64" y="137">sync</text>
+<rect class="box" x="122.0" y="118" width="100" height="28"/>
+<text x="172" y="137">fs</text>
+<rect class="box" x="230.0" y="118" width="100" height="28"/>
+<text x="280" y="137">process</text>
+<rect class="box" x="338.0" y="118" width="100" height="28"/>
+<text x="388" y="137">net</text>
+<rect class="box" x="446.0" y="118" width="100" height="28"/>
+<text x="496" y="137">test</text>
+<rect class="box" x="68.0" y="154" width="100" height="28"/>
+<text x="118" y="173">io</text>
+<rect class="box" x="176.0" y="154" width="100" height="28"/>
+<text x="226" y="173">time</text>
+<rect class="box" x="284.0" y="154" width="100" height="28"/>
+<text x="334" y="173">json</text>
+<rect class="box" x="392.0" y="154" width="100" height="28"/>
+<text x="442" y="173">toml</text>
+<rect class="box" x="122.0" y="190" width="100" height="28"/>
+<text x="172" y="209">fmt</text>
+<rect class="box" x="230.0" y="190" width="100" height="28"/>
+<text x="280" y="209">env</text>
+<rect class="box" x="338.0" y="190" width="100" height="28"/>
+<text x="388" y="209">zlib</text>
+<rect class="box" x="176.0" y="226" width="100" height="28"/>
+<text x="226" y="245">text</text>
+<rect class="box" x="284.0" y="226" width="100" height="28"/>
+<text x="334" y="245">collections</text>
+<rect class="box" x="122.0" y="262" width="100" height="28"/>
+<text x="172" y="281">alloc</text>
+<rect class="box" x="230.0" y="262" width="100" height="28"/>
+<text x="280" y="281">crypto</text>
+<rect class="box" x="338.0" y="262" width="100" height="28"/>
+<text x="388" y="281">random</text>
+<rect class="box" x="122.0" y="298" width="100" height="28"/>
+<text x="172" y="317">sys</text>
+<rect class="box" x="230.0" y="298" width="100" height="28"/>
+<text x="280" y="317">algo</text>
+<rect class="box" x="338.0" y="298" width="100" height="28"/>
+<text x="388" y="317">math</text>
+<rect class="box" x="230.0" y="334" width="100" height="28"/>
+<text x="280" y="353">core</text>
+</svg>

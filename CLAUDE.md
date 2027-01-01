@@ -18,6 +18,8 @@ make update                           # write the file lists in tool/bootstrap a
 
 tool/tests/e2e.sh [filter]            # end-to-end tests whose function name contains the filter
 packages/test.sh [--release]          # unit tests and examples of packages/ and tool/
+packages/manuals.py [name...]         # the manuals: names, links, and their examples
+make manual                           # the website: tool/build/manual/index.html; needs pandoc
 packages/tls/tests/interop.py         # TLS against OpenSSL and a server that breaks the rules
 packages/http/tests/interop.py        # HTTP with TLS and proxies
 ```
@@ -41,6 +43,7 @@ To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The 
   `sys` share temporary files.
 - Two builds must not use the same `build/<profile>` at the same time, so do not run `interop.py`
   together with `packages/test.sh --release`.
+- After changing what a package exports, change its manual `packages/<name>/README.md` too.
 - Experiments must not touch the real `~/.cxx`. Set `CXX_HOME` to a temporary directory.
 - There is no formatter or linter.
 
@@ -78,7 +81,8 @@ Everything except `main.cpp` is in the module, so that unit tests can use it. Fi
 used through `os`, which adds what the user should read to errors.
 
 **Repositories** are an index (`index/<name>.toml`) and packages, in a local directory or on a web
-server. The default is <https://cxxpkgs.github.io>, made with `tool/make-site.py`.
+server. The default is <https://cxxpkgs.github.io>, made with `tool/make-site.py`
+and `tool/make-manuals.py`.
 Each package has its own versions: see "Versions of the library" in docs/repository.md, and
 `tool/release.py`.
 [docs/repository.md](docs/repository.md) specifies both, including the strict rules for archives;

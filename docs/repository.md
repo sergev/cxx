@@ -152,6 +152,10 @@ It checks the checksums, and makes the same archive from the same package every 
 after publishing more packages: it adds the new archives first and then replaces the indexes, so the
 directory can be one that the server is using.
 
+`tool/make-manuals.py <directory>` then makes the pages for people: `index.html`, and `manual/` with the
+manual of each package. They show the newest version that is not yanked. `cxx` does not use them.
+HTML in a manual is shown as text, and links can only lead to other manuals and to `https://`.
+
 Any web server will do. It needs no special settings, except that missing files must give the status
 404. Copy new archives to the server before the indexes.
 
@@ -342,8 +346,8 @@ contains packages of your own.
 
 From the first release on, a published version never changes, and each package has its own versions:
 
-- **A package gets a new version when any of its published files has changed**, also tests and comments,
-  because the checksum covers all. Other packages keep theirs.
+- **A package gets a new version when any of its published files has changed**, also tests, comments and
+  the manual, because the checksum covers all. Other packages keep theirs.
 - **The first change after a release raises the version.** Later ones only raise it again if they are
   incompatible and the first was not.
 - **A change that can break a program raises the second number**, from 0.1.3 to 0.2.0: something is
@@ -373,7 +377,8 @@ newest version of each package.
    result, and wait until CI has passed.
 2. `tool/release.py site <clone>` adds the new versions to a clone of the website. It takes only what
    is committed, builds every new package with the published versions of the others and not with the
-   workspace, and stops at any warning. If anything is wrong, it does not change the clone.
+   workspace, and stops at any warning. It also makes the pages with the manuals. If anything is
+   wrong, it does not change the clone.
 3. Look at the changes in the clone, then commit and push them there. **From this moment on, these
    versions can never change.**
 4. `tool/release.py tag` compares the packages with the website and sets the tags. This must be the

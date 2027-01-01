@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 275" width="460" height="275">
+<style>
+text { font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #1f2328; text-anchor: middle }
+.note { font: 13px system-ui, sans-serif; fill: #7a8591 }
+.left { text-anchor: start }
+.box { fill: #dbe9ff; stroke: #4a7fc4 }
+.free { fill: none; stroke: #9aa4af; stroke-dasharray: 3 3 }
+.gone { fill: #e6e9ed; stroke: #9aa4af }
+.line { fill: none; stroke: #7a8591; stroke-width: 1.5 }
+.head { fill: #7a8591 }
+@media (prefers-color-scheme: dark) {
+text { fill: #d8dee4 } .note { fill: #7a8591 }
+.box { fill: #213a5c; stroke: #6c9fe0 } .free { stroke: #7a8591 } .gone { fill: #2b323a; stroke: #7a8591 }
+.line { stroke: #7a8591 } .head { fill: #7a8591 }
+}
+</style>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker></defs>
+<text class="note" x="90" y="18">server</text>
+<text class="note" x="370" y="18">client</text>
+<path class="line" d="M90 26V250"/>
+<path class="line" d="M370 26V250"/>
+<rect class="box" x="10" y="33" width="160" height="34"/>
+<text x="90" y="55">TcpListener::bind</text>
+<rect class="box" x="10" y="83" width="160" height="34"/>
+<text x="90" y="105">accept()</text>
+<rect class="box" x="290" y="83" width="160" height="34"/>
+<text x="370" y="105">TcpStream::connect</text>
+<path class="line" d="M286 100H174" marker-end="url(#arrow)"/>
+<text class="note" x="230" y="94">connects</text>
+<rect class="box" x="10" y="133" width="160" height="34"/>
+<text x="90" y="155">read(buffer)</text>
+<rect class="box" x="290" y="133" width="160" height="34"/>
+<text x="370" y="155">write_text(...)</text>
+<path class="line" d="M286 150H174" marker-end="url(#arrow)"/>
+<text class="note" x="230" y="144">bytes</text>
+<rect class="box" x="10" y="183" width="160" height="34"/>
+<text x="90" y="205">write_text(...)</text>
+<rect class="box" x="290" y="183" width="160" height="34"/>
+<text x="370" y="205">read(buffer)</text>
+<path class="line" d="M174 200H286" marker-end="url(#arrow)"/>
+<text class="note" x="230" y="194">bytes</text>
+<rect class="box" x="10" y="233" width="160" height="34"/>
+<text x="90" y="255">read() gives 0</text>
+<rect class="box" x="290" y="233" width="160" height="34"/>
+<text x="370" y="255">finish_writing()</text>
+<path class="line" d="M286 250H174" marker-end="url(#arrow)"/>
+<text class="note" x="230" y="244">the end</text>
+</svg>
