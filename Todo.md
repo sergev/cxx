@@ -32,9 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.8** List the symbols the compiler still expects: `memcpy`, `memmove`, `memset`,
-      `memcmp`, `__cxa_atexit`, `__cxa_pure_virtual`, static-variable guards, 128-bit
-      division. Decide which to supply and which to turn off with flags.
 - [ ] **0.9** Update the base flags and the `std` exception in the README if the
       experiments require it.
 

@@ -203,3 +203,39 @@ The result is a static program with no libraries. It was cross-compiled on macOS
 
 Such a program loads at a fixed address. A position-independent one (`-static-pie`) would
 have to relocate itself in `_start`; that has not been tried.
+
+## Functions the compiler calls by itself
+
+Clang emits calls to these even when the source does not mention them. "Supply" means that
+`sys` defines them.
+
+| Functions | macOS | Linux |
+|---|---|---|
+| `memcpy`, `memmove`, `memset`, `memcmp` | in `libSystem` | supply |
+| `bcmp`, `strlen`, from optimized comparisons and loops | in `libSystem` | supply |
+| `__cxa_atexit`, `__dso_handle`, for global destructors | in `libSystem`, linker | supply |
+| `__cxa_guard_acquire`, `__cxa_guard_release`, for `static` variables in functions | supply | supply |
+| `__cxa_pure_virtual` | supply | supply |
+| `__divti3`, `__modti3`, `__udivti3`, `__umodti3`, for 128-bit division | in `libSystem` | supply |
+| `__floattidf`, `__fixdfti` and similar, between 128-bit integers and `double` | in `libSystem` | supply |
+| `operator new`, `operator delete` | `alloc` | `alloc` |
+| `fmod`, and `floor` on `x86_64` | in `libSystem` | `math` |
+| `__cxa_thread_atexit`, for `thread_local` destructors | not needed | with threads |
+
+Simple versions of everything marked "supply", except the conversions to and from `double`,
+were run on all three targets at `-O0`, `-O2` and `-O3`.
+
+- **Keep the static-variable guards.** `-fno-threadsafe-statics` would remove them, but
+  would also make such variables unsafe once there are threads.
+- **Mark the memory functions `[[clang::no_builtin]]`.** Otherwise Clang could turn the loop
+  inside `memcpy` into a call to `memcpy`.
+- **Virtual destructors need `operator delete`,** even for objects that are never on the
+  heap. Packages that do not use `alloc` must avoid them.
+- **Do not use `long double`.** On `aarch64` Linux every operation on it is a function call.
+
+Two flags avoid further calls:
+
+- `-fno-math-errno` lets `__builtin_sqrt` become one instruction. It is already the default
+  on macOS.
+- `-mno-outline-atomics`, on `aarch64` Linux only, keeps atomic operations inline. Clang may
+  otherwise call helpers from libgcc, depending on what is installed.
