@@ -71,3 +71,12 @@ not included.
 - Partitions and implementation files need a `src/lib.cppm`. Without one there is no
   module for them to belong to.
 - Files with other extensions, and hidden files, are ignored.
+- A file called `*.macos.cpp`, `*.macos.cppm`, `*.linux.cpp` or `*.linux.cppm` is compiled
+  only on that system, and ignored on the other. Two such files may define the same
+  partition. Differences between processors are handled inside a file with `#if`.
+
+## Linking
+
+On macOS a program is linked only with `libSystem`. On Linux it is linked with no library
+at all if the package `sys` is among its dependencies, directly or not, since `sys` contains
+the startup code. Without `sys`, a Linux program is linked with the system's libc.

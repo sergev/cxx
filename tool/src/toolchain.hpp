@@ -16,8 +16,9 @@ struct Toolchain {
 
     // Flags for every compile command.
     std::vector<std::string> compile_flags(bool release) const;
-    // Flags for the link command.
-    std::vector<std::string> link_flags() const;
+    // Flags for the link command. `has_startup` tells whether the program contains the
+    // package `sys`, which on Linux takes the place of libc.
+    std::vector<std::string> link_flags(bool has_startup) const;
 };
 
 // Finds the programs and checks their versions.

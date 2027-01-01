@@ -123,6 +123,8 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
         return r.error();
     if (main_package.has(SourceKind::program))
         plan.program = plan.directory + "/" + main_package.manifest.name;
+    for (const auto& package : *packages)
+        plan.has_startup |= package.manifest.name == "sys";
 
     auto units = list_units(*packages);
     if (auto r = scan_units(*toolchain, dir, units); !r)

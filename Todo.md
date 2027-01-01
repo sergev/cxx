@@ -40,13 +40,10 @@ minimal check program and get proper tests in task 2.21.
 
 ### `sys`
 
-- [ ] **2.7** Teach `cxx` to choose per-platform source files and link flags. Document the
-      rule in `docs/manifest.md`.
 - [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`, plus
       the static-variable guards and `__cxa_pure_virtual`.
 - [ ] **2.9** Linux: the same through raw system calls, plus the functions listed in
-      `docs/toolchain.md`. Cover arm64 and x86-64. Programs still link libc on Linux:
-      change `link_flags` in `tool/src/toolchain.cpp` to `-static -nostdlib`.
+      `docs/toolchain.md`. Cover arm64 and x86-64.
 - [ ] **2.10** Connect the panic hook. Leave threads and sockets for stage 4.
 
 ### `alloc`

@@ -141,9 +141,10 @@ std::vector<std::string> Toolchain::compile_flags(bool release) const {
     return flags;
 }
 
-std::vector<std::string> Toolchain::link_flags() const {
+std::vector<std::string> Toolchain::link_flags(bool has_startup) const {
     if (os::is_macos)
         return {"--no-default-config", "-isysroot", sdk, "-nostdlib++"};
-    // Programs still need libc for startup, until the package `sys` exists.
+    if (has_startup)
+        return {"--no-default-config", "-fuse-ld=lld", "-static", "-nostdlib"};
     return {"--no-default-config", "-fuse-ld=lld", "-nostdlib++"};
 }

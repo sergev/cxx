@@ -9,6 +9,12 @@ bool Package::has(SourceKind kind) const {
     return std::ranges::any_of(sources, [=](const Source& source) { return source.kind == kind; });
 }
 
+// Files called "name.macos.cpp" or "name.linux.cppm" are for one system only.
+static bool is_for_other_system(std::string_view file) {
+    std::string_view stem = file.substr(0, file.rfind('.'));
+    return stem.ends_with(os::is_macos ? ".linux" : ".macos");
+}
+
 Result<std::vector<Source>> find_sources(const std::string& dir) {
     std::string src = path::join(dir, "src");
     std::vector<Source> sources;
@@ -17,6 +23,8 @@ Result<std::vector<Source>> find_sources(const std::string& dir) {
         if (!files)
             return files.error();
         for (const auto& file : *files) {
+            if (is_for_other_system(file))
+                continue;
             std::string name = "src/" + file;
             if (file == "lib.cppm")
                 sources.push_back({SourceKind::library, name});

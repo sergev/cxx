@@ -103,7 +103,7 @@ std::string generate_ninja(const Plan& plan, const Toolchain& toolchain) {
         link.push_back(object);
     }
     if (!plan.program.empty()) {
-        for (const auto& flag : toolchain.link_flags())
+        for (const auto& flag : toolchain.link_flags(plan.has_startup))
             link.push_back(flag);
         link.insert(link.end(), {"-o", plan.program});
         text += "\nbuild " + escape_path(plan.program) + ": run" + objects +

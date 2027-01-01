@@ -12,6 +12,7 @@ struct Plan {
     bool release = false;
     std::vector<Unit> units{};  // sorted by sort_units
     std::string program{};     // path of the program to link, "" for a library
+    bool has_startup = false;  // the package `sys` is part of the program
 };
 
 // Paths of the results of one file.

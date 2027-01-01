@@ -22,6 +22,12 @@ TEST(source_files) {
     CHECK((*sources)[2].kind == SourceKind::program);
     CHECK((*sources)[3].kind == SourceKind::partition);
     CHECK_EQUAL((*sources)[3].path, "src/net/tcp.cppm");
+
+    t.write("src/io.macos.cpp", "");
+    t.write("src/io.linux.cpp", "");
+    sources = find_sources(t.dir);
+    CHECK(sources && sources->size() == 5);
+    CHECK_EQUAL((*sources)[1].path, os::is_macos ? "src/io.macos.cpp" : "src/io.linux.cpp");
 }
 
 // Creates a library with path dependencies on its neighbours.
