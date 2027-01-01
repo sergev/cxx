@@ -1,6 +1,7 @@
 import core;
 import fmt;
 import test;
+import text;
 import time;
 
 using namespace core;
@@ -60,7 +61,10 @@ static test::Case dates{"Date", [] {
     test::equal(Date::make(2024, 12, 31)->day_of_year(), 366);
     test::equal(Date::make(2024, 2, 28)->plus_days(2), *Date::make(2024, 3, 1));
     test::check(!Date::make(9999, 12, 31)->plus_days(1) && !Date::make(0, 1, 1)->plus_days(-1));
-    test::equal(Date::parse("0031-01-02"), *Date::make(31, 1, 2));
+    test::equal(*Date::parse("0031-01-02"), *Date::make(31, 1, 2));
+    using enum text::ParseErrorKind;
+    test::check(Date::parse("").error().kind == empty && Date::parse("2026").error().kind == invalid &&
+                Date::parse("2026-02-30").error().kind == out_of_range);
     for (Str wrong : std::initializer_list<Str>{"", "2026-1-2", "2026-01-32", "2026-01-02x", "20260102",
                                                 "-026-01-02"})
         test::check(!Date::parse(wrong));

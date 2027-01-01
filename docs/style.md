@@ -14,6 +14,19 @@ come first; this file adds the details.
 
 - A name does not repeat its namespace: `io::Error`, not `io::IoError`.
 - A function that returns a property is called after it: `size()`, not `get_size()`.
+- The same thing has the same name everywhere:
+
+  | Name | Meaning |
+  |---|---|
+  | `size()`, `is_empty()`, `first()`, `last()` | of everything that has elements |
+  | `position_of(...)` | where something is, as an index; nothing if it is not there |
+  | `find(...)` | the thing itself, as a reference; nothing if it is not there |
+  | `insert(...)`, `remove(...)` | return whether they changed something, if that is not certain |
+  | `take(...)`, `pop()` | remove and return the thing |
+  | `T::parse(text)`, `text::parse<T>(text)` | read a value from text; fail with `text::ParseError` |
+  | `from_x(...)`, `to_x()` | convert from and to another form |
+  | `try_x(...)` | reports a failure for which `x(...)` panics or waits |
+
 - A constructor that converts is `explicit`, unless it only wraps a view or a value
   (`Str` from a literal, `Option<T>` from `T`).
 
@@ -27,6 +40,8 @@ come first; this file adds the details.
 - **Running out of memory panics.** Nearly every program would do the same, and handling it
   everywhere would hide the errors that matter. Code that can continue without the memory
   uses the `Allocator` interface directly, which reports the failure.
+- An error type has a function `Str message() const`, which gives a few words in lower case.
+  `fmt` uses it to format the error.
 - A function that may panic because of its arguments takes `core::Location at =
   core::Location::here()` as its last parameter, so that the message names the caller.
 - A panic does not run destructors.
@@ -41,6 +56,14 @@ come first; this file adds the details.
   both kinds.
 - Views (`Str`, `Span`) do not own anything. A function takes a view and returns an owner,
   or a view into its argument.
+
+## Threads
+
+- Different threads may use different objects at the same time, and may read the same one. For
+  everything else they need the package `sync`, unless the comment of a type says that it is
+  safe.
+- Global variables of the library are safe for threads: the heap, `static` variables in
+  functions, and printing.
 
 ## Files
 

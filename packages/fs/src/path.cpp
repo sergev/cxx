@@ -23,7 +23,7 @@ Option<Str> parent(Str path) {
     path = without_last_slashes(path);
     if (path.is_empty() || path == "/")
         return core::none;
-    auto slash = text::find_last(path, "/");
+    auto slash = text::last_position_of(path, "/");
     if (!slash)
         return Str(".");
     return without_last_slashes(path.slice(0, *slash + 1));
@@ -31,13 +31,13 @@ Option<Str> parent(Str path) {
 
 Str file_name(Str path) {
     path = without_last_slashes(path);
-    auto slash = text::find_last(path, "/");
+    auto slash = text::last_position_of(path, "/");
     return slash ? path.slice_from(*slash + 1) : path;
 }
 
 // The place of the point before the extension.
 static Option<usize> find_point(Str name) {
-    auto point = text::find_last(name, ".");
+    auto point = text::last_position_of(name, ".");
     if (!point || *point == 0 || name == "..")
         return core::none;
     return point;
@@ -63,7 +63,7 @@ String normalize(Str path) {
         if (part == "..") {
             if (removable > 0) {
                 removable--;
-                auto slash = text::find_last(result, "/");
+                auto slash = text::last_position_of(result, "/");
                 result.truncate(slash ? core::max(*slash, usize(absolute)) : 0);
                 continue;
             }

@@ -55,6 +55,9 @@ void write_integer(fmt::Formatter& out, core::u128 magnitude, bool negative);
 
 template <class T> concept HasFormatTo =
     requires(fmt::Formatter& out, const T& value) { format_to(out, value); };
+// An error that describes itself.
+template <class T> concept HasMessage =
+    requires(const T& value) { { value.message() } -> core::Same<core::Str>; };
 template <class T> concept TextLike = core::ConvertibleTo<const T&, core::Str>;
 template <class T> concept Address =
     core::Same<T, decltype(nullptr)> ||
@@ -62,7 +65,7 @@ template <class T> concept Address =
 
 // Types that can be formatted. An Option can if its value can.
 template <class T> inline constexpr bool is_formattable =
-    HasFormatTo<T> || TextLike<T> || core::Bool<T> || core::Character<T> || core::Number<T> ||
+    HasFormatTo<T> || HasMessage<T> || TextLike<T> || core::Bool<T> || core::Character<T> || core::Number<T> ||
     Address<T> || core::Same<T, core::None>;
 template <class T> inline constexpr bool is_formattable<core::Option<T>> =
     is_formattable<core::Plain<T>>;
@@ -71,7 +74,7 @@ template <class T> inline constexpr bool is_option = false;
 template <class T> inline constexpr bool is_option<core::Option<T>> = true;
 
 template <class T> consteval Category category_of() {
-    if constexpr (HasFormatTo<T> || is_option<T> || core::Same<T, core::None>)
+    if constexpr (HasFormatTo<T> || HasMessage<T> || is_option<T> || core::Same<T, core::None>)
         return Category::custom;
     else if constexpr (TextLike<T>)
         return Category::text;
@@ -98,6 +101,8 @@ template <class T> void write_any(fmt::Formatter& out, const T& value) {
         } else {
             format_to(out, value);
         }
+    } else if constexpr (HasMessage<T>) {
+        out.write_padded(value.message());
     } else if constexpr (is_option<T>) {
         if (value)
             write_any(out, *value);

@@ -23,7 +23,7 @@ struct Decoded {
 Decoded decode(Str text, core::Location at = core::Location::here());
 
 // The position of the first invalid byte, or nothing if the bytes are valid UTF-8.
-core::Option<usize> find_invalid(core::Span<const core::u8> bytes);
+core::Option<usize> position_of_invalid(core::Span<const core::u8> bytes);
 
 // The characters of a text, for use in a range-for:
 //

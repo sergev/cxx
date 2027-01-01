@@ -9,13 +9,13 @@ using text::String;
 
 static test::Case ends{"Deque: both ends", [] {
     Deque<int> d;
-    test::check(d.is_empty() && !d.pop_back() && !d.pop_front() && !d.front() && !d.back());
+    test::check(d.is_empty() && !d.pop_back() && !d.pop_front() && !d.first() && !d.last());
     d.push_back(2);
     d.push_back(3);
     d.push_front(1);
     test::check(d == Deque<int>{1, 2, 3});
-    test::equal(*d.front(), 1);
-    test::equal(*d.back(), 3);
+    test::equal(*d.first(), 1);
+    test::equal(*d.last(), 3);
     test::equal(d[1], 2);
     test::panics([&] { d[3]++; }, "index 3");
     test::equal(*d.pop_front(), 1);

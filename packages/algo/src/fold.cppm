@@ -89,7 +89,7 @@ constexpr auto find_if(R&& range, F&& condition) -> Option<ItemOf<R>> {
 
 // The smallest and the largest element; the first one, if several are equal.
 template <Range R, class F = Less>
-constexpr auto min_of(R&& range, F&& less = {}) -> Option<core::Plain<ItemOf<R>>> {
+constexpr auto smallest(R&& range, F&& less = {}) -> Option<core::Plain<ItemOf<R>>> {
     auto position = begin_of(range);
     auto end = end_of(range);
     if (position == end)
@@ -101,8 +101,8 @@ constexpr auto min_of(R&& range, F&& less = {}) -> Option<core::Plain<ItemOf<R>>
     return core::clone(*best);
 }
 template <Range R, class F = Less>
-constexpr auto max_of(R&& range, F&& less = {}) -> Option<core::Plain<ItemOf<R>>> {
-    return min_of(range, [&](const auto& a, const auto& b) { return less(b, a); });
+constexpr auto largest(R&& range, F&& less = {}) -> Option<core::Plain<ItemOf<R>>> {
+    return smallest(range, [&](const auto& a, const auto& b) { return less(b, a); });
 }
 
 // Whether both have equal elements in the same order.

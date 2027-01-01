@@ -146,3 +146,14 @@ The paths are relative to the file, or absolute. So a project elsewhere can use 
 library packages by listing their directory.
 
 While a build uses a member, `cxx.lock` is not changed.
+
+## Versions of the library
+
+All library packages have the version 0.1.0 until their first release, and may still change. So
+after an update of this repository, `packages/publish.sh` can find another 0.1.0 in the local
+repository and refuse to replace it. Then delete `~/.cxx/repo` and publish again, unless it also
+contains packages of your own.
+
+From the first release on, every change needs a new version, and each release gets a Git tag such
+as `io-0.1.0`. `packages/` has only the newest version of each package. Until there is a remote
+repository, older ones can be published from their tags.

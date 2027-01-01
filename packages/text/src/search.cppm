@@ -10,10 +10,10 @@ export namespace text {
 using core::Option;
 
 // The position of the first or the last place where `part` occurs.
-Option<usize> find(Str text, Str part);
-Option<usize> find_last(Str text, Str part);
+Option<usize> position_of(Str text, Str part);
+Option<usize> last_position_of(Str text, Str part);
 
-inline bool contains(Str text, Str part) { return bool(find(text, part)); }
+inline bool contains(Str text, Str part) { return bool(position_of(text, part)); }
 inline bool starts_with(Str text, Str prefix) {
     return text.size() >= prefix.size() && text.slice(0, prefix.size()) == prefix;
 }

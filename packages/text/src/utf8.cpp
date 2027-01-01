@@ -30,7 +30,7 @@ Decoded decode(Str text, core::Location at) {
     return {result, size, true};
 }
 
-core::Option<usize> find_invalid(core::Span<const u8> bytes) {
+core::Option<usize> position_of_invalid(core::Span<const u8> bytes) {
     Str rest(reinterpret_cast<const char*>(bytes.data()), bytes.size());
     while (!rest.is_empty()) {
         Decoded next = decode(rest);

@@ -25,7 +25,7 @@ String::~String() {
 }
 
 core::Result<String, InvalidUtf8> String::from_utf8(core::Span<const u8> bytes) {
-    if (auto position = find_invalid(bytes))
+    if (auto position = position_of_invalid(bytes))
         return InvalidUtf8{*position};
     return String(Str(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }

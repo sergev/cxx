@@ -5,14 +5,14 @@ import test;
 using core::Str, core::none;
 
 static test::Case finding{"find", [] {
-    test::equal(text::find("banana", "an"), 1u);
-    test::equal(text::find_last("banana", "an"), 3u);
-    test::equal(text::find("banana", "nab"), none);
-    test::equal(text::find("aaab", "aab"), 1u);
-    test::equal(text::find("ab", "abc"), none);
-    test::equal(text::find_last("ab", "abc"), none);
-    test::equal(text::find("", ""), 0u);
-    test::equal(text::find_last("abc", ""), 3u);
+    test::equal(text::position_of("banana", "an"), 1u);
+    test::equal(text::last_position_of("banana", "an"), 3u);
+    test::equal(text::position_of("banana", "nab"), none);
+    test::equal(text::position_of("aaab", "aab"), 1u);
+    test::equal(text::position_of("ab", "abc"), none);
+    test::equal(text::last_position_of("ab", "abc"), none);
+    test::equal(text::position_of("", ""), 0u);
+    test::equal(text::last_position_of("abc", ""), 3u);
     test::check(text::contains("abc", "c") && !text::contains("abc", "d"));
     test::check(text::starts_with("abc", "ab") && !text::starts_with("abc", "b"));
     test::check(text::ends_with("abc", "bc") && !text::ends_with("c", "bc"));

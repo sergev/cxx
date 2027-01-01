@@ -40,6 +40,7 @@ public:
     constexpr Error(ErrorKind kind, core::i32 code) : kind_(kind), code_(code) {}
 
     constexpr ErrorKind kind() const { return kind_; }
+    constexpr bool is(ErrorKind kind) const { return kind_ == kind; }
     // The system's own number, for messages about unusual errors. It means something else on
     // another system. 0 if the error did not come from the system.
     constexpr core::i32 code() const { return code_; }

@@ -87,10 +87,10 @@ public:
         return data_[place(index)];
     }
 
-    Option<T&> front() { return at_or_none(*this, 0); }
-    Option<const T&> front() const { return at_or_none(*this, 0); }
-    Option<T&> back() { return at_or_none(*this, size_ - 1); }
-    Option<const T&> back() const { return at_or_none(*this, size_ - 1); }
+    Option<T&> first() { return at_or_none(*this, 0); }
+    Option<const T&> first() const { return at_or_none(*this, 0); }
+    Option<T&> last() { return at_or_none(*this, size_ - 1); }
+    Option<const T&> last() const { return at_or_none(*this, size_ - 1); }
 
     T& push_back(T value) {
         reserve(1);

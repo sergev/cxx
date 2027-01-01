@@ -2,7 +2,6 @@
 export module io:error;
 
 import core;
-import fmt;
 import sys;
 
 export namespace io {
@@ -43,10 +42,6 @@ private:
     sys::Error system_;
     Reason reason_ = Reason::system;
 };
-
-inline void format_to(fmt::Formatter& out, const Error& error) {
-    out.write(error.message());
-}
 
 template <class T> using Result = core::Result<T, Error>;
 

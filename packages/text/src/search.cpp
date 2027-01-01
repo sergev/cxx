@@ -4,7 +4,7 @@ import core;
 
 namespace text {
 
-Option<usize> find(Str text, Str part) {
+Option<usize> position_of(Str text, Str part) {
     if (part.is_empty())
         return usize(0);
     if (part.size() > text.size())
@@ -17,7 +17,7 @@ Option<usize> find(Str text, Str part) {
     return core::none;
 }
 
-Option<usize> find_last(Str text, Str part) {
+Option<usize> last_position_of(Str text, Str part) {
     if (part.size() > text.size())
         return core::none;
     for (usize i = text.size() - part.size() + 1; i-- > 0;)
@@ -61,7 +61,7 @@ Str trim(Str text) {
 }
 
 Option<Halves> split_once(Str text, Str separator) {
-    auto position = find(text, separator);
+    auto position = position_of(text, separator);
     if (!position)
         return core::none;
     return Halves{text.slice(0, *position), text.slice_from(*position + separator.size())};

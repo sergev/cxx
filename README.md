@@ -3,8 +3,8 @@
 A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
-> **Status: early development.** All commands work, with a local repository. The first library
-> packages exist, and are in `packages/`. There is no remote repository yet.
+> **Status: early development.** All commands work, with a local repository. All packages of the
+> standard library exist, and are in `packages/`. There is no remote repository yet.
 > [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview
@@ -173,33 +173,32 @@ The tool is written in C++23 and will eventually be built by itself:
 - **Allocation is visible.** Packages that do not need the heap do not depend on
   `alloc`.
 
-### Proposed packages
-
-Packages in **bold** form the first milestone.
+### Packages of the library
 
 | Package | Contents | Depends on |
 |---|---|---|
-| **`core`** | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, hashes, panic | none |
-| **`sys`** | Files, memory, clocks, threads and sockets at system-call level; program startup | `core` |
-| **`alloc`** | Allocator interface, `Box`, `Rc` | `core`, `sys` |
-| **`text`** | Growable UTF-8 `String`, searching, splitting, number parsing | `alloc` |
+| `core` | `Option`, `Result`, `Str`, `Span`, integer types, concepts, `move`, hashes, panic | none |
+| `sys` | Files, memory, clocks, threads and sockets at system-call level; program startup | `core` |
+| `alloc` | Allocator interface, `Box`, `Rc` | `core`, `sys` |
+| `text` | Growable UTF-8 `String`, searching, splitting, number parsing | `alloc` |
 | `collections` | `Vec`, `Map`, `Set`, `Deque` | `alloc` |
 | `algo` | Iterators, sorting, searching | `core` |
-| **`fmt`** | Type-safe formatting | `text` |
-| **`io`** | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
+| `fmt` | Type-safe formatting | `text` |
+| `io` | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
 | `fs` | Files, directories, paths | `io`, `env` |
 | `env` | Arguments, environment variables | `sys`, `text` |
 | `process` | Starting and controlling other programs | `io`, `env` |
 | `time` | Durations, clocks, dates | `sys` |
 | `sync` | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc`, `time` |
-| `thread` | Threads | `sync`, `time` |
+| `thread` | Starting threads and waiting for them | `sync`, `time` |
 | `math` | Elementary functions, constants, bit operations | `core` |
 | `random` | Random number generators, system entropy | `sys` |
 | `net` | Addresses, TCP, UDP | `io`, `time` |
-| **`test`** | Test cases and assertions | `io` |
+| `test` | Test cases and assertions | `io` |
 
-The table lists only the main dependencies; each manifest will list every package that
-is imported directly. Packages such as JSON, regular expressions, TLS and HTTP belong
+The table lists only the main dependencies; each manifest lists every package that
+is imported directly. The comment at the start of `src/lib.cppm` describes a package, and
+`examples/` shows it at work. Packages such as JSON, regular expressions, TLS and HTTP belong
 in the repository, but not in the standard set.
 
 A short example of the intended style:

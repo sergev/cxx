@@ -31,7 +31,7 @@ Result<String> Reader::read_text() {
         if (!count)
             return count.error();
         Span<const u8> data(buffer, kept + *count);
-        usize valid = text::find_invalid(data).value_or(data.size());
+        usize valid = text::position_of_invalid(data).value_or(data.size());
         // A character may be cut off by the end of the buffer, but not by the end of the data.
         if (data.size() - valid >= 4 || (*count == 0 && valid != data.size()))
             return Error::invalid_text();
@@ -80,7 +80,7 @@ Result<usize> MemoryReader::read(Span<u8> buffer) {
 }
 
 Result<usize> StringWriter::write(Span<const u8> data) {
-    if (text::find_invalid(data))
+    if (text::position_of_invalid(data))
         return Error::invalid_text();
     string_.append(as_text(data));
     return data.size();

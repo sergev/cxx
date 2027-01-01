@@ -26,8 +26,17 @@ net::SocketAddress from_sys(const sys::SocketAddress& address) {
 
 namespace net {
 
-Option<IpAddress> IpAddress::parse(Str text) {
-    return sys::parse_address(text).map([](const sys::SocketAddress& a) { return from_sys(a).ip; });
+using text::ParseError, text::ParseErrorKind;
+
+static constexpr ParseError invalid{ParseErrorKind::invalid};
+
+core::Result<IpAddress, ParseError> IpAddress::parse(Str text) {
+    if (text.is_empty())
+        return ParseError{ParseErrorKind::empty};
+    auto address = sys::parse_address(text);
+    if (!address)
+        return invalid;
+    return from_sys(*address).ip;
 }
 
 bool IpAddress::is_private() const {
@@ -77,10 +86,12 @@ void format_to(fmt::Formatter& out, const IpAddress& address) {
 
 void hash_to(core::Hasher& hasher, const IpAddress& address) { hasher.add_bytes(address.bytes()); }
 
-Option<SocketAddress> SocketAddress::parse(Str text) {
-    auto colon = text::find_last(text, ":");
+core::Result<SocketAddress, ParseError> SocketAddress::parse(Str text) {
+    if (text.is_empty())
+        return ParseError{ParseErrorKind::empty};
+    auto colon = text::last_position_of(text, ":");
     if (!colon)
-        return core::none;
+        return invalid;
     Str digits = text.slice_from(*colon + 1);
     Str ip = text.slice(0, *colon);
     u32 scope = 0;
@@ -90,15 +101,19 @@ Option<SocketAddress> SocketAddress::parse(Str text) {
         if (auto halves = text::split_once(ip, "%")) {
             auto number = text::parse<u32>(halves->after);
             if (!number)
-                return core::none;
+                return number.error();
             scope = *number;
             ip = halves->before;
         }
     }
     auto address = IpAddress::parse(ip);
     auto port = text::parse<u16>(digits);
-    if (!address || !port || text::starts_with(digits, "+") || address->is_ipv6() != bool(inside))
-        return core::none;
+    if (!address)
+        return address.error();
+    if (!port)
+        return port.error();
+    if (text::starts_with(digits, "+") || address->is_ipv6() != bool(inside))
+        return invalid;
     return SocketAddress{*address, *port, scope};
 }
 

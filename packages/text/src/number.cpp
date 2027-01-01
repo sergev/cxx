@@ -10,9 +10,9 @@ namespace text {
 
 Str ParseError::message() const {
     switch (kind) {
-    case ParseErrorKind::empty: return "there are no digits";
-    case ParseErrorKind::invalid: return "this is not a number";
-    case ParseErrorKind::out_of_range: return "the number is out of range";
+    case ParseErrorKind::empty: return "the text is empty";
+    case ParseErrorKind::invalid: return "the text has the wrong form";
+    case ParseErrorKind::out_of_range: return "the value is out of range";
     }
     return "unknown error";
 }

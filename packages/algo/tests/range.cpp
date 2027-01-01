@@ -72,11 +72,11 @@ static test::Case folds{"searching and counting", [] {
     test::check(!algo::position_of(v, 7));
     *algo::find_if(v, [](i32 x) { return x == 4; }) = 40;
     test::equal(v[2], 40);
-    test::equal(algo::min_of(v), 1);
-    test::equal(algo::max_of(v), 40);
-    test::check(!algo::min_of(Vec<i32>()));
+    test::equal(algo::smallest(v), 1);
+    test::equal(algo::largest(v), 40);
+    test::check(!algo::smallest(Vec<i32>()));
     auto texts = Vec<String>::of(String("bb"), String("a"));
-    test::equal(*algo::min_of(texts), "a");
+    test::equal(*algo::smallest(texts), "a");
     test::equal(algo::collect<Set<i32>>(v).size(), 4u);
 }};
 

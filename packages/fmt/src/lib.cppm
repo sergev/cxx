@@ -17,7 +17,8 @@
 //     type       x, X, b, o: an integer in base 16, 16, 2, 8;  e: a number as 1.5e7
 //
 // Floating-point numbers are written with as many digits as are needed to read back the same
-// number. To format a type of your own, define this function next to it:
+// number. An error is written as its message: everything that has a function `Str message()`.
+// To format a type of your own, define this function next to it:
 //
 //     void format_to(fmt::Formatter& out, const Point& p) { out.print("({}, {})", p.x, p.y); }
 export module fmt;

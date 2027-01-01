@@ -40,7 +40,7 @@ Result<bool> BufferedReader::read_line(String& line) {
         if (data->is_empty() && pending.is_empty())
             return false;
         Str available(reinterpret_cast<const char*>(data->data()), data->size());
-        auto end = text::find(available, "\n");
+        auto end = text::position_of(available, "\n");
         Str part = available.slice(0, end.value_or(available.size()));
         start_ += part.size() + (end ? 1 : 0);
         if (!end && !available.is_empty()) {
@@ -52,7 +52,7 @@ Result<bool> BufferedReader::read_line(String& line) {
         Str whole = pending;
         if (end)
             whole = text::strip_suffix(whole, "\r").value_or(whole);
-        if (text::find_invalid(core::bytes_of(whole)))
+        if (text::position_of_invalid(core::bytes_of(whole)))
             return Error::invalid_text();
         line.append(whole);
         return true;

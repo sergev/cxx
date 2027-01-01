@@ -4,6 +4,7 @@ export module net:address;
 import core;
 import fmt;
 import sys;
+import text;
 
 export namespace net {
 
@@ -38,7 +39,7 @@ public:
     static constexpr IpAddress any_v6() { return v6(0, 0, 0, 0, 0, 0, 0, 0); }
 
     // "192.0.2.1" or "2001:db8::1". For names, see `lookup`.
-    static Option<IpAddress> parse(Str text);
+    static core::Result<IpAddress, text::ParseError> parse(Str text);
 
     constexpr bool is_ipv4() const { return !is_ipv6_; }
     constexpr bool is_ipv6() const { return is_ipv6_; }
@@ -87,7 +88,7 @@ struct SocketAddress {
     u32 scope = 0;
 
     // "192.0.2.1:80", "[2001:db8::1]:80" or "[fe80::1%2]:80".
-    static Option<SocketAddress> parse(Str text);
+    static core::Result<SocketAddress, text::ParseError> parse(Str text);
 
     friend constexpr bool operator==(const SocketAddress&, const SocketAddress&) = default;
 };

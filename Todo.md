@@ -7,14 +7,9 @@ on both macOS and Linux.
 The stages match the README roadmap. Finished ones are removed from this file: stage 0,
 which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)); stage 1, the bootstrap
 tool ([docs/tool.md](docs/tool.md)); stage 2, the first library packages
-([docs/style.md](docs/style.md)); and stage 3, the local repository
-([docs/repository.md](docs/repository.md)). These are not the *bootstrap* stages 0, 1 and 2
+([docs/style.md](docs/style.md)); stage 3, the local repository
+([docs/repository.md](docs/repository.md)); and stage 4, the rest of the library. These are not the *bootstrap* stages 0, 1 and 2
 of the `cxx` tool, which are always called "bootstrap stage N" here.
-
-## Differences from the README roadmap
-
-- **Packages needed for self-hosting come first in stage 4**, so stage 5 does not wait
-  for `net`, `math` and the rest.
 
 ## Decisions to make
 
@@ -22,24 +17,8 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 4 | How are old library versions kept once there is a second one? | Git tags, until the remote repository exists |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 4: Rest of the library
-
-Each package includes tests, documentation, an example and publication to the local
-repository.
-
-### Needed for self-hosting
-
-
-### Everything else
-
-- [ ] **4.13** Review all public interfaces together for consistent names and errors.
-
-**Done when** every package in the README table is in `packages/`, can be published, and passes its
-tests on both systems. Stage 5 can start after task 4.5.
 
 ## Stage 5: Self-hosting
 
@@ -89,6 +68,11 @@ end-to-end tests pass.
 from the remote repository, and a second author can publish a package.
 
 ## Later
+
+Parts of the library that were left out on purpose:
+
+- [ ] Time zones: the local time, and the rules for summer time
+- [ ] Detached threads, read-write locks and channels
 
 Open questions from the README that no stage above depends on:
 

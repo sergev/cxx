@@ -23,7 +23,7 @@ static test::Case addresses{"IpAddress", [] {
         test::equal(fmt::format("{}", *IpAddress::parse(same)), same);
     test::equal(fmt::format("{}", *IpAddress::parse("2001:DB8:0:0:0:0:0:01")), "2001:db8::1");
     test::equal(fmt::format("{}", *IpAddress::parse("1:0:0:2:0:0:0:3")), "1:0:0:2::3");
-    test::check(!IpAddress::parse("localhost"));
+    test::check(!IpAddress::parse("localhost") && !IpAddress::parse(""));
     test::check(IpAddress::v4(10, 1, 2, 3).is_private() && IpAddress::v4(172, 31, 0, 1).is_private());
     test::check(!IpAddress::v4(172, 32, 0, 1).is_private() && IpAddress::parse("fd00::1")->is_private());
     test::check(IpAddress::v4(224, 0, 0, 1).is_multicast() && IpAddress::parse("ff02::1")->is_multicast());

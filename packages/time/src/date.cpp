@@ -4,6 +4,8 @@ import core;
 import fmt;
 import text;
 
+using text::ParseError, text::ParseErrorKind;
+
 namespace time {
 
 Str name(Weekday day) {
@@ -40,66 +42,87 @@ static bool take(Str& text, Str prefix) {
     return bool(rest);
 }
 
-static Option<Date> take_date(Str& text) {
+static constexpr ParseError invalid{ParseErrorKind::invalid};
+static constexpr ParseError out_of_range{ParseErrorKind::out_of_range};
+
+static Result<Date> take_date(Str& text) {
+    if (text.is_empty())
+        return ParseError{ParseErrorKind::empty};
     i32 year = take_digits(text, 4);
     if (!take(text, "-"))
-        return core::none;
+        return invalid;
     i32 month = take_digits(text, 2);
     if (!take(text, "-"))
-        return core::none;
+        return invalid;
     i32 day = take_digits(text, 2);
-    return Date::make(year, month, day);
+    if (year < 0 || month < 0 || day < 0)
+        return invalid;
+    auto date = Date::make(year, month, day);
+    return date ? Result<Date>(*date) : out_of_range;
 }
 
-static Option<TimeOfDay> take_time(Str& text) {
+static Result<TimeOfDay> take_time(Str& text) {
+    if (text.is_empty())
+        return ParseError{ParseErrorKind::empty};
     i32 hour = take_digits(text, 2);
     if (!take(text, ":"))
-        return core::none;
+        return invalid;
     i32 minute = take_digits(text, 2), second = 0, nanosecond = 0;
     if (take(text, ":")) {
         second = take_digits(text, 2);
         if (take(text, ".")) {
             i32 unit = 100'000'000;
             if (text.is_empty() || text[0] < '0' || text[0] > '9')
-                return core::none;
+                return invalid;
             for (; !text.is_empty() && text[0] >= '0' && text[0] <= '9'; unit /= 10) {
                 if (unit == 0)
-                    return core::none;
+                    return invalid;
                 nanosecond += (text[0] - '0') * unit;
                 text = text.slice_from(1);
             }
         }
     }
-    return TimeOfDay::make(hour, minute, second, nanosecond);
+    if (hour < 0 || minute < 0 || second < 0)
+        return invalid;
+    auto time = TimeOfDay::make(hour, minute, second, nanosecond);
+    return time ? Result<TimeOfDay>(*time) : out_of_range;
 }
 
-Option<Date> Date::parse(Str text) {
+Result<Date> Date::parse(Str text) {
     auto result = take_date(text);
-    return text.is_empty() ? result : core::none;
+    return result && !text.is_empty() ? invalid : result;
 }
 
-Option<TimeOfDay> TimeOfDay::parse(Str text) {
+Result<TimeOfDay> TimeOfDay::parse(Str text) {
     auto result = take_time(text);
-    return text.is_empty() ? result : core::none;
+    return result && !text.is_empty() ? invalid : result;
 }
 
-Option<DateTime> DateTime::parse(Str text) {
+Result<DateTime> DateTime::parse(Str text) {
     auto date = take_date(text);
-    if (!date || !(take(text, "T") || take(text, "t") || take(text, " ")))
-        return core::none;
+    if (!date)
+        return date.error();
+    if (!(take(text, "T") || take(text, "t") || take(text, " ")))
+        return invalid;
     auto time = take_time(text);
     if (!time)
-        return core::none;
-    if (take(text, "Z") || take(text, "z"))
-        return text.is_empty() ? Option<DateTime>(DateTime(*date, *time)) : core::none;
-    bool west = take(text, "-");
-    if (!west && !take(text, "+"))
-        return core::none;
-    auto offset = take_time(text);
-    if (!offset || offset->second() != 0 || offset->nanosecond() != 0 || !text.is_empty())
-        return core::none;
-    i32 minutes = offset->hour() * 60 + offset->minute();
-    return DateTime(*date, *time, west ? -minutes : minutes);
+        return time.error();
+    i32 offset = 0;
+    if (!take(text, "Z") && !take(text, "z")) {
+        bool west = take(text, "-");
+        if (!west && !take(text, "+"))
+            return invalid;
+        auto difference = take_time(text);
+        if (!difference)
+            return difference.error();
+        if (difference->second() != 0 || difference->nanosecond() != 0)
+            return invalid;
+        offset = difference->hour() * 60 + difference->minute();
+        offset = west ? -offset : offset;
+    }
+    if (!text.is_empty())
+        return invalid;
+    return DateTime(*date, *time, offset);
 }
 
 void format_to(fmt::Formatter& out, const Date& date) {

@@ -9,7 +9,7 @@ using core::Str, core::f32, core::f64, core::i32, core::u128, core::usize;
 
 enum class ParseErrorKind : core::u8 { empty, invalid, out_of_range };
 
-// Why a text is not a number.
+// Why a text is not a number, or not another value: all functions called `parse` return this.
 struct ParseError {
     ParseErrorKind kind;
     Str message() const;

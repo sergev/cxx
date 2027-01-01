@@ -3,12 +3,16 @@ export module time:date;
 
 import core;
 import fmt;
+import text;
 import :clock;
 import :duration;
 
 export namespace time {
 
 using core::i32, core::Option, core::Str, core::u32;
+
+// The result of reading a text. An impossible day, such as February 30, is "out of range".
+template <class T> using Result = core::Result<T, text::ParseError>;
 
 enum class Weekday : core::u8 { monday, tuesday, wednesday, thursday, friday, saturday, sunday };
 // The English name, such as "Monday".
@@ -34,7 +38,7 @@ public:
         return Date(year, month, day);
     }
     // Only the form "2026-12-31".
-    static Option<Date> parse(Str text);
+    static Result<Date> parse(Str text);
     // The day so many days after 1970-01-01.
     static constexpr Option<Date> from_unix_days(i64 days);
 
@@ -115,7 +119,7 @@ public:
                              nanoseconds(nanosecond));
     }
     // "18:30", "18:30:05" or "18:30:05.25", with at most nine digits after the point.
-    static Option<TimeOfDay> parse(Str text);
+    static Result<TimeOfDay> parse(Str text);
     // The time so long after midnight. Panics if that is not within one day.
     static constexpr TimeOfDay from_midnight(Duration time) {
         core::check(time >= Duration() && time < days(1), "the time is not within one day");
@@ -154,7 +158,7 @@ public:
     }
     // The form of RFC 3339: "2026-12-31T18:30:05Z" or "2026-12-31 18:30:05.25+02:00". The
     // offset must be there.
-    static Option<DateTime> parse(Str text);
+    static Result<DateTime> parse(Str text);
 
     constexpr Date date() const { return date_; }
     constexpr TimeOfDay time() const { return time_; }

@@ -65,7 +65,7 @@ static test::Case characters{"characters in UTF-8", [] {
 }};
 
 static test::Case validation{"invalid UTF-8", [] {
-    auto position = [](Str s) { return text::find_invalid(core::bytes_of(s)); };
+    auto position = [](Str s) { return text::position_of_invalid(core::bytes_of(s)); };
     test::equal(position("a\u00e9\u20ac\U0001f600\U0010ffff"), core::none);
     test::equal(position("ab\x80"), 2u);
     test::equal(position("\xc3"), 0u);                  // cut off
