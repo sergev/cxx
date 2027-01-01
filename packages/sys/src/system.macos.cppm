@@ -94,6 +94,7 @@ isize readlink(const char* path, char* buffer, usize size);
 int symlink(const char* target, const char* path);
 int chmod(const char* path, u16 mode);
 int fsync(int file);
+int ftruncate(int file, i64 size);
 int flock(int file, int operation);
 char* getcwd(char* buffer, usize size);
 void* opendir(const char* path);

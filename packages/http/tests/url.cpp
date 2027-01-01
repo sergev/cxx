@@ -67,3 +67,11 @@ static test::Case relative{"relative addresses", [] {
     test::check(!base.resolve("//"));
     test::check(!base.resolve("http://me@y/"));
 }};
+
+static test::Case percent{"percent_decode and percent_encode", [] {
+    test::equal(*http::percent_decode("a%20b%C3%a9%2f+"), "a b\u00e9/+");
+    test::equal(*http::percent_decode(""), "");
+    for (Str wrong : {Str("%"), Str("a%2"), Str("%zz"), Str("%+1"), Str("%ff"), Str("%C3a")})
+        test::check(!http::percent_decode(wrong));
+    test::equal(http::percent_encode("a b\u00e9/~%"), "a%20b%C3%A9%2F~%25");
+}};

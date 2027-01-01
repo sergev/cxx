@@ -37,6 +37,7 @@ struct Error {
     String description;
     usize position;  // in bytes from the start
     Str message() const { return description; }
+    Error clone() const { return {description.clone(), position}; }
 };
 
 // Reads one value. At most 64 arrays and objects may be inside each other.

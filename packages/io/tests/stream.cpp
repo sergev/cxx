@@ -83,6 +83,30 @@ static test::Case whole_text{"read_text", [] {
     test::equal(reader.read_text()->size(), large.size());
 }};
 
+namespace {
+// As much of a Vec<u8> as `read_all` needs. This package does not depend on `collections`.
+struct Bytes {
+    u8 data[30000];
+    usize count = 0;
+    usize size() const { return count; }
+    void resize(usize size, u8 value) {
+        for (; count < size; count++)
+            data[count] = value;
+        count = size;
+    }
+    Span<u8> slice(usize start, usize end) { return Span(data).slice(start, end); }
+};
+}  // namespace
+
+static test::Case everything{"read_all", [] {
+    Bytes bytes;
+    bytes.resize(1, 'x');
+    SlowReader reader("ab\xff", 2);
+    test::check(bool(reader.read_all(bytes)));
+    test::equal(bytes.size(), 4u);
+    test::check(bytes.data[0] == 'x' && bytes.data[1] == 'a' && bytes.data[3] == 0xff);
+}};
+
 static test::Case reading_lines{"read_line", [] {
     for (usize step : {usize(1), usize(3), usize(100)}) {
         SlowReader source("one\n\ntw\u00f6\r\nlast", step);

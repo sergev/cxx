@@ -54,6 +54,7 @@ struct Error {
     String description;
     i32 line;
     Str message() const { return description; }
+    Error clone() const { return {description.clone(), line}; }
 };
 
 // Returns the table that contains everything.

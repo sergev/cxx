@@ -148,6 +148,12 @@ Result<void> lock(Handle file) {
     return without_value(call(Call::flock, file.number, exclusive));
 }
 
+Result<void> set_size(Handle file, u64 size) {
+    if (size > u64(core::max_of<i64>))
+        return Error(ErrorKind::invalid_input);
+    return without_value(call(Call::ftruncate, file.number, static_cast<long>(size)));
+}
+
 Result<void> sync(Handle file) {
     return without_value(call(Call::fsync, file.number));
 }

@@ -28,8 +28,10 @@ public:
     };
     // Waits for a packet. What does not fit into the buffer is lost.
     Result<Received> receive_from(Span<u8> buffer);
+    // From now on, `receive_from` fails with "canceled". Another thread may call this while one waits.
+    void shut_down() { stop_.set(); }
     // From now on, receiving fails with "timed out" if nothing arrives for so long.
-    void set_timeout(Option<Duration> timeout) { socket_.set_timeout(timeout); }
+    void set_timeout(Option<Duration> timeout) { timeout_ = timeout; }
     // Allows to send to the address of all computers in a network.
     Result<void> set_broadcast(bool broadcast);
 
@@ -37,8 +39,12 @@ public:
     sys::Handle handle() const { return socket_.handle(); }
 
 private:
-    explicit UdpSocket(Socket socket) : socket_(core::move(socket)) {}
+    UdpSocket(Socket socket, Signal stop)
+        : socket_(core::move(socket)), stop_(core::move(stop)) {}
+
     Socket socket_;
+    Signal stop_;
+    Option<Duration> timeout_;
 };
 
 }  // namespace net

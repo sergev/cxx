@@ -28,6 +28,7 @@ struct Error {
     ErrorKind kind;
     String text;
     Str message() const { return text; }
+    Error clone() const { return {kind, text.clone()}; }
 };
 
 template <class T> using Result = core::Result<T, Error>;

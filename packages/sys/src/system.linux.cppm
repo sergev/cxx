@@ -12,7 +12,7 @@ using core::i32, core::i64, core::u16, core::u32, core::u64, core::isize, core::
 
 enum class Call : long {
     getcwd = 17, dup3 = 24, fcntl = 25, ioctl = 29, flock = 32, mkdirat = 34, unlinkat = 35,
-    symlinkat = 36, renameat = 38, chdir = 49, fchmodat = 53, openat = 56, close = 57, pipe2 = 59,
+    symlinkat = 36, renameat = 38, ftruncate = 46, chdir = 49, fchmodat = 53, openat = 56, close = 57, pipe2 = 59,
     getdents64 = 61, lseek = 62, read = 63, write = 64, ppoll = 73, readlinkat = 78, fsync = 82,
     exit = 93, exit_group = 94, futex = 98, nanosleep = 101, clock_gettime = 113,
     sched_getaffinity = 123, sched_yield = 124, kill = 129, tgkill = 131, rt_sigprocmask = 135,
@@ -44,7 +44,7 @@ enum class Call : long {
     rt_sigprocmask = 14, ioctl = 16, sched_yield = 24, nanosleep = 35, getpid = 39, socket = 41,
     connect = 42, sendto = 44, recvfrom = 45, shutdown = 48, bind = 49, listen = 50,
     getsockname = 51, getpeername = 52, setsockopt = 54, getsockopt = 55, clone = 56, execve = 59,
-    exit = 60, wait4 = 61, kill = 62, fcntl = 72, flock = 73, fsync = 74, getcwd = 79, chdir = 80,
+    exit = 60, wait4 = 61, kill = 62, fcntl = 72, flock = 73, fsync = 74, ftruncate = 77, getcwd = 79, chdir = 80,
     rt_sigtimedwait = 128, arch_prctl = 158, gettid = 186, futex = 202, sched_getaffinity = 204,
     getdents64 = 217, clock_gettime = 228, exit_group = 231, tgkill = 234, openat = 257,
     mkdirat = 258, unlinkat = 263, renameat = 264, symlinkat = 266, readlinkat = 267,

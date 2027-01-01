@@ -26,4 +26,11 @@ struct Url {
     Url clone() const { return {is_secure, host.clone(), port, path.clone()}; }
 };
 
+// Replaces %20 and so on in a part of an address by what they stand for. Nothing if a `%` is not
+// followed by two hexadecimal digits, or if the result is not UTF-8. The result can contain everything,
+// also `/` and control characters.
+Option<String> percent_decode(Str text);
+// The opposite, for a part of a path or a value after the `?`. Keeps only letters, digits and "-._~".
+String percent_encode(Str text);
+
 }  // namespace http

@@ -37,7 +37,7 @@ Signal::~Signal() {
 void Signal::set() {
     // Nobody reads it, so the pipe stays ready.
     const core::u8 byte[1] = {};
-    core::check(pipe_.write_end != none_open.write_end, "the listener was moved");
+    core::check(pipe_.write_end != none_open.write_end, "the socket was moved");
     (void)sys::write_to_pipe(pipe_.write_end, byte);
 }
 

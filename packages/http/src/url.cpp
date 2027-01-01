@@ -1,6 +1,7 @@
 module http;
 
 import core;
+import collections;
 import fmt;
 import sys;
 import text;
@@ -148,6 +149,34 @@ String Url::authority() const {
 
 String Url::to_string() const {
     return text::concat(is_secure ? Str("https://") : Str("http://"), authority(), path);
+}
+
+Option<String> percent_decode(Str text) {
+    Vec<u8> bytes;
+    for (usize i = 0; i < text.size(); i++) {
+        u8 byte = static_cast<u8>(text[i]);
+        if (byte == '%') {
+            if (text.size() - i < 3 || !text::parse_hex(text.slice(i + 1, i + 3), Span(&byte, 1)))
+                return core::none;
+            i += 2;
+        }
+        bytes.push(byte);
+    }
+    // Only now: the bytes of a character are encoded one by one.
+    auto decoded = text::as_utf8(bytes);
+    return decoded ? Option<String>(String(*decoded)) : core::none;
+}
+
+String percent_encode(Str text) {
+    String result;
+    for (char c : text) {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            text::contains("-._~", Str(&c, 1)))
+            result.push(c);
+        else
+            fmt::append(result, "%{:02X}", static_cast<u8>(c));
+    }
+    return result;
 }
 
 }  // namespace http

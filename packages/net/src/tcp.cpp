@@ -121,21 +121,39 @@ Result<UdpSocket> UdpSocket::bind(const SocketAddress& address) {
         return socket.error();
     if (auto r = sys::bind(socket->handle(), to_sys(address)); !r)
         return io::Error(r.error());
-    return UdpSocket(*core::move(socket));
+    // Only `Signal::wait` may wait: another thread may take the packet, or its checksum may be wrong.
+    if (auto r = sys::set_nonblocking(socket->handle(), true); !r)
+        return io::Error(r.error());
+    auto stop = Signal::create();
+    if (!stop)
+        return stop.error();
+    return UdpSocket(*core::move(socket), *core::move(stop));
 }
 
 Result<void> UdpSocket::send_to(Span<const u8> data, const SocketAddress& address) {
-    auto count = socket_.run(true, [&] { return sys::send_to(socket_.handle(), data, to_sys(address)); });
-    if (!count)
-        return count.error();
-    return {};
+    for (;;) {
+        auto count = sys::send_to(socket_.handle(), data, to_sys(address));
+        if (count)
+            return {};
+        if (count.error() != io::ErrorKind::would_block)
+            return io::Error(count.error());
+        // The system has too many packets to send. This passes soon.
+        sys::PollItem items[] = {{socket_.handle(), false, true}};
+        if (auto ready = sys::poll(items); !ready)
+            return io::Error(ready.error());
+    }
 }
 
 Result<UdpSocket::Received> UdpSocket::receive_from(Span<u8> buffer) {
-    auto received = socket_.run(false, [&] { return sys::receive_from(socket_.handle(), buffer); });
-    if (!received)
-        return received.error();
-    return Received{received->size, from_sys(received->from)};
+    for (;;) {
+        if (auto r = stop_.wait(socket_.handle(), timeout_); !r)
+            return r.error();
+        auto received = sys::receive_from(socket_.handle(), buffer);
+        if (received)
+            return Received{received->size, from_sys(received->from)};
+        if (received.error() != io::ErrorKind::would_block)
+            return io::Error(received.error());
+    }
 }
 
 Result<void> UdpSocket::set_broadcast(bool broadcast) {

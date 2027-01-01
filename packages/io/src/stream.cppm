@@ -22,6 +22,24 @@ public:
     Result<void> read_exact(Span<u8> buffer);
     // Reads everything up to the end, which must be UTF-8.
     Result<String> read_text();
+    // Appends everything up to the end to a Vec<u8>. After an error it has what was read before.
+    template <class Bytes>
+        requires requires(Bytes& bytes, usize n) {
+            bytes.resize(n, u8(0));
+            { bytes.slice(n, n) } -> core::ConvertibleTo<Span<u8>>;
+        }
+    Result<void> read_all(Bytes& bytes) {
+        for (;;) {
+            usize size = bytes.size();
+            bytes.resize(size + core::max(size, usize(8192)), u8(0));
+            auto count = read(bytes.slice(size, bytes.size()));
+            bytes.resize(size + (count ? *count : 0), u8(0));
+            if (!count)
+                return count.error();
+            if (*count == 0)
+                return {};
+        }
+    }
 
 protected:
     ~Reader() = default;  // not virtual: nobody owns a Reader through this type

@@ -136,6 +136,21 @@ static test::Case ending{"shut_down", [] {
     }
 }};
 
+static test::Case stop_receiving{"shut_down of a UdpSocket", [] {
+    auto socket = *UdpSocket::bind({IpAddress::local_v4(), 0});
+    auto waiting = [&] {
+        u8 buffer[10];
+        return socket.receive_from(buffer).error().is(ErrorKind::canceled);
+    };
+    auto first = thread::spawn(waiting), second = thread::spawn(waiting);
+    time::sleep(time::milliseconds(20));
+    socket.shut_down();
+    test::check(first.join() && second.join());
+    test::check(waiting());
+    // Sending is still possible.
+    test::check(bool(socket.send_to(core::bytes_of("x"), *socket.local_address())));
+}};
+
 static test::Case stop_writing{"shut_down while writing", [] {
     auto listener = listen_locally();
     auto client = *TcpStream::connect(*listener.local_address());

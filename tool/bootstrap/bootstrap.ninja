@@ -255,7 +255,7 @@ build $o/http.o | $o/http.pcm: module ../packages/http/src/lib.cppm | $o/http-cl
 build $o/http-proxy.cpp.o: object ../packages/http/src/proxy.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/fmt.pcm $o/http.pcm $o/sys.pcm $o/text.pcm $o/x509.pcm
 build $o/http-proxy.o | $o/http-proxy.pcm: module ../packages/http/src/proxy.cppm | $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/text.pcm
   pcm = $o/http-proxy.pcm
-build $o/http-url.cpp.o: object ../packages/http/src/url.cpp | $o/core.pcm $o/fmt.pcm $o/http.pcm $o/sys.pcm $o/text.pcm
+build $o/http-url.cpp.o: object ../packages/http/src/url.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/sys.pcm $o/text.pcm
 build $o/http-url.o | $o/http-url.pcm: module ../packages/http/src/url.cppm | $o/core.pcm $o/http-error.pcm $o/text.pcm
   pcm = $o/http-url.pcm
 build $o/json-json.cpp.o: object ../extra/json/src/json.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/json.pcm $o/text.pcm

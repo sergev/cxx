@@ -72,6 +72,13 @@ static test::Case opened{"File", [] {
     *file.seek(0);
     test::equal(*file.read_text(), "line 1\nline 3\n");
     test::equal(file.metadata()->size, 14u);
+    *file.set_size(6);
+    *file.seek(0);
+    test::equal(*file.read_text(), "line 1");
+    *file.set_size(8);
+    *file.seek(0);
+    test::equal(*file.read_text(), Str("line 1\0\0", 8));
+    test::check(file.set_size(core::max_of<core::u64>).error().is(io::ErrorKind::invalid_input));
 }};
 
 static test::Case directories{"directories", [] {
