@@ -1,0 +1,92 @@
+// Not exported: the functions of libSystem that `sys` uses. There are no headers, so they
+// are declared here; the numbers come from the macOS SDK.
+module sys:system;
+
+import core;
+import :error;
+
+using core::i32, core::i64, core::u16, core::u32, core::u64, core::isize, core::usize;
+
+struct TimeSpec {
+    i64 seconds;
+    i64 nanoseconds;
+};
+
+struct Stat {
+    i32 device;
+    u16 mode;
+    u16 links;
+    u64 inode;
+    u32 user, group;
+    i32 special_device;
+    TimeSpec accessed, modified, changed, created;
+    i64 size;
+    i64 blocks;
+    i32 block_size;
+    u32 flags, generation;
+    i32 spare;
+    i64 more_spare[2];
+};
+static_assert(sizeof(Stat) == 144);
+
+extern "C" {
+int* __error();
+// Variadic functions must be declared as such: they take these arguments differently.
+int open(const char* path, int flags, ...);
+int close(int file);
+isize read(int file, void* buffer, usize size);
+isize write(int file, const void* data, usize size);
+i64 lseek(int file, i64 offset, int from);
+int isatty(int file);
+int fstat(int file, Stat* result);
+int stat(const char* path, Stat* result);
+int lstat(const char* path, Stat* result);
+int unlink(const char* path);
+int mkdir(const char* path, u16 mode);
+int rmdir(const char* path);
+int rename(const char* from, const char* to);
+void* mmap(void* start, usize size, int protection, int flags, int file, i64 offset);
+int munmap(void* start, usize size);
+int getpagesize();
+int clock_gettime(int clock, TimeSpec* result);
+int* _NSGetArgc();
+char*** _NSGetArgv();
+char*** _NSGetEnviron();
+[[noreturn]] void exit(int status);
+[[noreturn]] void abort();
+}
+
+sys::Error error_from(i32 code) {
+    using enum sys::ErrorKind;
+    switch (code) {
+    case 1: case 13: return {permission_denied, code};
+    case 2: return {not_found, code};
+    case 4: return {interrupted, code};
+    case 12: return {out_of_memory, code};
+    case 17: return {already_exists, code};
+    case 20: return {not_directory, code};
+    case 21: return {is_directory, code};
+    case 22: case 63: return {invalid_input, code};
+    case 23: case 24: return {too_many_files, code};
+    case 28: case 69: return {no_space, code};
+    case 30: return {read_only, code};
+    case 32: return {broken_pipe, code};
+    case 35: return {would_block, code};
+    case 45: case 78: case 102: return {unsupported, code};
+    case 60: return {timed_out, code};
+    case 66: return {directory_not_empty, code};
+    default: return {other, code};
+    }
+}
+
+// Calls a function that returns -1 on failure, and again if a signal interrupts it.
+template <class F>
+auto call(F function) -> sys::Result<decltype(function())> {
+    for (;;) {
+        auto result = function();
+        if (result != -1)
+            return result;
+        if (i32 code = *__error(); code != 4)
+            return error_from(code);
+    }
+}

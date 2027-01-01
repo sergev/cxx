@@ -40,8 +40,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `sys`
 
-- [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`, plus
-      the static-variable guards and `__cxa_pure_virtual`.
 - [ ] **2.9** Linux: the same through raw system calls, plus the functions listed in
       `docs/toolchain.md`. Cover arm64 and x86-64.
 - [ ] **2.10** Connect the panic hook. Leave threads and sockets for stage 4.

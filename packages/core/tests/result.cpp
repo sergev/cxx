@@ -8,6 +8,11 @@ struct Failure {
     bool operator==(const Failure&) const = default;
 };
 
+struct Point {
+    int x, y;
+};
+static_assert(Result<Point, Failure>(Point{1, 2})->y == 2 && Option<Point>(Point{1, 2})->y == 2);
+
 struct Tracked {
     static inline int alive = 0;
     int id;

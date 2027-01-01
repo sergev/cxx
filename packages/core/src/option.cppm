@@ -75,7 +75,7 @@ public:
         return forward<Self>(self).value_;
     }
     template <class Self>
-    constexpr auto* operator->(this Self& self) {
+    constexpr auto* operator->(this Self&& self) {
         check(self.has_value_, "the Option has no value");
         return __builtin_addressof(self.value_);
     }

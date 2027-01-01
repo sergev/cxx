@@ -82,7 +82,7 @@ public:
         return forward<Self>(self).value();
     }
     template <class Self>
-    constexpr auto* operator->(this Self& self) requires(!Void<T>) {
+    constexpr auto* operator->(this Self&& self) requires(!Void<T>) {
         return __builtin_addressof(self.value());
     }
 
