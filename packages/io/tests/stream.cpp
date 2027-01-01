@@ -1,0 +1,167 @@
+import core;
+import io;
+import sys;
+import text;
+import test;
+
+using core::Span, core::Str, core::u8, core::usize;
+using text::String;
+
+// Gives the data in pieces of a few bytes, as a slow connection would.
+class SlowReader : public io::Reader {
+public:
+    SlowReader(Str text, usize step) : source_(text), step_(step) {}
+    io::Result<usize> read(Span<u8> buffer) override {
+        return source_.read(buffer.slice(0, core::min(buffer.size(), step_)));
+    }
+
+private:
+    io::MemoryReader source_;
+    usize step_;
+};
+
+// Remembers how often it was called. Fails when the limit is reached.
+class CountingWriter : public io::Writer {
+public:
+    String text;
+    int calls = 0;
+    usize limit = 1000000;
+
+    io::Result<usize> write(Span<const u8> data) override {
+        calls++;
+        if (text.size() >= limit)
+            return io::Error(sys::Error(io::ErrorKind::no_space));
+        usize size = core::min(data.size(), limit - text.size());
+        text.append(Str(reinterpret_cast<const char*>(data.data()), size));
+        return size;
+    }
+};
+
+test::Case exact{"read_exact", [] {
+    SlowReader reader("abcdef", 2);
+    u8 buffer[5];
+    test::check(bool(reader.read_exact(buffer)));
+    test::equal(buffer[4], 'e');
+    test::check(reader.read_exact(buffer).error().is_unexpected_end());
+}};
+
+test::Case whole_text{"read_text", [] {
+    Str text = "a\u00e9\u20ac\U0001f600z";
+    for (usize step = 1; step < 8; step++) {
+        SlowReader reader(text, step);
+        test::equal(*reader.read_text(), text);
+    }
+    for (Str wrong : std::initializer_list<Str>{"ab\xff", "ab\xe2\x82", "\xff" "abcdefgh"}) {
+        SlowReader reader(wrong, 1);
+        test::check(reader.read_text().error().is_invalid_text());
+    }
+    // longer than the buffer, with characters across its end
+    String large;
+    while (large.size() < 50000)
+        large.append("x\u20ac");
+    io::MemoryReader reader(large.as_str());
+    test::equal(reader.read_text()->size(), large.size());
+}};
+
+test::Case reading_lines{"read_line", [] {
+    for (usize step : {usize(1), usize(3), usize(100)}) {
+        SlowReader source("one\n\ntw\u00f6\r\nlast", step);
+        io::BufferedReader reader(source);
+        String line;
+        for (Str expected : std::initializer_list<Str>{"one", "", "tw\u00f6", "last"}) {
+            test::check(*reader.read_line(line));
+            test::equal(line, expected);
+        }
+        test::check(!*reader.read_line(line));
+        test::check(line.is_empty());
+    }
+    String large;
+    while (large.size() < 20000)
+        large.append("0123456789");
+    large.append("\nend\n");
+    io::MemoryReader source(large.as_str());
+    io::BufferedReader reader(source);
+    String line;
+    test::check(*reader.read_line(line));
+    test::equal(line.size(), 20000u);
+    u8 rest[10];
+    test::equal(*reader.read(rest), 4u);  // what read_line left in the buffer
+    test::equal(*reader.read(rest), 0u);
+
+    io::MemoryReader wrong("ok\n\xff\n");
+    io::BufferedReader wrong_reader(wrong);
+    test::check(*wrong_reader.read_line(line));
+    test::check(wrong_reader.read_line(line).error().is_invalid_text());
+}};
+
+test::Case buffering{"BufferedWriter", [] {
+    using Mode = io::BufferedWriter::Mode;
+    CountingWriter target;
+    {
+        io::BufferedWriter writer(target);
+        for (int i = 0; i < 100; i++)
+            *writer.write_text("ab\n");
+        test::equal(target.calls, 0);
+        *writer.flush();
+        test::equal(target.calls, 1);
+        *writer.write_text("end");
+    }
+    test::equal(target.text.size(), 303u);  // the destructor wrote the rest
+
+    CountingWriter lines;
+    io::BufferedWriter writer(lines, Mode::lines);
+    *writer.write_text("a");
+    test::equal(lines.calls, 0);
+    *writer.write_text("b\nc");
+    test::equal(lines.text, "ab\nc");
+    writer.set_mode(Mode::direct);
+    *writer.write_text("d");
+    test::equal(lines.text, "ab\ncd");
+
+    String large;
+    while (large.size() < 20000)
+        large.append("0123456789");
+    CountingWriter big;
+    io::BufferedWriter big_writer(big);
+    *big_writer.write_text("<");
+    *big_writer.write_text(large);
+    *big_writer.write_text(">");
+    *big_writer.flush();
+    test::equal(big.text, text::concat("<", large, ">"));
+}};
+
+test::Case write_errors{"errors while writing", [] {
+    CountingWriter target;
+    target.limit = 5;
+    auto r = target.write_text("1234567");
+    test::check(!r && r.error().is(io::ErrorKind::no_space));
+    test::equal(target.text, "12345");
+    test::equal(r.error().message(), "no space left");
+
+    target.calls = 0;
+    test::check(!target.print("{}{}{}", 1, 2, 3));
+    test::equal(target.calls, 1);  // the rest was skipped
+
+    io::BufferedWriter writer(target);
+    test::check(bool(writer.write_text("x")));
+    test::check(!writer.flush());
+    test::check(bool(writer.flush()));  // the lost data does not stay in the way
+}};
+
+test::Case printing{"print to a writer", [] {
+    String s;
+    io::StringWriter writer(s);
+    *writer.print("{}-{}", 1, "x");
+    test::equal(s, "1-x");
+    test::check(writer.write_text("\xff").error().is_invalid_text());
+    *writer.print("{}", io::Error::unexpected_end());
+    test::equal(s, "1-xunexpected end of the data");
+}};
+
+test::Case handles{"files of the system", [] {
+    auto file = *sys::open("cxx.toml", sys::OpenMode::read);
+    io::HandleReader reader(file);
+    test::check(text::starts_with(*reader.read_text(), "[package]"));
+    *sys::close(file);
+    test::check(!reader.read_text());
+}};
