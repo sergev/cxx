@@ -46,6 +46,8 @@ come first; this file adds the details.
 - One partition holds one type, or one group of functions that belong together.
 - Long function bodies go into implementation files. Editing those recompiles one file;
   editing a partition recompiles everything that imports it.
+- Helpers that a template or an `inline` function uses must not be `static`, because other
+  files need them too. Without `export` they are still invisible outside the package.
 - Code for one system is in files called `*.macos.*` and `*.linux.*`, and only in `sys`.
 
 ## `inline`

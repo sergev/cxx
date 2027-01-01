@@ -3,3 +3,5 @@ export module core;
 
 export import :language;
 export import :types;
+export import :panic;
+export import :str;
