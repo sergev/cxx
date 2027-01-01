@@ -16,8 +16,12 @@ io = "0.1"
 fs = "0.1"
 process = "0.1"
 crypto = "0.1"
+http = "0.1"
 json = "0.1"
+sync = "0.1"
+thread = "0.1"
 toml = "0.1"
+x509 = "0.1"
 zlib = "0.1"
 
 [dev-dependencies]

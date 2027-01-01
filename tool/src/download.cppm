@@ -1,4 +1,4 @@
-// Gets files from a web server, with the program `curl`. See docs/repository.md.
+// Gets files from a web server, with the package `http`. See docs/repository.md.
 export module cxx:download;
 
 import core;
@@ -27,7 +27,8 @@ struct DownloadResult {
 Str check_address(Str address);
 
 // Gets several files at once, of at most `limit` bytes each. Returns a result for each of them. If
-// it is not `ok`, the file may contain anything or not exist. Fails if `curl` cannot be used.
+// it is not `ok`, the file may contain anything or not exist. Fails if the files cannot be written, or
+// if it is not known whom to trust.
 Result<Vec<DownloadResult>> download(Str address, const Vec<Download>& files, usize limit);
 
 }  // namespace cxx

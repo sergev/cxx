@@ -50,9 +50,6 @@ struct Output {
 };
 // Runs a program in a directory; "" means the current one. Its input is empty.
 Result<Output> capture(Str program, const Vec<String>& arguments, Str directory = "");
-// Runs the same program several times, with different arguments and up to `at_once` at the same
-// time. Each one may write only a few lines.
-Result<Vec<Output>> capture_all(Str program, const Vec<Vec<String>>& arguments, usize at_once);
 enum class Stdout : u8 { inherit, to_stderr };
 Result<i32> run(Str program, const Vec<String>& arguments, Str directory = "",
                 Stdout out = Stdout::inherit);

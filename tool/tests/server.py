@@ -1,13 +1,16 @@
 # A web server for the end-to-end tests. Writes the number of its port to `port` and the path of
 # each request to `requests`, both in the current directory.
 #
-#   python3 server.py <directory>
+#   python3 server.py <directory> [<certificate and key>]
+#
+# With a certificate, it speaks HTTPS.
 #
 # If there is a file `status`, every answer has the status in it. "cut" means that the connection
 # is lost after a half of the file, and "once 503" that only the next answer has this status.
 import http.server
 import io
 import os
+import ssl
 import sys
 import zipfile
 
@@ -57,6 +60,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+if len(sys.argv) > 2:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(sys.argv[2])
+    server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
 with open("port.new", "w") as file:
     file.write(str(server.server_port))
 os.rename("port.new", "port")

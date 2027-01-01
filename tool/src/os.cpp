@@ -114,53 +114,6 @@ Result<Output> capture(Str program, const Vec<String>& arguments, Str directory)
                   String::from_utf8_lossy(result->error)};
 }
 
-static Result<String> read_pipe(Option<process::PipeReader>& pipe, Str program) {
-    Vec<u8> data;
-    u8 buffer[1024];
-    for (;;) {
-        auto size = pipe->read(buffer);
-        if (!size)
-            return failure("run", program, size.error());
-        if (*size == 0)
-            return String::from_utf8_lossy(data);
-        data.append(Span<const u8>(buffer, *size));
-    }
-}
-
-Result<Vec<Output>> capture_all(Str program, const Vec<Vec<String>>& arguments, usize at_once) {
-    Vec<Output> outputs;
-    Deque<process::Child> running;
-    Option<Error> problem;
-    usize next = 0;
-    // Waits for all that were started, even after a problem.
-    while (!running.is_empty() || (next < arguments.size() && !problem)) {
-        if (running.size() < at_once && next < arguments.size() && !problem) {
-            auto child = command(program, arguments[next++], "")
-                             .input(process::Stream::none())
-                             .output(process::Stream::pipe())
-                             .error(process::Stream::pipe())
-                             .start();
-            if (child)
-                running.push_back(*core::move(child));
-            else
-                problem = failure("run", program, child.error());
-            continue;
-        }
-        process::Child child = *running.pop_front();
-        auto out = read_pipe(child.output, program), err = read_pipe(child.error, program);
-        auto status = child.wait();
-        if (!out || !err)
-            problem = !out ? out.error() : err.error();
-        else if (!status)
-            problem = failure("run", program, status.error());
-        else
-            outputs.push({status->shell_code(), *core::move(out), *core::move(err)});
-    }
-    if (problem)
-        return *core::move(problem);
-    return outputs;
-}
-
 Result<i32> run(Str program, const Vec<String>& arguments, Str directory, Stdout out) {
     auto c = command(program, arguments, directory);
     if (out == Stdout::to_stderr)

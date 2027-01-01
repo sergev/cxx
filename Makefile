@@ -8,7 +8,8 @@
 #
 # make publish  -- put the library packages into the local repository in ~/.cxx
 #
-# make install  -- install the tool to /usr/local/bin; PREFIX=... selects another place
+# make install  -- install the tool to /usr/local/bin, and the licenses of its parts to
+#                  /usr/local/share/doc/cxx; PREFIX=... selects another place
 #
 # make update   -- write the Ninja files in tool/bootstrap again, after source files were added,
 #                  removed or renamed, or import something else
@@ -50,6 +51,10 @@ publish: $(CXX_TOOL)
 install: $(CXX_TOOL)
 	mkdir -p "$(DESTDIR)$(PREFIX)/bin"
 	install -m 755 "$(CXX_TOOL)" "$(DESTDIR)$(PREFIX)/bin/cxx"
+	mkdir -p "$(DESTDIR)$(PREFIX)/share/doc/cxx"
+	install -m 644 LICENSE "$(DESTDIR)$(PREFIX)/share/doc/cxx/LICENSE"
+	for name in crypto tls x509 zlib; do install -m 644 packages/$$name/LICENSE \
+		"$(DESTDIR)$(PREFIX)/share/doc/cxx/LICENSE.$$name"; done
 
 update: $(CXX_TOOL)
 	tool/bootstrap/update-bootstrap.sh

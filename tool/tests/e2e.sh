@@ -654,18 +654,18 @@ test_publish() {
     contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
 }
 
-# serve [directory]: make $PWD/home/repo, or a directory next to `home`, available on a server, and
-# use only that from now on
+# serve [directory [certificate]]: make $PWD/home/repo, or a directory next to `home`, available on a
+# server, and use only that from now on. With a certificate, which has the key too, it is secure.
 serve() {
     mkdir server
-    (cd server && exec python3 "$tests/server.py" "../${1:-home/repo}") &
+    (cd server && exec python3 "$tests/server.py" "../${1:-home/repo}" ${2:+"$2"}) &
     server=$!
     trap 'kill $server' EXIT
     while [ ! -e server/port ]; do
         kill -0 $server || fail "the server does not start"
         sleep 0.1
     done
-    address=http://127.0.0.1:$(cat server/port)
+    address=http${2:+s}://127.0.0.1:$(cat server/port)
     printf '[repository]\ndefault = "%s/"\n' "$address" >home/config.toml
 }
 
@@ -719,7 +719,7 @@ test_remote_index() {
     done
     echo cut >"$served/status"
     expect 11 "$cxx" run
-    contains "$err" "note: curl says: curl: (18)"
+    contains "$err" "note: only a part of the file has arrived"
     rm "$served/status"
 
     # Other answers
@@ -802,7 +802,7 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
     contains "$err" "$url: error: the files of 'low' 0.1.0 are missing in the repository"
     mv hidden "$CXX_HOME/repo/packages/low/0.1.0"
     echo cut >"$served/status"
-    broken "cannot download '$url'" "curl says: curl: (18)"
+    broken "cannot download '$url'" "only a part of the file has arrived"
     rm "$served/status"
     expect 11 "$cxx" run
 }
@@ -822,20 +822,17 @@ test_without_network() {
     wait $server
     trap - EXIT
 
-    # With a lock file, nothing is asked: this curl would leave a trace.
-    mkdir bin
-    printf '#!/bin/sh\ntouch "%s/used"\nexit 7\n' "$PWD" >bin/curl
-    chmod +x bin/curl
+    # With a lock file, nothing is asked: there would be a warning.
     cd app
     rm -r build
-    expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run
+    expect 11 "$cxx" run
     equal "$err" ""
-    expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run --release
+    expect 11 "$cxx" run --release
+    equal "$err" ""
     # A clean copy of the project, as on a build server with a filled cache
     mkdir ../copy
     cp -R cxx.toml cxx.lock src ../copy
-    (cd ../copy && expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run) || exit 1
-    [ ! -e ../used ] || fail "curl was used"
+    (cd ../copy && expect 11 "$cxx" run && equal "$err" "") || exit 1
 
     # A new project with packages that are in the cache: a warning, and only one.
     cd ..
@@ -910,15 +907,46 @@ test_remote_failures() {
     contains "$err" "'low' 0.1.1 in the repository is not the same as in cxx.lock"
     cp ../low.toml "$CXX_HOME/repo/index/low.toml"
     expect 2 "$cxx" run
+}
 
-    # No curl
-    rm -r "$CXX_HOME/index"
-    mkdir ../bin
-    for program in clang++ ninja uname; do
-        ln -s "$(command -v $program)" ../bin/$program 2>/dev/null
+test_secure_server() {
+    own_home
+    release low 0.1.0 3
+    program low 0.1
+    for name in good other; do
+        openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$name" -keyout $name.key -out $name.pem \
+            -addext "subjectAltName=IP:127.0.0.1" 2>/dev/null || fail "no certificate"
     done
-    expect 1 env PATH="$PWD/../bin" "$cxx" run
-    contains "$err" "packages come from '$address', but the program 'curl' is not found"
+    cat good.pem good.key >both.pem
+    serve home/repo "$PWD/both.pem"
+    served=$PWD/server
+    cd app
+    unset CURL_CA_BUNDLE
+    export SSL_CERT_FILE=$PWD/../good.pem
+
+    # Nothing but the compiler and Ninja is needed.
+    mkdir ../bin
+    for program in clang++ clang-scan-deps ld.lld ninja; do
+        path=$(command -v $program) || path=$(brew --prefix llvm 2>/dev/null)/bin/$program
+        [ ! -x "$path" ] || ln -s "$path" ../bin/$program
+    done
+    expect 3 env PATH="$PWD/../bin:/usr/bin:/bin" "$cxx" run
+    equal "$(requested)" "/index/low.toml /packages/low/0.1.0.zip "
+
+    # A false server is not asked for anything, and there is no way around it: the index in the cache
+    # would hide the problem.
+    rm -r cxx.lock "$CXX_HOME/packages"
+    for file in ../other.pem ../none.pem; do
+        expect 1 env SSL_CERT_FILE=$file "$cxx" build
+        equal "$(requested)" ""
+    done
+    contains "$err" "error: cannot make a secure connection to '$address'"
+    contains "$err" "note: cannot read '../none.pem': file not found"
+    expect 1 env SSL_CERT_FILE=../other.pem "$cxx" build
+    contains "$err" "error: cannot download '$address/index/low.toml'"
+    contains "$err" "the certificate is not signed by a known authority"
+    expect 3 "$cxx" run
+    equal "$(requested)" "/index/low.toml /packages/low/0.1.0.zip "
 }
 
 test_site() {
