@@ -1,0 +1,116 @@
+// Not exported: system calls of the Linux kernel. Their numbers depend on the processor.
+module sys:system;
+
+import core;
+import :error;
+
+using core::i32, core::i64, core::u16, core::u32, core::u64, core::isize, core::usize;
+
+#if defined(__aarch64__)
+
+enum class Call : long {
+    unlinkat = 35, mkdirat = 34, renameat = 38, ioctl = 29, openat = 56, close = 57, lseek = 62,
+    read = 63, write = 64, exit_group = 94, clock_gettime = 113, tgkill = 131, getpid = 172,
+    gettid = 178, munmap = 215, mmap = 222, statx = 291,
+};
+
+inline long raw_call(Call number, long a, long b, long c, long d, long e, long f) {
+    register long x8 asm("x8") = static_cast<long>(number);
+    register long x0 asm("x0") = a;
+    register long x1 asm("x1") = b;
+    register long x2 asm("x2") = c;
+    register long x3 asm("x3") = d;
+    register long x4 asm("x4") = e;
+    register long x5 asm("x5") = f;
+    asm volatile("svc #0"
+                 : "+r"(x0)
+                 : "r"(x8), "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5)
+                 : "memory", "cc");
+    return x0;
+}
+
+#elif defined(__x86_64__)
+
+enum class Call : long {
+    read = 0, write = 1, close = 3, lseek = 8, mmap = 9, munmap = 11, ioctl = 16, getpid = 39,
+    gettid = 186, clock_gettime = 228, exit_group = 231, tgkill = 234, openat = 257, mkdirat = 258,
+    unlinkat = 263, renameat = 264, statx = 332,
+};
+
+inline long raw_call(Call number, long a, long b, long c, long d, long e, long f) {
+    register long r10 asm("r10") = d;
+    register long r8 asm("r8") = e;
+    register long r9 asm("r9") = f;
+    long result;
+    asm volatile("syscall"
+                 : "=a"(result)
+                 : "a"(static_cast<long>(number)), "D"(a), "S"(b), "d"(c), "r"(r10), "r"(r8), "r"(r9)
+                 : "rcx", "r11", "memory");
+    return result;
+}
+
+#endif
+
+inline long word(const void* pointer) { return reinterpret_cast<long>(pointer); }
+inline long word(long number) { return number; }
+
+// "The current directory", for calls that take a path relative to an open directory.
+inline constexpr int here = -100;
+
+struct TimeSpec {
+    i64 seconds;
+    i64 nanoseconds;
+};
+
+// The result of statx, which is the same on every processor.
+struct Stat {
+    struct Time {
+        i64 seconds;
+        u32 nanoseconds;
+        i32 spare;
+    };
+    u32 mask, block_size;
+    u64 attributes;
+    u32 links, user, group;
+    u16 mode, spare;
+    u64 inode, size, blocks, attributes_mask;
+    Time accessed, created, changed, modified;
+    u64 rest[16];
+};
+static_assert(sizeof(Stat) == 256);
+
+sys::Error error_from(i32 code) {
+    using enum sys::ErrorKind;
+    switch (code) {
+    case 1: case 13: return {permission_denied, code};
+    case 2: return {not_found, code};
+    case 4: return {interrupted, code};
+    case 11: return {would_block, code};
+    case 12: return {out_of_memory, code};
+    case 17: return {already_exists, code};
+    case 20: return {not_directory, code};
+    case 21: return {is_directory, code};
+    case 22: case 36: return {invalid_input, code};
+    case 23: case 24: return {too_many_files, code};
+    case 28: case 122: return {no_space, code};
+    case 30: return {read_only, code};
+    case 32: return {broken_pipe, code};
+    case 38: case 95: return {unsupported, code};
+    case 39: return {directory_not_empty, code};
+    case 110: return {timed_out, code};
+    default: return {other, code};
+    }
+}
+
+// Makes a system call, and again if a signal interrupts it.
+template <class... Args>
+sys::Result<long> call(Call number, Args... args) {
+    long all[6] = {word(args)...};
+    for (;;) {
+        long result = raw_call(number, all[0], all[1], all[2], all[3], all[4], all[5]);
+        if (result >= 0 || result < -4095)
+            return result;
+        if (result != -4)
+            return error_from(static_cast<i32>(-result));
+    }
+}

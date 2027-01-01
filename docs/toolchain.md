@@ -224,8 +224,8 @@ Clang emits calls to these even when the source does not mention them. "Supply" 
 | `fmod`, and `floor` on `x86_64` | in `libSystem` | `math` |
 | `__cxa_thread_atexit`, for `thread_local` destructors | not needed | with threads |
 
-Simple versions of everything marked "supply", except the conversions to and from `double`,
-were run on all three targets at `-O0`, `-O2` and `-O3`.
+Everything marked "supply" is in `packages/sys/src/runtime.cpp` and `runtime.linux.cpp`, and
+is tested on all three targets in debug and release builds.
 
 - **Keep the static-variable guards.** `-fno-threadsafe-statics` would remove them, but
   would also make such variables unsafe once there are threads.
