@@ -1190,7 +1190,7 @@ test_toolchain_errors() {
     printf '#!/bin/sh\necho clang version 18.1.0\n' >old/clang++
     chmod +x old/clang++
     CXX_LLVM=$PWD/old expect 1 "$cxx" build
-    contains "$err" "is version 18, but 23 or later is needed"
+    contains "$err" "is version 18, but 21 or later is needed"
 }
 
 test_unusual_directory_name() {

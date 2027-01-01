@@ -10,7 +10,8 @@ import text;
 
 namespace cxx {
 
-static constexpr i32 min_clang = 23;
+static constexpr i32 min_clang = 21;
+static constexpr i32 preferred_clang = 23;  // used even if `clang++` is another version
 static constexpr i32 min_ninja_minor = 11;  // of version 1
 
 // The number at the start of a text. 0 if there is none.
@@ -50,13 +51,17 @@ static Vec<String> candidates() {
     if (auto chosen = env::variable("CXX_LLVM"))
         return strings({*chosen});
     Vec<String> directories;
-    for (Str name : strings({fmt::format("clang++-{}", min_clang), "clang++"}))
+    auto names = strings({fmt::format("clang++-{}", preferred_clang), "clang++"});
+    for (i32 version = preferred_clang - 1; version >= min_clang; version--)
+        names.push(fmt::format("clang++-{}", version));
+    for (Str name : names)
         if (auto program = process::find_program(name))
             // The other programs are next to the real file, not next to a link to it.
             if (auto real = os::real_path(*program))
                 directories.emplace(*fs::parent(*real));
-    append(directories, {"/opt/homebrew/opt/llvm/bin", "/usr/local/opt/llvm/bin",
-                         fmt::format("/usr/lib/llvm-{}/bin", min_clang)});
+    append(directories, {"/opt/homebrew/opt/llvm/bin", "/usr/local/opt/llvm/bin"});
+    for (i32 version = preferred_clang; version >= min_clang; version--)
+        directories.push(fmt::format("/usr/lib/llvm-{}/bin", version));
     return directories;
 }
 
@@ -135,7 +140,9 @@ Result<Toolchain> find_toolchain() {
 
 Vec<String> Toolchain::compile_flags(const Profile& profile) const {
     auto flags = strings({"--no-default-config", "-std=c++23", "-nostdinc", "-fno-exceptions",
-                          "-fno-rtti", "-fno-math-errno"});
+                          "-fno-rtti", "-fno-math-errno",
+                          // The default since Clang 22; docs/toolchain.md.
+                          "-fmodules-reduced-bmi"});
     if (os::is_macos)
         append(flags, {"-isysroot", sdk});
     else if (os::is_arm64)

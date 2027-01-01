@@ -8,7 +8,7 @@ or libc). [README.md](README.md) has the design, `docs/` the specifications, and
 
 ## Commands
 
-Needs upstream Clang 23 or later and Ninja ([docs/toolchain.md](docs/toolchain.md)).
+Needs upstream Clang 21 or later and Ninja ([docs/toolchain.md](docs/toolchain.md)).
 
 ```
 make                                  # build the tool: tool/build/cxx, about 10 seconds

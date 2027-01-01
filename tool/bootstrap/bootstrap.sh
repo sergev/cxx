@@ -26,8 +26,9 @@ if [ -n "${CXX_LLVM:-}" ]; then
     set -- "$CXX_LLVM/clang++"
 else
     set -- "$(command -v clang++-23)" "$(command -v clang++)" \
+        "$(command -v clang++-22)" "$(command -v clang++-21)" \
         /opt/homebrew/opt/llvm/bin/clang++ /usr/local/opt/llvm/bin/clang++ \
-        /usr/lib/llvm-23/bin/clang++
+        /usr/lib/llvm-23/bin/clang++ /usr/lib/llvm-22/bin/clang++ /usr/lib/llvm-21/bin/clang++
 fi
 clang=
 for candidate; do
@@ -37,16 +38,17 @@ for candidate; do
     Apple*) continue ;;
     esac
     major=$(echo "$version" | sed -n 's/.*clang version \([0-9]*\).*/\1/p')
-    if [ "${major:-0}" -ge 23 ]; then
+    if [ "${major:-0}" -ge 21 ]; then
         clang=$candidate
         break
     fi
 done
-[ -n "$clang" ] || fail "Clang 23 or later is not found"
+[ -n "$clang" ] || fail "Clang 21 or later is not found"
 command -v ninja >/dev/null || fail "Ninja is not found"
 
 # The same flags as in src/toolchain.cpp, but with less optimization.
-flags="--no-default-config -std=c++23 -nostdinc -fno-exceptions -fno-rtti -fno-math-errno -O1"
+flags="--no-default-config -std=c++23 -nostdinc -fno-exceptions -fno-rtti -fno-math-errno"
+flags="$flags -fmodules-reduced-bmi -O1"
 case $(uname -s) in
 Darwin)
     system=macos

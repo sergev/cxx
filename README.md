@@ -66,7 +66,7 @@ Hello, world!
 
 ### Requirements
 
-It supports Clang only, on macOS 14.4 or later and on Linux. It needs upstream LLVM 23 or
+It supports Clang only, on macOS 14.4 or later and on Linux. It needs upstream LLVM 21 or
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
@@ -140,7 +140,7 @@ configurations never picks up a stale file.
 Every package is compiled with these base flags:
 
 ```
--std=c++23 -nostdinc -fno-exceptions -fno-rtti -fno-math-errno
+-std=c++23 -nostdinc -fno-exceptions -fno-rtti -fno-math-errno -fmodules-reduced-bmi
 ```
 
 The language standard is the same for every package in a build, because Clang does not

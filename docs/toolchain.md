@@ -7,14 +7,15 @@ Clang 23.1.8 unless it says otherwise.
 
 | Tool | Minimum |
 |---|---|
-| Clang, with `clang-scan-deps` | 23 |
+| Clang, with `clang-scan-deps` | 21 |
 | LLD (Linux only) | same as Clang |
 | Ninja | 1.11 |
 
-Clang 23 is the oldest version tested, not the oldest that could work. Raise the minimum
+Clang 21 is the oldest version tested, not the oldest that could work. It was tried with 21.1.8
+on Ubuntu 26.04, on `x86_64` only; CI uses Clang 23. Raise the minimum
 deliberately, and never above what the package managers below provide.
 
-The library relies on these C++23 features, all of which Clang 23 supports: deducing
+The library relies on these C++23 features, all of which Clang 21 supports: deducing
 `this`, `if consteval`, temporaries that live for the whole range-`for` loop, static
 `operator()`, `operator[]` with several arguments, and `[[assume]]`.
 
@@ -45,6 +46,12 @@ sudo apt install clang-tools-23 ninja-build
 `clang++-23`. `g++` provides the C library and the C++ library for building the tool
 itself. These steps were tried on Debian 13.
 
+Ubuntu 26.04 has Clang 21 in its own packages, which is enough:
+
+```
+sudo apt install clang-21 clang-tools-21 lld-21 ninja-build
+```
+
 ## Compiling modules
 
 A library `greet` has an interface `lib.cppm` and a partition `parse.cppm`, and `main.cpp`
@@ -72,6 +79,9 @@ clang++ -nostdlib++ greet-parse.o greet.o main.o -o hello
   after its `.pcm` was made, or if the `.pcm` was built with another `-O` level or other
   `-D` options. `cxx` must track this itself.
 - **Clang does notice a different `-std`,** and refuses to load the module.
+- **Always use `-fmodules-reduced-bmi`.** It is the default since Clang 22. Without it, Clang 21
+  makes the object file of an interface from its `.pcm` and not from the source. This loses `asm`
+  outside of functions without a warning, and puts the name of the `.pcm` into the program.
 - **The output is repeatable.** Compiling the same file twice gives identical `.pcm` files.
 
 ## Scanning dependencies
@@ -253,11 +263,11 @@ Two flags avoid further calls:
 
 ## How `cxx` finds the compiler
 
-`cxx` uses the first directory that has Clang 23 or later with `clang-scan-deps` (and, on
+`cxx` uses the first directory that has Clang 21 or later with `clang-scan-deps` (and, on
 Linux, `ld.lld`) next to it:
 
 1. the directory in the environment variable `CXX_LLVM`; if it is set, no other is tried
-2. the directory of `clang++-23`, then of `clang++`, in `PATH`
+2. the directory of `clang++-23`, then of `clang++`, `clang++-22` and `clang++-21`, in `PATH`
 3. the usual places for Homebrew and for the packages from apt.llvm.org
 
 Ninja is taken from `PATH`. On macOS the SDK comes from `SDKROOT` or `xcrun`.

@@ -5,7 +5,8 @@ import core;
 import :map;
 
 struct Nothing {
-    friend bool operator==(Nothing, Nothing) { return true; }
+    // Not a friend: importers do not see this type, and Clang 21 would not find the operator.
+    bool operator==(const Nothing&) const { return true; }
 };
 
 export namespace collections {
