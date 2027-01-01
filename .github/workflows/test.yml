@@ -35,5 +35,7 @@ jobs:
         run: tool/tests/e2e.sh
       - name: Test the library packages and the parts of the tool
         run: packages/test.sh && packages/test.sh --release
-      - name: Test TLS and HTTP with other programs
-        run: packages/tls/tests/interop.py && packages/http/tests/interop.py
+      - name: Test TLS with other programs
+        run: packages/tls/tests/interop.py
+      - name: Test HTTP with TLS and proxies
+        run: packages/http/tests/interop.py

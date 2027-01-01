@@ -170,7 +170,9 @@ for version in "-tls1_3", "-tls1_2":
     tests[f"openssl {version} other host"] = with_openssl([version], fails("for another name"), host="other.example")
 tests["openssl no common cipher"] = with_openssl(["-tls1_2", "-cipher", "ECDHE-ECDSA-AES128-SHA"], fails("nothing that both sides support"))
 tests["openssl no exchange"] = with_openssl(["-tls1_2", "-cipher", "AES128-GCM-SHA256"], fails("nothing that both sides support"), "rsa2048")
-tests["openssl no extended secret"] = with_openssl(["-tls1_2", "-no_ems"], succeeds())
+if b"-no_ems" in subprocess.run(["openssl", "s_server", "-help"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout:
+    # OpenSSL 3.0 cannot do it. The other server has the same test, "not extended".
+    tests["openssl no extended secret"] = with_openssl(["-tls1_2", "-no_ems"], succeeds())
 
 # The other server
 
