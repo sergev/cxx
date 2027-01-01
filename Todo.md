@@ -49,7 +49,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `io` and `test`
 
-- [ ] **2.19** `test`: self-registering `Case`, assertions, filter and summary.
 - [ ] **2.20** `cxx test [filter]`: read `[dev-dependencies]`, generate `main`, build all of
       `tests/` into one program, return nonzero on failure. Decide how a panic in one
       test is reported.

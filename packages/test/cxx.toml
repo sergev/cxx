@@ -1,0 +1,12 @@
+[package]
+name = "test"
+version = "0.1.0"
+description = "Test cases and assertions"
+license = "MIT"
+
+[dependencies]
+core = { path = "../core" }
+sys = { path = "../sys" }
+text = { path = "../text" }
+fmt = { path = "../fmt" }
+io = { path = "../io" }
