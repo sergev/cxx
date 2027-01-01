@@ -14,11 +14,9 @@ release that others can try, then what they need every day, then packages by oth
 
 After this, published versions never change. So everything that is hard to change comes first.
 
-- [ ] **A1** Write three programs of a few hundred lines with the library from the web, each in its
-      own directory outside this repository: for example a `grep`, a downloader, and a server that
-      answers over TCP. Write down what is missing or awkward.
-- [ ] **A2** Review the exported names of all packages with that list, and with
-      [docs/style.md](docs/style.md). Change now what would break users later.
+- [ ] **A2** Go through [docs/findings.md](docs/findings.md), and review the exported names of all
+      packages with it and with [docs/style.md](docs/style.md). Change now what would break users
+      later, and the output of the tool after a compile error.
 - [ ] **A3** Add a `LICENSE` to the 19 library packages without one, and to `json` and `toml`,
       because an archive is all that a user gets. Let `cxx publish` warn if there is none.
 - [ ] **A4** Decide how versions work after 0.1.0: when a package gets a new one, whether all get it
@@ -94,7 +92,7 @@ from the network with this code.
 
 ## Stage E: A wider library
 
-Take what the programs of A1 and the first users miss most; this is only a guess.
+Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
 - [ ] **E1** `http`: other methods than GET, own headers, and compressed answers.
 - [ ] **E2** `time`: the local time, and the rules for summer time.
@@ -104,7 +102,7 @@ Take what the programs of A1 and the first users miss most; this is only a guess
 - [ ] **E6** Signals and the size of the terminal, for interactive programs.
 - [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.
 
-**Done when** the programs of A1 use these packages instead of their own code.
+**Done when** the three programs in `docs/findings.md` use these packages instead of their own code.
 
 ## Open questions
 
