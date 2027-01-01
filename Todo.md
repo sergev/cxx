@@ -33,7 +33,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Resolving and fetching
 
-- [ ] **3.4** Read `~/.cxx/config.toml` and the index of a local repository.
 - [ ] **3.5** Implement minimal version selection. Name both packages on a conflict.
 - [ ] **3.6** Write and read `cxx.lock`. Keep locked versions until the manifest changes.
 - [ ] **3.7** Skip yanked versions unless they are already locked.
