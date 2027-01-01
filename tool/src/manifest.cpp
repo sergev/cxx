@@ -90,7 +90,7 @@ public:
         for (auto r : {load_package(*package),
                        load_dependencies(root.find("dependencies"), manifest.dependencies),
                        load_dependencies(root.find("dev-dependencies"), manifest.dev_dependencies),
-                       load_features(root.find("features")), check_targets(root.find("target")),
+                       load_features(root.find("features")), load_targets(root.find("target")),
                        check_profiles(root.find("profile"))})
             if (!r)
                 return r.error();
@@ -235,7 +235,7 @@ private:
         return {};
     }
 
-    Result<void> check_targets(const toml::Value* targets) {
+    Result<void> load_targets(const toml::Value* targets) {
         if (!targets)
             return {};
         if (auto r = allow(*targets, "[target]", {"macos", "linux"}); !r)
@@ -249,11 +249,16 @@ private:
             for (const auto& part : member.members) {
                 if (auto r = expect(part, Kind::table); !r)
                     return r;
-                std::vector<Dependency> list;
+                auto& list = member.key == "macos" ? manifest.macos_dependencies
+                                                   : manifest.linux_dependencies;
                 if (auto r = load_dependencies(&part, list); !r)
                     return r;
+                for (const auto& dependency : list)
+                    for (const auto& common : manifest.dependencies)
+                        if (common.name == dependency.name)
+                            return error(dependency.line, "dependency '" + dependency.name +
+                                                              "' is already in [dependencies]");
             }
-            not_supported(member.line, section);
         }
         return {};
     }

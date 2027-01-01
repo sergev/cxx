@@ -698,6 +698,30 @@ int main() { return 10 + low::value(); }
     contains "$err" "../mid/cxx.toml:6: error: package 'low' has no feature 'zwei'"
 }
 
+test_dependencies_for_one_system() {
+    own_home
+    release mac 0.1.0 20
+    release lin 0.1.0 30
+    release mid 0.1.0 5
+    sed -i.bak 's/0.1.0/0.1.1/' mid/cxx.toml
+    printf '[target.macos.dependencies]\nmac = "0.1"\n[target.linux.dependencies]\nlin = "0.1"\n' >>mid/cxx.toml
+    printf 'module mid;\nimport mac;\nint mid::value() { return mac::value(); }\n' >mid/src/value.macos.cpp
+    printf 'module mid;\nimport lin;\nint mid::value() { return lin::value(); }\n' >mid/src/value.linux.cpp
+    printf 'export module mid;\nexport namespace mid { int value(); }\n' >mid/src/lib.cppm
+    (cd mid && expect 0 "$cxx" publish) || exit 1
+    program mid 0.1.1
+    cd app
+    if [ "$(uname)" = Darwin ]; then
+        expect 20 "$cxx" run
+        [ ! -e "$CXX_HOME/packages/lin" ] || fail "fetched a package for another system"
+    else
+        expect 30 "$cxx" run
+        [ ! -e "$CXX_HOME/packages/mac" ] || fail "fetched a package for another system"
+    fi
+    # the lockfile is the same on both
+    equal "$(locked)" "lin 0.1.0 mac 0.1.0 mid 0.1.1 "
+}
+
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
     own_home

@@ -39,7 +39,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Rest of the manifest
 
-- [ ] **3.14** `[target.<os>.dependencies]`.
 - [ ] **3.15** `[profile.*]` settings.
 - [ ] **3.16** Build the programs in `examples/`.
 - [ ] **3.17** Test resolution with made-up repositories: shared dependencies, conflicts,

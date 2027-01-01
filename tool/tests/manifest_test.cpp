@@ -41,7 +41,8 @@ debug = false
     CHECK_EQUAL(r->find_dependency("core")->version, "0.1");
     CHECK_EQUAL(r->find_dependency("text")->path, "../text");
     CHECK_EQUAL(r->find_dependency("color")->tag, "v0.3.0");
-    CHECK(!r->find_dependency("test"));
+    CHECK(!r->find_dependency("test") && r->find_dependency("test", true));
+    CHECK(r->macos_dependencies.empty() && r->linux_dependencies.size() == 1);
     CHECK(r->features.size() == 2 && r->find_feature("unicode") && !r->find_feature("x"));
 }
 
@@ -83,6 +84,8 @@ TEST(manifest_errors) {
     CHECK_EQUAL(error(package + "[features]\na = [\"b\"]\n"),
                 "5: feature 'a' must list names of other features");
     CHECK_EQUAL(error(package + "[target.windows]\n"), "4: unknown key 'windows' in [target]");
+    CHECK_EQUAL(error(package + "[dependencies]\na = \"1\"\n[target.linux.dependencies]\na = \"1\"\n"),
+                "7: dependency 'a' is already in [dependencies]");
     CHECK_EQUAL(error(package + "[profile.release]\nopt-level = 4\n"),
                 "5: 'opt-level' must be from 0 to 3");
 }
