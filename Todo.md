@@ -32,9 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.5** Find out how to get placement `new`, and source locations for panics,
-      without adding to `std`. Try `__builtin_FILE()` and `__builtin_LINE()` as default
-      arguments.
 - [ ] **0.6** On macOS, link with `-nostdlib++` and print using only declarations written
       by hand, with no system headers.
 - [ ] **0.7** On Linux, do the same with no libc: own `_start`, raw system calls, static

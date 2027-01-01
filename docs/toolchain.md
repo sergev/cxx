@@ -110,3 +110,51 @@ coroutine were compiled and run at `-O0` and `-O2`, in a file that imports the m
   their ordinary symbol names and do not belong to `core`.
 - Structured bindings work on structs with public members. Other types would need
   `std::tuple_size` and `std::tuple_element`, so avoid needing them.
+
+## Placement `new`
+
+Placement `new` is a function in the global namespace, so nothing has to be added to `std`.
+`core` exports it:
+
+```cpp
+export extern "C++" {
+    inline constexpr void* operator new(decltype(sizeof(0)), void* p) noexcept { return p; }
+    inline constexpr void operator delete(void*, void*) noexcept {}
+}
+```
+
+It cannot be used at compile time in C++23; only `std::construct_at` can. Types that must
+work in `constexpr` code, such as `Option`, should keep the value in a `union` member and
+start its life in a constructor initializer. This was tried and works.
+
+## Source locations
+
+`__builtin_source_location()` needs `std::source_location`, but the separate built-ins do
+not. As default arguments they give the caller's position:
+
+```cpp
+struct Location {
+    const char* file;
+    unsigned line;
+    const char* function;
+    static consteval Location here(const char* file = __builtin_FILE(),
+                                   unsigned line = __builtin_LINE(),
+                                   const char* function = __builtin_FUNCTION()) {
+        return {file, line, function};
+    }
+};
+
+[[noreturn]] void panic(Str message, Location at = Location::here());
+```
+
+- It works across modules, in templates, and for `operator[]`, which may have default
+  arguments since C++23. Other operators, such as `*` and `->`, may not, so they cannot
+  report the caller's position this way.
+- `__builtin_FILE()` is the path exactly as given to the compiler. Pass relative paths, so
+  that the output does not depend on where the project is.
+
+## Inlining across modules
+
+A function defined inside a class is **not** implicitly `inline` in a module, and its body
+is not available to importing files. Even at `-O2`, calls to it are real calls. Mark small
+functions `inline` or `constexpr`; templates need nothing.
