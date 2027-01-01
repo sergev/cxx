@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "manifest.hpp"
 #include "result.hpp"
 
 struct Toolchain {
@@ -15,7 +16,7 @@ struct Toolchain {
     std::string sdk;      // macOS only
 
     // Flags for every compile command.
-    std::vector<std::string> compile_flags(bool release) const;
+    std::vector<std::string> compile_flags(const Profile& profile) const;
     // Flags for the link command. `has_startup` tells whether the program contains the
     // package `sys`, which on Linux takes the place of libc.
     std::vector<std::string> link_flags(bool has_startup) const;

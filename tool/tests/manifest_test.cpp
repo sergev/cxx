@@ -42,6 +42,8 @@ debug = false
     CHECK_EQUAL(r->find_dependency("text")->path, "../text");
     CHECK_EQUAL(r->find_dependency("color")->tag, "v0.3.0");
     CHECK(!r->find_dependency("test") && r->find_dependency("test", true));
+    CHECK(r->release_profile.opt_level == 3 && !r->release_profile.debug);
+    CHECK(r->debug_profile.opt_level == 0 && r->debug_profile.debug);
     CHECK(r->macos_dependencies.empty() && r->linux_dependencies.size() == 1);
     CHECK(r->features.size() == 2 && r->find_feature("unicode") && !r->find_feature("x"));
 }

@@ -48,7 +48,7 @@ Result<std::vector<ModuleInfo>> scan(const Toolchain& toolchain, const std::stri
                                      const std::string& database) {
     std::string entries;
     for (const auto& [file, flags] : files) {
-        std::vector<std::string> command = toolchain.compile_flags(false);
+        std::vector<std::string> command = toolchain.compile_flags({0, false});
         command.insert(command.end(), flags.begin(), flags.end());
         command.insert(command.begin(), toolchain.clang);
         command.insert(command.end(), {"-c", file, "-o", file + ".o"});

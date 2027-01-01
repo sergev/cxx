@@ -127,17 +127,16 @@ Result<Toolchain> find_toolchain() {
     return result;
 }
 
-std::vector<std::string> Toolchain::compile_flags(bool release) const {
+std::vector<std::string> Toolchain::compile_flags(const Profile& profile) const {
     std::vector<std::string> flags = {"--no-default-config", "-std=c++23",  "-nostdinc",
                                       "-fno-exceptions",     "-fno-rtti",   "-fno-math-errno"};
     if (os::is_macos)
         flags.insert(flags.end(), {"-isysroot", sdk});
     else if (os::is_arm64)
         flags.push_back("-mno-outline-atomics");
-    if (release)
-        flags.push_back("-O3");
-    else
-        flags.insert(flags.end(), {"-O0", "-g"});
+    flags.push_back("-O" + std::to_string(profile.opt_level));
+    if (profile.debug)
+        flags.push_back("-g");
     return flags;
 }
 

@@ -91,7 +91,7 @@ public:
                        load_dependencies(root.find("dependencies"), manifest.dependencies),
                        load_dependencies(root.find("dev-dependencies"), manifest.dev_dependencies),
                        load_features(root.find("features")), load_targets(root.find("target")),
-                       check_profiles(root.find("profile"))})
+                       load_profiles(root.find("profile"))})
             if (!r)
                 return r.error();
         return manifest;
@@ -116,13 +116,6 @@ private:
         if (member.kind == kind)
             return {};
         return error(member.line, "'" + member.key + "' must be " + toml::name(kind));
-    }
-
-    void not_supported(int line, const std::string& section) {
-        if (manifest.unsupported.empty()) {
-            manifest.unsupported = section;
-            manifest.unsupported_line = line;
-        }
     }
 
     Result<void> load_package(const toml::Value& package) {
@@ -263,7 +256,7 @@ private:
         return {};
     }
 
-    Result<void> check_profiles(const toml::Value* profiles) {
+    Result<void> load_profiles(const toml::Value* profiles) {
         if (!profiles)
             return {};
         if (auto r = allow(*profiles, "[profile]", {"debug", "release"}); !r)
@@ -280,8 +273,13 @@ private:
                     return r;
                 if (level && (part.integer < 0 || part.integer > 3))
                     return error(part.line, "'opt-level' must be from 0 to 3");
+                Profile& profile = member.key == "debug" ? manifest.debug_profile
+                                                         : manifest.release_profile;
+                if (level)
+                    profile.opt_level = static_cast<int>(part.integer);
+                else
+                    profile.debug = part.boolean;
             }
-            not_supported(member.line, section);
         }
         return {};
     }

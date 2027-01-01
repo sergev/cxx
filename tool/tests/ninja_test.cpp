@@ -28,8 +28,8 @@ TEST(ninja_file) {
     CHECK(contains(text, " -O0 -g "));
 
     plan.program = "";
-    plan.release = true;
+    plan.profile = {3, false};
     text = generate_ninja(plan, toolchain);
     CHECK(!contains(text, "Linking"));
-    CHECK(contains(text, " -O3 "));
+    CHECK(contains(text, " -O3 ") && !contains(text, " -g "));
 }

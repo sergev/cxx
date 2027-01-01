@@ -23,6 +23,12 @@ struct Feature {
     std::vector<std::string> enables{};  // other features of the package
 };
 
+// How to compile.
+struct Profile {
+    int opt_level;
+    bool debug;  // with information for a debugger
+};
+
 struct Manifest {
     std::string file;
     std::string name{};
@@ -34,10 +40,8 @@ struct Manifest {
     std::vector<Dependency> linux_dependencies{};
     std::vector<Dependency> dev_dependencies{};
     std::vector<Feature> features{};
-
-    // The first section that is valid but not supported by this version of cxx.
-    std::string unsupported{};
-    int unsupported_line = 0;
+    Profile debug_profile{0, true};
+    Profile release_profile{3, false};
 
     const Feature* find_feature(std::string_view name) const;
 

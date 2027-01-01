@@ -113,9 +113,6 @@ private:
             return blame("two different packages are called '" + manifest->name + "'",
                          "they are in '" + other->second.dir + "' and '" + from.dir + "'");
         }
-        if (!manifest->unsupported.empty())
-            return Error{manifest->unsupported + " is not supported yet", file,
-                         manifest->unsupported_line};
 
         bool is_root = from.dir == root_;
         for (const auto* list : {&manifest->dependencies, &manifest->macos_dependencies,
@@ -330,9 +327,6 @@ private:
             return Error{"this is not '" + name + "' " + entry.version.text() +
                              ", as the index of the repository says",
                          file};
-        if (!manifest->unsupported.empty())
-            return Error{manifest->unsupported + " is not supported yet", file,
-                         manifest->unsupported_line};
         return Package{*dir, *manifest, {}, name + "-" + manifest->version};
     }
 };

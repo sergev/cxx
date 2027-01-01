@@ -139,8 +139,10 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
 
     const Package& main_package = packages->back();
     // Tests have their own directory: each build removes the results that it does not use.
+    // The profile comes from the main package; those of the dependencies do not count.
     Plan plan{options.tests ? "build/test" : options.release ? "build/release" : "build/debug",
-              options.release};
+              options.release ? main_package.manifest.release_profile
+                              : main_package.manifest.debug_profile};
     if (options.tests && options.release)
         plan.directory += "-release";
     if (auto r = os::make_directories(path::join(dir, plan.directory)); !r)
@@ -173,7 +175,7 @@ Result<std::string> build(const std::string& dir, const BuildOptions& options) {
     std::string compiler = toolchain->version;
     for (const auto& flag : plan.flags)
         compiler += "\n" + flag;
-    for (const auto& flag : toolchain->compile_flags(options.release))
+    for (const auto& flag : toolchain->compile_flags(plan.profile))
         compiler += "\n" + flag;
     name_results(*packages, plan.units, compiler);
 

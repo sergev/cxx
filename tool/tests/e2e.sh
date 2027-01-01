@@ -722,6 +722,26 @@ test_dependencies_for_one_system() {
     equal "$(locked)" "lin 0.1.0 mac 0.1.0 mid 0.1.1 "
 }
 
+test_profiles() {
+    package low
+    printf '[profile.debug]\nopt-level = 3\n' >>low/cxx.toml
+    printf 'export module low;\n' >low/src/lib.cppm
+    package app low
+    printf '[profile.debug]\nopt-level = 1\ndebug = false\n' >>app/cxx.toml
+    echo 'int main() {
+#ifdef __OPTIMIZE__
+    return 1;
+#endif
+}' >app/src/main.cpp
+    cd app
+    expect 1 "$cxx" run
+    equal "$(grep -c -- ' -O1 ' build/debug/build.ninja)" 2
+    equal "$(grep -c -- ' -g ' build/debug/build.ninja)" 0
+    sed -i.bak '/opt-level/d; s/debug = false/debug = true/' cxx.toml
+    expect 0 "$cxx" run
+    equal "$(grep -c -- ' -O0 -g ' build/debug/build.ninja)" 2
+}
+
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
     own_home

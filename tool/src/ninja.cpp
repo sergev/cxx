@@ -76,7 +76,7 @@ std::string generate_ninja(const Plan& plan, const Toolchain& toolchain) {
         const Unit& unit = plan.units[i];
         const std::string object = object_path(plan, unit);
         std::vector<std::string> command = {toolchain.clang};
-        for (const auto& flag : toolchain.compile_flags(plan.release))
+        for (const auto& flag : toolchain.compile_flags(plan.profile))
             command.push_back(flag);
         for (const auto* flags : {&plan.flags, &unit.flags})
             command.insert(command.end(), flags->begin(), flags->end());
