@@ -44,7 +44,6 @@ using the system's C++ library, in `tool/`.
 
 ### Commands
 
-- [ ] **1.18** Implement `cxx run`, passing on arguments and the exit status.
 - [ ] **1.19** Implement `cxx new` and `--lib`. Refuse an existing directory. Until `test`
       exists, leave the test file out of the `--lib` template.
 - [ ] **1.20** Test end to end: new project, library with partitions, chain of `path`

@@ -23,8 +23,22 @@ int main(int argc, char** argv) {
         auto program = build(*dir, {.release = options->release});
         return program ? exit_success : report(program.error());
     }
+    case Command::run: {
+        auto dir = find_package_root(os::current_directory());
+        if (!dir)
+            return report(dir.error());
+        auto program = build(*dir, {.release = options->release, .quiet = true});
+        if (!program)
+            return report(program.error());
+        if (program->empty())
+            return report({"the package is a library, so there is nothing to run", *dir, 0,
+                           "a program has the file src/main.cpp"});
+        // The program takes the place of this process, so its exit status is passed on.
+        std::vector<std::string> command = {*program};
+        command.insert(command.end(), options->arguments.begin(), options->arguments.end());
+        return report(os::execute(command));
+    }
     case Command::create:
-    case Command::run:
         break;
     }
     return report({"this command is not implemented yet"});

@@ -161,6 +161,44 @@ test_compile_error() {
     contains "$err" "error: the build failed"
 }
 
+test_run() {
+    package app
+    echo 'extern "C" int puts(const char*);
+int main(int argc, char** argv) {
+    for (int i = 1; i < argc; i++) puts(argv[i]);
+    return argc + 40;
+}' >app/src/main.cpp
+    cd app/src
+    expect 41 "$cxx" run
+    equal "$out$err" ""
+    expect 43 "$cxx" run --release -- --release "two words"
+    equal "$out" $'--release\ntwo words'
+
+    # the program runs in the current directory, and a signal ends cxx too
+    echo 'extern "C" char* getcwd(char*, unsigned long);
+extern "C" int puts(const char*);
+int main() { char dir[4096]; puts(getcwd(dir, sizeof dir)); }' >main.cpp
+    expect 0 "$cxx" run
+    equal "$out" "$(pwd -P)"
+    echo 'int main() { __builtin_trap(); }' >main.cpp
+    status=0
+    ("$cxx" run) 2>/dev/null || status=$?
+    [ $status -gt 128 ] || fail "status $status after a signal"
+
+    # errors from the compiler go to standard error
+    echo 'int main() { return x; }' >main.cpp
+    expect 1 "$cxx" run
+    equal "$out" ""
+    contains "$err" "src/main.cpp:1:21: error:"
+}
+
+test_run_library() {
+    make_app
+    cd shape
+    expect 1 "$cxx" run
+    contains "$err" "the package is a library"
+}
+
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 count=0 failed=0
