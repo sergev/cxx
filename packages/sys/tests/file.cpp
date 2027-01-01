@@ -15,7 +15,7 @@ static Str read_all(sys::Handle file, Span<u8> buffer) {
     return {reinterpret_cast<const char*>(buffer.data()), size};
 }
 
-test::Case write_and_read{"write and read a file", [] {
+static test::Case write_and_read{"write and read a file", [] {
     u8 buffer[100];
     auto file = *sys::open(path, OpenMode::write);
     test::equal(*sys::write(file, bytes_of("hello")), 5u);
@@ -41,7 +41,7 @@ test::Case write_and_read{"write and read a file", [] {
     *sys::remove_file(path);
 }};
 
-test::Case directories{"directories and metadata", [] {
+static test::Case directories{"directories and metadata", [] {
     i64 before = sys::wall_clock();
     *sys::make_directory(path);
     test::check(sys::metadata(path)->kind == sys::FileKind::directory);
@@ -58,7 +58,7 @@ test::Case directories{"directories and metadata", [] {
     test::check(sys::metadata(sys::argument(0))->executable);
 }};
 
-test::Case failures{"errors of file operations", [] {
+static test::Case failures{"errors of file operations", [] {
     test::check(sys::open("no/such/file", OpenMode::read).error() == ErrorKind::not_found);
     test::check(sys::open("cxx.toml", OpenMode::create_new).error() == ErrorKind::already_exists);
     test::check(sys::open("cxx.toml/x", OpenMode::read).error() == ErrorKind::not_directory);

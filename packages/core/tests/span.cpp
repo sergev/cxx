@@ -10,7 +10,7 @@ static int sum(Span<const int> numbers) {
     return total;
 }
 
-test::Case views{"Span", [] {
+static test::Case views{"Span", [] {
     int numbers[] = {1, 2, 3, 4};
     test::equal(sum(numbers), 10);
     Span span = numbers;
@@ -25,10 +25,10 @@ test::Case views{"Span", [] {
     test::check(!(span == span.slice(0, 3)));
 }};
 
-test::Case ranges{"Span out of range", [] {
+static test::Case ranges{"Span out of range", [] {
     int numbers[3] = {};
     Span<int> span = numbers;
-    test::check(test::panics([&] { (void)span[3]; }, "index 3 is out of range for size 3"));
-    test::check(test::panics([&] { (void)span.slice(2, 4); }, "index 4"));
-    test::check(test::panics([&] { (void)span.slice(2, 1); }, "index 2"));
+    test::panics([&] { (void)span[3]; }, "index 3 is out of range for size 3");
+    test::panics([&] { (void)span.slice(2, 4); }, "index 4");
+    test::panics([&] { (void)span.slice(2, 1); }, "index 2");
 }};

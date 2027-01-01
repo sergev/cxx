@@ -3,6 +3,8 @@ import test;
 
 using namespace core;
 
+namespace {
+
 // Counts how many of its objects exist. Can be moved but not copied.
 struct Tracked {
     static inline int alive = 0;
@@ -16,13 +18,15 @@ struct Tracked {
     ~Tracked() { alive--; }
 };
 
+}  // namespace
+
 static_assert(TriviallyCopyable<Option<int>> && !Copyable<Option<Tracked>>);
 static_assert(*Option<int>(3) == 3 && !Option<int>() && Option<int>(none) == none);
 static_assert(Option<int>(3) == 3 && Option<int>(3) != Option<int>(4) && Option<int>() != 3);
 static_assert(Option<int>(3).value_or(5) == 3 && Option<int>().value_or(5) == 5);
 static_assert(*Option<int>(3).map([](int x) { return x * 2L; }) == 6);
 
-test::Case move_only{"Option of a type that cannot be copied", [] {
+static test::Case move_only{"Option of a type that cannot be copied", [] {
     {
         Option<Tracked> a = Tracked(7);
         Option<Tracked> b = move(a);
@@ -41,7 +45,7 @@ test::Case move_only{"Option of a type that cannot be copied", [] {
     test::equal(Tracked::alive, 0);
 }};
 
-test::Case references{"Option of a reference", [] {
+static test::Case references{"Option of a reference", [] {
     int x = 1, y = 2;
     Option<int&> r = x;
     *r = 5;
@@ -53,7 +57,7 @@ test::Case references{"Option of a reference", [] {
     test::check(r.take() && !r);
 }};
 
-test::Case chains{"functions on an Option", [] {
+static test::Case chains{"functions on an Option", [] {
     auto half = [](int x) -> Option<int> { return x % 2 ? Option<int>() : x / 2; };
     test::equal(Option<int>(8).and_then(half).and_then(half), 2);
     test::equal(Option<int>(6).and_then(half).and_then(half), none);
@@ -62,10 +66,10 @@ test::Case chains{"functions on an Option", [] {
     test::equal(&*r, &x);
 }};
 
-test::Case empty{"value of an empty Option", [] {
+static test::Case empty{"value of an empty Option", [] {
     Option<int> nothing;
     Option<int&> no_reference;
-    test::check(test::panics([&] { (void)*nothing; }, "the Option has no value"));
-    test::check(test::panics([&] { (void)nothing.value(); }, "the Option has no value"));
-    test::check(test::panics([&] { (void)*no_reference; }, "the Option has no value"));
+    test::panics([&] { (void)*nothing; }, "the Option has no value");
+    test::panics([&] { (void)nothing.value(); }, "the Option has no value");
+    test::panics([&] { (void)*no_reference; }, "the Option has no value");
 }};

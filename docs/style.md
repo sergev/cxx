@@ -69,3 +69,5 @@ then really call it. So:
 
 - Every package has `tests/`, with a file for each partition.
 - Each error and each documented panic has a test.
+- Test cases are `static`, and helper types are in an unnamed namespace, because all test files
+  are linked into one program.

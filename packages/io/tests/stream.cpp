@@ -7,6 +7,8 @@ import test;
 using core::Span, core::Str, core::u8, core::usize;
 using text::String;
 
+namespace {
+
 // Gives the data in pieces of a few bytes, as a slow connection would.
 class SlowReader : public io::Reader {
 public:
@@ -37,7 +39,9 @@ public:
     }
 };
 
-test::Case exact{"read_exact", [] {
+}  // namespace
+
+static test::Case exact{"read_exact", [] {
     SlowReader reader("abcdef", 2);
     u8 buffer[5];
     test::check(bool(reader.read_exact(buffer)));
@@ -45,7 +49,7 @@ test::Case exact{"read_exact", [] {
     test::check(reader.read_exact(buffer).error().is_unexpected_end());
 }};
 
-test::Case whole_text{"read_text", [] {
+static test::Case whole_text{"read_text", [] {
     Str text = "a\u00e9\u20ac\U0001f600z";
     for (usize step = 1; step < 8; step++) {
         SlowReader reader(text, step);
@@ -63,7 +67,7 @@ test::Case whole_text{"read_text", [] {
     test::equal(reader.read_text()->size(), large.size());
 }};
 
-test::Case reading_lines{"read_line", [] {
+static test::Case reading_lines{"read_line", [] {
     for (usize step : {usize(1), usize(3), usize(100)}) {
         SlowReader source("one\n\ntw\u00f6\r\nlast", step);
         io::BufferedReader reader(source);
@@ -94,7 +98,7 @@ test::Case reading_lines{"read_line", [] {
     test::check(wrong_reader.read_line(line).error().is_invalid_text());
 }};
 
-test::Case buffering{"BufferedWriter", [] {
+static test::Case buffering{"BufferedWriter", [] {
     using Mode = io::BufferedWriter::Mode;
     CountingWriter target;
     {
@@ -130,7 +134,7 @@ test::Case buffering{"BufferedWriter", [] {
     test::equal(big.text, text::concat("<", large, ">"));
 }};
 
-test::Case write_errors{"errors while writing", [] {
+static test::Case write_errors{"errors while writing", [] {
     CountingWriter target;
     target.limit = 5;
     auto r = target.write_text("1234567");
@@ -148,7 +152,7 @@ test::Case write_errors{"errors while writing", [] {
     test::check(bool(writer.flush()));  // the lost data does not stay in the way
 }};
 
-test::Case printing{"print to a writer", [] {
+static test::Case printing{"print to a writer", [] {
     String s;
     io::StringWriter writer(s);
     *writer.print("{}-{}", 1, "x");
@@ -158,7 +162,7 @@ test::Case printing{"print to a writer", [] {
     test::equal(s, "1-xunexpected end of the data");
 }};
 
-test::Case handles{"files of the system", [] {
+static test::Case handles{"files of the system", [] {
     auto file = *sys::open("cxx.toml", sys::OpenMode::read);
     io::HandleReader reader(file);
     test::check(text::starts_with(*reader.read_text(), "[package]"));

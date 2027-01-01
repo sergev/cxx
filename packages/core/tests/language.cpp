@@ -8,24 +8,32 @@ static int sum(std::initializer_list<int> numbers) {
     return total;
 }
 
-test::Case braced_lists{"braced lists", [] {
+static test::Case braced_lists{"braced lists", [] {
     test::equal(sum({1, 2, 3}), 6);
     test::equal(sum({}), 0);
 }};
+
+namespace {
 
 struct Point {
     int x, y;
     auto operator<=>(const Point&) const = default;
 };
+
+}  // namespace
 static_assert(Point{1, 2} < Point{1, 3} && Point{2, 0} > Point{1, 9} && Point{1, 2} == Point{1, 2});
 static_assert((1 <=> 2) == core::Ordering::less && (0 > (1 <=> 2)));
+
+namespace {
 
 struct Reading {
     double value;
     auto operator<=>(const Reading&) const = default;
 };
 
-test::Case unordered_values{"comparison with NaN", [] {
+}  // namespace
+
+static test::Case unordered_values{"comparison with NaN", [] {
     Reading nan{__builtin_nan("")}, one{1};
     test::check((nan <=> one) == core::PartialOrdering::unordered);
     test::check(!(nan < one) && !(nan > one) && !(nan <= one) && !(nan >= one));
@@ -33,6 +41,8 @@ test::Case unordered_values{"comparison with NaN", [] {
 
 // A coroutine whose frame is in a fixed buffer, since there is no heap here.
 alignas(16) static char frame[1024];
+
+namespace {
 
 struct Counter {
     struct Pause {
@@ -62,12 +72,14 @@ struct Counter {
     std::coroutine_handle<promise_type> handle;
 };
 
+}  // namespace
+
 static Counter count_to(int last) {
     for (int i = 1; i <= last; i++)
         co_yield i;
 }
 
-test::Case coroutines{"coroutines", [] {
+static test::Case coroutines{"coroutines", [] {
     Counter counter = count_to(4);
     int total = 0;
     for (counter.handle.resume(); !counter.handle.done(); counter.handle.resume())
@@ -76,7 +88,7 @@ test::Case coroutines{"coroutines", [] {
     test::equal(total, 10);
 }};
 
-test::Case placement_new{"placement new", [] {
+static test::Case placement_new{"placement new", [] {
     alignas(Point) char memory[sizeof(Point)];
     Point* p = new (memory) Point{3, 4};
     test::equal(p->y, 4);

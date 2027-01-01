@@ -4,7 +4,7 @@ import test;
 
 using namespace core;
 
-test::Case memory{"memory pages", [] {
+static test::Case memory{"memory pages", [] {
     usize page = sys::page_size();
     test::check(page >= 4096 && page % 4096 == 0);
     u8* p = static_cast<u8*>(*sys::map_memory(3 * page));
@@ -16,7 +16,7 @@ test::Case memory{"memory pages", [] {
     test::check(sys::map_memory(usize(1) << 60).error() == sys::ErrorKind::out_of_memory);
 }};
 
-test::Case clocks{"clocks", [] {
+static test::Case clocks{"clocks", [] {
     i64 start = sys::steady_clock();
     test::check(start > 0);
     while (sys::steady_clock() == start) {
@@ -25,10 +25,10 @@ test::Case clocks{"clocks", [] {
     test::check(sys::wall_clock() > i64(1'700'000'000) * 1'000'000'000);  // after 2023
 }};
 
-test::Case arguments{"arguments and environment", [] {
+static test::Case arguments{"arguments and environment", [] {
     test::check(sys::argument_count() >= 1);
     test::check(sys::argument(0).size() > 0);
-    test::check(test::panics([] { (void)sys::argument(1000); }, "index 1000"));
+    test::panics([] { (void)sys::argument(1000); }, "index 1000");
     bool has_path = false;
     for (usize i = 0; auto entry = sys::environment_entry(i); i++)
         has_path |= entry->size() > 5 && entry->slice(0, 5) == "PATH=";
@@ -48,6 +48,8 @@ static int use_itself() {
     return value;
 }
 
+namespace {
+
 struct Shape {
     Shape() { describe(); }
     void describe() { (void)sides(); }
@@ -57,11 +59,13 @@ struct Square : Shape {
     int sides() override { return 4; }
 };
 
-test::Case statics{"static variables and virtual functions", [] {
+}  // namespace
+
+static test::Case statics{"static variables and virtual functions", [] {
     test::equal(make_once() + make_once(), 2);
     test::equal(made, 1);
-    test::check(test::panics([] { (void)use_itself(); }, "in its own initialization"));
-    test::check(test::panics([] { Square square; }, "a pure virtual function was called"));
+    test::panics([] { (void)use_itself(); }, "in its own initialization");
+    test::panics([] { Square square; }, "a pure virtual function was called");
 }};
 
 // Hides a value from the optimizer.
@@ -70,7 +74,7 @@ template <class T> [[gnu::noinline]] static T hide(T value) {
     return value;
 }
 
-test::Case memory_functions{"memcpy and its relatives", [] {
+static test::Case memory_functions{"memcpy and its relatives", [] {
     static u8 a[300], b[300];
     for (usize size : {0, 1, 7, 8, 9, 16, 31, 32, 33, 64, 100, 255}) {
         for (usize offset = 0; offset < 9; offset++) {
@@ -100,7 +104,7 @@ test::Case memory_functions{"memcpy and its relatives", [] {
     test::equal(__builtin_strlen(hide("hello")), 5u);
 }};
 
-test::Case wide_integers{"128-bit arithmetic", [] {
+static test::Case wide_integers{"128-bit arithmetic", [] {
     u128 a = (u128(0x123456789abcdef) << 64) | 42, b = 1000000007;
     test::check(hide(a) / hide(b) * b + hide(a) % hide(b) == a && hide(a) % hide(b) < b);
     test::check(hide(a) / hide(a - 1) == 1 && hide(a) % hide(a - 1) == 1);

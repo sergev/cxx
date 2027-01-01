@@ -33,3 +33,5 @@ jobs:
         run: tool/bootstrap.sh test
       - name: Run end-to-end tests
         run: tool/tests/e2e.sh
+      - name: Test the library packages
+        run: packages/test.sh && packages/test.sh --release

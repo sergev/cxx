@@ -7,3 +7,6 @@ license = "MIT"
 [dependencies]
 core = { path = "../core" }
 sys = { path = "../sys" }
+
+[dev-dependencies]
+test = { path = "../test" }

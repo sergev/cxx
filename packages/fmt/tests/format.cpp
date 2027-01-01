@@ -6,7 +6,7 @@ import test;
 using core::Str, core::f32, core::f64, core::i32, core::i8, core::u128, core::u64, core::u8;
 using fmt::format;
 
-test::Case plain{"text and braces", [] {
+static test::Case plain{"text and braces", [] {
     test::equal(format("hello"), "hello");
     test::equal(format(""), "");
     test::equal(format("{}", "x"), "x");
@@ -14,7 +14,7 @@ test::Case plain{"text and braces", [] {
     test::equal(format("{{}} {{{}}}", 5), "{} {5}");
 }};
 
-test::Case types{"basic types", [] {
+static test::Case types{"basic types", [] {
     test::equal(format("{} {} {}", Str("a"), text::String("b"), 'c'), "a b c");
     test::equal(format("{}", U'\u20ac'), "\u20ac");
     test::equal(format("{} {}", true, false), "true false");
@@ -27,7 +27,7 @@ test::Case types{"basic types", [] {
                 "3 none none");
 }};
 
-test::Case padding{"width and alignment", [] {
+static test::Case padding{"width and alignment", [] {
     test::equal(format("[{:5}] [{:5}]", "ab", 42), "[ab   ] [   42]");
     test::equal(format("[{:>5}] [{:<5}] [{:^5}]", "ab", 42, "ab"), "[   ab] [42   ] [ ab  ]");
     test::equal(format("[{:*^7}] [{:->4}]", "abc", 1), "[**abc**] [---1]");
@@ -38,7 +38,7 @@ test::Case padding{"width and alignment", [] {
     test::equal(format("{:<<3}{:}>3}", 1, 2), "1<<}}2");
 }};
 
-test::Case integers{"options for integers", [] {
+static test::Case integers{"options for integers", [] {
     test::equal(format("{:x} {:X} {:b} {:o}", 255, 255, 5, 8), "ff FF 101 10");
     test::equal(format("{:x}", -255), "-ff");
     test::equal(format("{:+} {:+} {:+}", 5, -5, 0), "+5 -5 +0");
@@ -48,7 +48,7 @@ test::Case integers{"options for integers", [] {
     test::equal(format("{:b}", core::max_of<u128>).size(), 128u);
 }};
 
-test::Case shortest{"floating-point numbers", [] {
+static test::Case shortest{"floating-point numbers", [] {
     test::equal(format("{} {} {}", 1.0, 0.1, -2.5), "1.0 0.1 -2.5");
     test::equal(format("{} {}", 0.0, -0.0), "0.0 -0.0");
     test::equal(format("{} {}", 0.1f, 16777216.0f), "0.1 16777216.0");
@@ -60,7 +60,7 @@ test::Case shortest{"floating-point numbers", [] {
     test::equal(format("{:e} {:e} {:e}", 1500.0, 1.0, 0.0), "1.5e3 1e0 0e0");
 }};
 
-test::Case decimals{"floating-point numbers with options", [] {
+static test::Case decimals{"floating-point numbers with options", [] {
     test::equal(format("{:.2} {:.0} {:.3}", 3.14159, 2.5, 1.0), "3.14 2 1.000");
     test::equal(format("{:.2} {:.2} {:.1}", 0.001, 9.999, 1e20), "0.00 10.00 100000000000000000000.0");
     test::equal(format("{:.2}", -0.001), "-0.00");
@@ -70,7 +70,7 @@ test::Case decimals{"floating-point numbers with options", [] {
     test::equal(format("[{:5}] [{:05}]", __builtin_inf(), -__builtin_inf()), "[  inf] [ -inf]");
 }};
 
-test::Case round_trip{"floating-point numbers read back", [] {
+static test::Case round_trip{"floating-point numbers read back", [] {
     u64 random = 1;
     for (int i = 0; i < 3000; i++) {
         random = random * 6364136223846793005 + 1442695040888963407;
@@ -99,7 +99,7 @@ void format_to(fmt::Formatter& out, const Line& line) {
 struct Unknown {};
 }  // namespace shapes
 
-test::Case custom{"types with format_to", [] {
+static test::Case custom{"types with format_to", [] {
     test::equal(format("at {}!", shapes::Point{1, -2}), "at (1, -2)!");
     test::equal(format("{}", shapes::Line{{0, 0}, {3, 4}}), "(0, 0) -> (3, 4)");
     test::equal(format("{}", core::Option<shapes::Point>({5, 6})), "(5, 6)");
@@ -108,7 +108,7 @@ static_assert(fmt::Formattable<int> && fmt::Formattable<shapes::Point> && fmt::F
 static_assert(fmt::Formattable<core::Option<Str>> && !fmt::Formattable<core::Option<shapes::Unknown>>);
 static_assert(!fmt::Formattable<shapes::Unknown> && !fmt::Formattable<const char*>);
 
-test::Case appending{"append and write", [] {
+static test::Case appending{"append and write", [] {
     text::String s("a");
     fmt::append(s, "{}{}", 1, 'b');
     test::equal(s, "a1b");

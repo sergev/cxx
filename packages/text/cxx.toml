@@ -7,3 +7,6 @@ license = "MIT"
 [dependencies]
 core = { path = "../core" }
 alloc = { path = "../alloc" }
+
+[dev-dependencies]
+test = { path = "../test" }

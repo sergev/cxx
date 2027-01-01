@@ -4,7 +4,7 @@ import test;
 
 using namespace core;
 
-test::Case reuse{"released memory is used again", [] {
+static test::Case reuse{"released memory is used again", [] {
     void* a = alloc::allocate(100, 8);
     void* b = alloc::allocate(100, 8);
     test::check(a != b);
@@ -15,7 +15,7 @@ test::Case reuse{"released memory is used again", [] {
     alloc::release(nullptr, 5, 8);
 }};
 
-test::Case many_sizes{"no two pieces overlap", [] {
+static test::Case many_sizes{"no two pieces overlap", [] {
     static struct {
         u8* memory;
         usize size, align;
@@ -46,7 +46,7 @@ test::Case many_sizes{"no two pieces overlap", [] {
         alloc::release(piece.memory, piece.size, piece.align);
 }};
 
-test::Case resizing{"resize keeps the contents", [] {
+static test::Case resizing{"resize keeps the contents", [] {
     usize size = 10;
     u8* p = static_cast<u8*>(alloc::allocate(size, 1));
     for (usize i = 0; i < size; i++)
@@ -63,9 +63,9 @@ test::Case resizing{"resize keeps the contents", [] {
     alloc::release(p, size, 1);
 }};
 
-test::Case no_memory{"out of memory", [] {
+static test::Case no_memory{"out of memory", [] {
     test::equal(alloc::heap().allocate(usize(1) << 60, 8), nullptr);
     test::equal(alloc::heap().allocate(max_of<usize>, 8), nullptr);
-    test::check(test::panics([] { alloc::allocate(usize(1) << 60, 8); }, "out of memory"));
-    test::check(test::panics([] { alloc::allocate(8, 3); }, "not a power of two"));
+    test::panics([] { alloc::allocate(usize(1) << 60, 8); }, "out of memory");
+    test::panics([] { alloc::allocate(8, 3); }, "not a power of two");
 }};

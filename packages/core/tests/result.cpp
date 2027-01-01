@@ -3,6 +3,8 @@ import test;
 
 using namespace core;
 
+namespace {
+
 struct Failure {
     int code;
     bool operator==(const Failure&) const = default;
@@ -11,7 +13,11 @@ struct Failure {
 struct Point {
     int x, y;
 };
+
+}  // namespace
 static_assert(Result<Point, Failure>(Point{1, 2})->y == 2 && Option<Point>(Point{1, 2})->y == 2);
+
+namespace {
 
 struct Tracked {
     static inline int alive = 0;
@@ -25,6 +31,8 @@ struct Tracked {
     ~Tracked() { alive--; }
 };
 
+}  // namespace
+
 static constexpr Result<int, Failure> half(int x) {
     if (x % 2)
         return Failure{x};
@@ -36,7 +44,7 @@ static_assert(half(3).value_or(9) == 9 && half(4).ok() == 2 && half(3).ok() == n
 static_assert(*half(4).map([](int x) { return x + 1; }) == 3);
 static_assert(half(3).map_error([](Failure f) { return f.code * 2L; }).error() == 6);
 
-test::Case move_only{"Result of a type that cannot be copied", [] {
+static test::Case move_only{"Result of a type that cannot be copied", [] {
     {
         Result<Tracked, Failure> a = Tracked(7), b = Failure{1};
         test::equal(Tracked::alive, 1);
@@ -56,7 +64,7 @@ static Result<void, Failure> accept(int x) {
     return {};
 }
 
-test::Case without_value{"Result without a value", [] {
+static test::Case without_value{"Result without a value", [] {
     test::check(bool(accept(1)));
     test::equal(accept(-1).error().code, -1);
     *accept(1);
@@ -65,7 +73,7 @@ test::Case without_value{"Result without a value", [] {
     test::check(bool(copy));
 }};
 
-test::Case references{"Result of a reference", [] {
+static test::Case references{"Result of a reference", [] {
     int x = 1;
     Result<int&, Failure> r = x;
     *r = 4;
@@ -74,8 +82,8 @@ test::Case references{"Result of a reference", [] {
     test::equal(&*copy, &x);
 }};
 
-test::Case wrong_use{"wrong side of a Result", [] {
-    test::check(test::panics([] { (void)*half(3); }, "has an error, not a value"));
-    test::check(test::panics([] { (void)half(3).value(); }, "has an error, not a value"));
-    test::check(test::panics([] { (void)half(4).error(); }, "has a value, not an error"));
+static test::Case wrong_use{"wrong side of a Result", [] {
+    test::panics([] { (void)*half(3); }, "has an error, not a value");
+    test::panics([] { (void)half(3).value(); }, "has an error, not a value");
+    test::panics([] { (void)half(4).error(); }, "has a value, not an error");
 }};

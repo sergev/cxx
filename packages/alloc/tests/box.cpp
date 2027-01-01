@@ -4,6 +4,8 @@ import test;
 
 using alloc::Box;
 
+namespace {
+
 struct Counted {
     static inline int alive = 0;
     int value;
@@ -12,7 +14,9 @@ struct Counted {
     ~Counted() { alive--; }
 };
 
-test::Case ownership{"Box owns its object", [] {
+}  // namespace
+
+static test::Case ownership{"Box owns its object", [] {
     {
         auto a = Box<Counted>::make(5);
         test::equal(a->value, 5);
@@ -20,7 +24,7 @@ test::Case ownership{"Box owns its object", [] {
         auto b = core::move(a);
         test::equal(&*b, address);
         test::check(a.is_empty());
-        test::check(test::panics([&] { (void)*a; }, "the Box is empty"));
+        test::panics([&] { (void)*a; }, "the Box is empty");
         a = Box<Counted>::make(6);
         test::equal(Counted::alive, 2);
         a = core::move(b);
@@ -32,6 +36,8 @@ test::Case ownership{"Box owns its object", [] {
     test::equal(Counted::alive, 0);
 }};
 
+namespace {
+
 struct Animal {
     virtual ~Animal() = default;
     virtual int legs() const = 0;
@@ -42,7 +48,9 @@ struct Dog : Animal {
     int legs() const override { return 4; }
 };
 
-test::Case base_class{"Box of a base class", [] {
+}  // namespace
+
+static test::Case base_class{"Box of a base class", [] {
     {
         Box<Animal> animal = Box<Dog>::make();
         test::equal(animal->legs(), 4);
@@ -52,11 +60,15 @@ test::Case base_class{"Box of a base class", [] {
 }};
 static_assert(!core::ConvertibleTo<Box<Counted>, Box<int>> && !core::Copyable<Box<int>>);
 
+namespace {
+
 struct alignas(128) Aligned {
     char data[200];
 };
 
-test::Case global_new{"new and delete", [] {
+}  // namespace
+
+static test::Case global_new{"new and delete", [] {
     auto* one = new Counted(3);
     test::equal(one->value, 3);
     delete one;

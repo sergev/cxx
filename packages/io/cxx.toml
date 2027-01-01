@@ -9,3 +9,6 @@ core = { path = "../core" }
 sys = { path = "../sys" }
 text = { path = "../text" }
 fmt = { path = "../fmt" }
+
+[dev-dependencies]
+test = { path = "../test" }

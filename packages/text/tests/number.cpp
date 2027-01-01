@@ -5,7 +5,7 @@ import test;
 using core::Str, core::f32, core::f64, core::i32, core::i8, core::u32, core::u64, core::u8, core::usize;
 using text::ParseError, text::ParseErrorKind, text::parse;
 
-test::Case integers{"parse integers", [] {
+static test::Case integers{"parse integers", [] {
     test::equal(*parse<i32>("-123"), -123);
     test::equal(*parse<i32>("+7"), 7);
     test::equal(*parse<u32>("ff", 16), 255u);
@@ -30,10 +30,14 @@ test::Case integers{"parse integers", [] {
     test::check(kind(parse<i32>("12", 2)) == ParseErrorKind::invalid);
 }};
 
+namespace {
+
 struct Example {
     Str text;
     u64 bits;
 };
+
+}  // namespace
 
 // The shortest texts for numbers, as Python writes them.
 static const Example shortest[] = {
@@ -268,7 +272,7 @@ static bool is_shortest(Str text, const text::Decimal& decimal) {
     return digits_of(text) == Str(decimal.digits, decimal.size);
 }
 
-test::Case doubles{"parse and write f64", [] {
+static test::Case doubles{"parse and write f64", [] {
     for (const auto& example : shortest) {
         f64 value = *parse<f64>(example.text);
         test::equal(__builtin_bit_cast(u64, value), example.bits);
@@ -281,7 +285,7 @@ test::Case doubles{"parse and write f64", [] {
         test::equal(__builtin_bit_cast(u64, *parse<f64>(example.text)), example.bits);
 }};
 
-test::Case floats{"parse and write f32", [] {
+static test::Case floats{"parse and write f32", [] {
     for (const auto& example : shortest_f32) {
         f32 value = *parse<f32>(example.text);
         test::equal(u64(__builtin_bit_cast(u32, value)), example.bits);
@@ -292,7 +296,7 @@ test::Case floats{"parse and write f32", [] {
     test::equal(*parse<f32>("1.00000005960464477539062500001"), 1.00000011920928955078125f);
 }};
 
-test::Case special{"special floating-point numbers", [] {
+static test::Case special{"special floating-point numbers", [] {
     test::equal(*parse<f64>("-1.5e3"), -1500.0);
     test::equal(*parse<f64>(".5"), 0.5);
     test::equal(*parse<f64>("5."), 5.0);
@@ -316,7 +320,7 @@ test::Case special{"special floating-point numbers", [] {
         test::check(kind(text) == ParseErrorKind::invalid);
 }};
 
-test::Case rounding{"numbers with a fixed number of decimals", [] {
+static test::Case rounding{"numbers with a fixed number of decimals", [] {
     auto is = [](f64 value, usize decimals, Str digits, i32 exponent) {
         auto d = text::rounded_decimal(value, decimals);
         return Str(d.digits, d.size) == digits && (d.size == 0 || d.exponent == exponent);

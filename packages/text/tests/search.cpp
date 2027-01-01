@@ -4,7 +4,7 @@ import test;
 
 using core::Str, core::none;
 
-test::Case finding{"find", [] {
+static test::Case finding{"find", [] {
     test::equal(text::find("banana", "an"), 1u);
     test::equal(text::find_last("banana", "an"), 3u);
     test::equal(text::find("banana", "nab"), none);
@@ -18,7 +18,7 @@ test::Case finding{"find", [] {
     test::check(text::ends_with("abc", "bc") && !text::ends_with("c", "bc"));
 }};
 
-test::Case stripping{"strip and trim", [] {
+static test::Case stripping{"strip and trim", [] {
     test::equal(text::strip_prefix("v1.2", "v"), "1.2");
     test::equal(text::strip_prefix("1.2", "v"), none);
     test::equal(text::strip_suffix("a.cpp", ".cpp"), "a");
@@ -38,7 +38,7 @@ static text::String join(text::Split parts) {
     return result;
 }
 
-test::Case splitting{"split", [] {
+static test::Case splitting{"split", [] {
     test::equal(join(text::split("a,,b", ",")), "a||b|");
     test::equal(join(text::split("", ",")), "|");
     test::equal(join(text::split(",", ",")), "||");
@@ -51,5 +51,5 @@ test::Case splitting{"split", [] {
     test::equal(halves.before, "key");
     test::equal(halves.after, "a=b");
     test::check(!text::split_once("key", "="));
-    test::check(test::panics([] { (void)text::split("a", ""); }, "the separator is empty"));
+    test::panics([] { (void)text::split("a", ""); }, "the separator is empty");
 }};

@@ -5,14 +5,13 @@ relies only on those before it. A stage is finished when its **Done when** check
 on both macOS and Linux.
 
 The stages match the README roadmap. Finished ones are removed from this file: stage 0,
-which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)), and stage 1, the
-bootstrap tool ([docs/tool.md](docs/tool.md)). These are not the *bootstrap*
-stages 0, 1 and 2 of the `cxx` tool, which are always called "bootstrap stage N" here.
+which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)); stage 1, the bootstrap
+tool ([docs/tool.md](docs/tool.md)); and stage 2, the first library packages
+([docs/style.md](docs/style.md)). These are not the *bootstrap* stages 0, 1 and 2 of the
+`cxx` tool, which are always called "bootstrap stage N" here.
 
 ## Differences from the README roadmap
 
-- **`cxx test` moves from stage 3 to stage 2.** The library needs tests from its first
-  package.
 - **Packages needed for self-hosting come first in stage 4**, so stage 5 does not wait
   for `net`, `math` and the rest.
 
@@ -26,35 +25,6 @@ Each has a suggested answer. The stage shows when it is needed.
 | 3 | How are programs in `examples/` built? | `cxx run --example <name>`; the README has no command yet |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 2: First library milestone
-
-Packages `core`, `sys`, `alloc`, `text`, `fmt`, `io` and `test`, in
-`packages/<name>/`, connected by `path` dependencies for now.
-
-`test` is the last package in the dependency chain, so the lower packages first use a
-minimal check program and get proper tests in task 2.21.
-
-### `core`
-
-
-### `sys`
-
-
-### `alloc`
-
-
-### `text` and `fmt`
-
-
-### `io` and `test`
-
-- [ ] **2.21** Write tests for all seven packages and run them in continuous integration.
-      Add the test file to the `cxx new --lib` template.
-
-**Done when** the README's "Hello, world!" program builds with a `path` dependency on
-`io`, `cxx test` passes in all seven packages, and the Linux program uses no system
-library.
 
 ## Stage 3: Repository support
 
@@ -84,7 +54,7 @@ library.
       0.1.0. Add a script that publishes everything in `packages/` after a fresh clone.
       Provide a way to use the sources in `packages/` while developing them.
 - [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`. Until
-      then the greeting calls `puts` from libc.
+      then the greeting calls `puts` from libc, and `--lib` creates no test file.
 
 ### Rest of the manifest
 
@@ -108,7 +78,8 @@ repository.
 - [ ] **4.1** `collections`: `Vec`, `Deque`, `Map`, `Set`. Decide on hashing and whether
       iteration order is fixed; the tool needs repeatable output.
 - [ ] **4.2** `algo`: iterators, sorting, searching.
-- [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename.
+- [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename. Listing a
+      directory is still missing in `sys`.
 - [ ] **4.4** `env`: arguments and environment variables on both systems.
 - [ ] **4.5** `process`: start programs, redirect streams, wait for exit.
 
@@ -120,8 +91,8 @@ repository.
 - [ ] **4.8** `random`: system entropy and generators.
 - [ ] **4.9** Add threads to `sys`. On Linux without libc this includes creating threads,
       their stacks and thread-local storage.
-- [ ] **4.10** `sync`: `Atomic`, `Mutex`, `Condition`, `Arc`. Make the heap from task 2.11
-      safe for threads.
+- [ ] **4.10** `sync`: `Atomic`, `Mutex`, `Condition`, `Arc`. Make the heap in
+      `alloc` and the static-variable guards in `sys` safe for threads.
 - [ ] **4.11** `thread`: start, join, thread-local storage.
 - [ ] **4.12** Add sockets to `sys`, then write `net`: addresses, TCP, UDP. Decide how host
       names are looked up on Linux without libc.
@@ -184,4 +155,4 @@ Open questions from the README that no stage above depends on:
 - [ ] GCC support
 - [ ] Asynchronous I/O
 - [ ] Wrapping C libraries
-- [ ] Windows. Keep it in mind when designing `sys` in task 2.6.
+- [ ] Windows. The interface of `sys` has no system types, so it should carry over.

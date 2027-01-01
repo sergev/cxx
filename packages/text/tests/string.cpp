@@ -5,7 +5,7 @@ import test;
 using core::Str, core::usize;
 using text::String;
 
-test::Case growing{"String grows", [] {
+static test::Case growing{"String grows", [] {
     String s;
     test::check(s.is_empty());
     for (int i = 0; i < 1000; i++)
@@ -22,7 +22,7 @@ test::Case growing{"String grows", [] {
     test::equal(s, "xxxx");
 }};
 
-test::Case append_itself{"append a part of itself", [] {
+static test::Case append_itself{"append a part of itself", [] {
     String s("0123456789abcdef");
     test::equal(s.capacity(), 16u);  // so the next append has to move the text
     s.append(s.slice(10, 16));
@@ -31,7 +31,7 @@ test::Case append_itself{"append a part of itself", [] {
     test::equal(s, "0012123456789abcdefabcdef");
 }};
 
-test::Case copies{"move, clone and compare", [] {
+static test::Case copies{"move, clone and compare", [] {
     String a("hello");
     String b = a.clone();
     b.append("!");
@@ -50,7 +50,7 @@ test::Case copies{"move, clone and compare", [] {
 }};
 static_assert(!core::Copyable<String>);
 
-test::Case characters{"characters in UTF-8", [] {
+static test::Case characters{"characters in UTF-8", [] {
     String s;
     for (char32_t c : {U'a', U'\u00e9', U'\u20ac', U'\U0001f600'})
         s.push(c);
@@ -64,7 +64,7 @@ test::Case characters{"characters in UTF-8", [] {
     test::equal(sum, U'a' + 0xe9 + 0x20ac + 0x1f600 + U'z');
 }};
 
-test::Case validation{"invalid UTF-8", [] {
+static test::Case validation{"invalid UTF-8", [] {
     auto position = [](Str s) { return text::find_invalid(core::bytes_of(s)); };
     test::equal(position("a\u00e9\u20ac\U0001f600\U0010ffff"), core::none);
     test::equal(position("ab\x80"), 2u);
@@ -82,16 +82,16 @@ test::Case validation{"invalid UTF-8", [] {
     test::equal(text::count_characters("\xff\xfe" "a"), 3u);
 }};
 
-test::Case misuse{"panics of String", [] {
+static test::Case misuse{"panics of String", [] {
     static String s("\u00e9x");
-    test::check(test::panics([] { s.truncate(1); }, "inside a character"));
-    test::check(test::panics([] { s.truncate(4); }, "index 4 is out of range for size 3"));
-    test::check(test::panics([] { s.insert(1, "a"); }, "inside a character"));
-    test::check(test::panics([] { (void)s[3]; }, "index 3"));
-    test::check(test::panics([] { s.push('\xe9'); }, "part of a character"));
-    test::check(test::panics([] { s.push(char32_t(0xd800)); }, "not a Unicode character"));
-    test::check(test::panics([] { (void)text::decode(""); }, "no character"));
-    test::check(test::panics([] { s.reserve(core::max_of<usize>); }, "out of memory"));
+    test::panics([] { s.truncate(1); }, "inside a character");
+    test::panics([] { s.truncate(4); }, "index 4 is out of range for size 3");
+    test::panics([] { s.insert(1, "a"); }, "inside a character");
+    test::panics([] { (void)s[3]; }, "index 3");
+    test::panics([] { s.push('\xe9'); }, "part of a character");
+    test::panics([] { s.push(char32_t(0xd800)); }, "not a Unicode character");
+    test::panics([] { (void)text::decode(""); }, "no character");
+    test::panics([] { s.reserve(core::max_of<usize>); }, "out of memory");
     s.truncate(2);
     test::equal(s, "\u00e9");
 }};

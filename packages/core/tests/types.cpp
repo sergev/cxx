@@ -16,21 +16,29 @@ static_assert(Same<Conditional<true, int, char>, int> && Same<Conditional<false,
 static_assert(ConvertibleTo<int, long> && !ConvertibleTo<int*, int>);
 static_assert(min(3, 2) == 2 && max(3, 2) == 3 && min(usize(1), 2) == 1);
 
+namespace {
+
 struct MoveOnly {
     MoveOnly() = default;
     MoveOnly(MoveOnly&&) = default;
     MoveOnly& operator=(MoveOnly&&) = default;
 };
+
+}  // namespace
 static_assert(Movable<MoveOnly> && !Copyable<MoveOnly> && Copyable<int>);
+
+namespace {
 
 struct Base {};
 struct Derived : Base {};
+
+}  // namespace
 static_assert(DerivedFrom<Derived, Base> && !DerivedFrom<Base, Derived>);
 
 static_assert(Callable<int (*)(int), int> && !Callable<int (*)(int), Base>);
 static_assert(Same<CallResult<long (*)(int), int>, long>);
 
-test::Case swap_and_exchange{"swap and exchange", [] {
+static test::Case swap_and_exchange{"swap and exchange", [] {
     int a = 1, b = 2;
     swap(a, b);
     test::equal(a, 2);

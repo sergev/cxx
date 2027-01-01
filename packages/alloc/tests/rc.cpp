@@ -4,6 +4,8 @@ import test;
 
 using alloc::Rc, alloc::Weak;
 
+namespace {
+
 struct Node {
     static inline int alive = 0;
     int value;
@@ -13,7 +15,9 @@ struct Node {
     ~Node() { alive--; }
 };
 
-test::Case sharing{"Rc shares its object", [] {
+}  // namespace
+
+static test::Case sharing{"Rc shares its object", [] {
     {
         auto a = Rc<Node>::make(1);
         {
@@ -26,7 +30,7 @@ test::Case sharing{"Rc shares its object", [] {
         test::equal(a.owner_count(), 1u);
         Rc<Node> c = core::move(a);
         test::check(a.is_empty());
-        test::check(test::panics([&] { (void)a->value; }, "the Rc is empty"));
+        test::panics([&] { (void)a->value; }, "the Rc is empty");
         a = c;
         c = c;
         test::equal(c.owner_count(), 2u);
@@ -36,7 +40,7 @@ test::Case sharing{"Rc shares its object", [] {
     test::equal(Node::alive, 0);
 }};
 
-test::Case weak{"Weak does not keep the object", [] {
+static test::Case weak{"Weak does not keep the object", [] {
     Weak<Node> observer;
     test::check(!observer.upgrade());
     {
