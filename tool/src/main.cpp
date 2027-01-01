@@ -3,6 +3,7 @@
 #include "options.hpp"
 #include "os.hpp"
 #include "package.hpp"
+#include "publish.hpp"
 #include "report.hpp"
 
 int main(int argc, char** argv) {
@@ -52,6 +53,16 @@ int main(int argc, char** argv) {
         // Tests run in the directory of the package, so that they find their files.
         auto status = os::run(command, *dir);
         return status ? *status : report(status.error());
+    }
+    case Command::publish: {
+        auto dir = find_package_root(os::current_directory());
+        if (!dir)
+            return report(dir.error());
+        auto message = publish_package(*dir);
+        if (!message)
+            return report(message.error());
+        os::print(*message + "\n");
+        return exit_success;
     }
     case Command::create:
         if (auto r = create_package(os::current_directory(), options->name, options->library); !r)

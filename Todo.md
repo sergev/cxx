@@ -36,9 +36,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Publishing locally
 
-- [ ] **3.10** Implement `cxx publish`: validate, take the version from `cxx.toml`, copy
-      the package into the repository, compute the checksum, update the index. Reject
-      `path` and `git` dependencies and existing versions.
 - [ ] **3.11** Change the seven library packages to version requirements and publish them as
       0.1.0. Add a script that publishes everything in `packages/` after a fresh clone.
       Provide a way to use the sources in `packages/` while developing them.

@@ -415,6 +415,244 @@ test_tests_errors() {
     contains "$err" "tests need the package 'test' in [dev-dependencies]"
 }
 
+# release <name> <version> <value> [<dependency> <version>]...: publish a library with the
+# function value(), which returns the given number plus the values of its dependencies
+release() {
+    local name=$1 version=$2 sum=$3 imports=
+    shift 3
+    mkdir -p "$name/src"
+    printf '[package]\nname = "%s"\nversion = "%s"\n\n[dependencies]\n' "$name" "$version" >"$name/cxx.toml"
+    while [ $# -gt 0 ]; do
+        printf '%s = "%s"\n' "$1" "$2" >>"$name/cxx.toml"
+        imports="$imports"$'\n'"import $1;"
+        sum="$sum + $1::value()"
+        shift 2
+    done
+    echo "export module $name;$imports
+export namespace $name { int value() { return $sum; } }" >"$name/src/lib.cppm"
+    (cd "$name" && expect 0 "$cxx" publish && contains "$out" "Published $name $version") || exit 1
+}
+
+# program <dependency> <version>...: create `app`, which returns the sum of the values
+program() {
+    local sum=0
+    package app
+    : >app/src/main.cpp
+    while [ $# -gt 0 ]; do
+        printf '%s = "%s"\n' "$1" "$2" >>app/cxx.toml
+        echo "import $1;" >>app/src/main.cpp
+        sum="$sum + $1::value()"
+        shift 2
+    done
+    echo "int main() { return $sum; }" >>app/src/main.cpp
+}
+
+locked() {
+    sed -n 's/^name = "\(.*\)"/\1/p; s/^version = "\(.*\)"/\1/p' "${1:-cxx.lock}" | tr '\n' ' '
+}
+
+# Tests of the repository use one of their own.
+own_home() {
+    export CXX_HOME=$PWD/home
+}
+
+test_repository() {
+    own_home
+    release low 0.1.0 1
+    release low 0.1.3 2
+    release mid 1.0.0 10 low 0.1
+    release top 1.0.0 20 low 0.1.2
+    program mid 1 top 1
+    cd app
+    expect 34 "$cxx" run
+    equal "$(locked)" "low 0.1.3 mid 1.0.0 top 1.0.0 "
+    contains "$(cat cxx.lock)" 'requirements = ["mid 1.0.0", "top 1.0.0"]'
+    expect 0 "$cxx" build --release
+    contains "$out" "Compiling low-0.1.3/src/lib.cppm"
+
+    # The same lockfile gives the same versions somewhere else, and the repository is not
+    # needed for packages that are already there.
+    mv ../home/repo/packages ../home/repo/hidden
+    expect 34 "$cxx" run
+    mv ../home/repo/hidden ../home/repo/packages
+    cp -R ../app ../copy
+    cp cxx.lock ../before
+    CXX_HOME=$PWD/../other
+    mkdir "$CXX_HOME"
+    printf '[repository]\ndefault = "%s"\n' "$(cd .. && pwd)/home/repo" >"$CXX_HOME/config.toml"
+    cd ../copy
+    expect 34 "$cxx" run
+    cmp cxx.lock ../before || fail "cxx.lock changed"
+}
+
+test_lockfile_keeps_versions() {
+    own_home
+    release low 0.1.5 5
+    program low 0.1
+    cd app
+    expect 5 "$cxx" run
+    cd ..
+    release low 0.1.1 6
+    cd app
+    expect 5 "$cxx" run                     # a new version changes nothing
+    equal "$(locked)" "low 0.1.5 "
+    sed -i.bak 's/low = .*/low = "0.1.1"/' cxx.toml
+    expect 6 "$cxx" run                     # a changed manifest does
+    equal "$(locked)" "low 0.1.1 "
+    sed -i.bak 's/low = .*/low = "0.1.2"/' cxx.toml
+    expect 5 "$cxx" run
+    sed -i.bak '/low = /d' cxx.toml
+    echo 'int main() { return 9; }' >src/main.cpp
+    expect 9 "$cxx" run
+    equal "$(locked)" ""
+}
+
+test_yanked_versions() {
+    own_home
+    release low 0.1.0 7
+    release low 0.1.1 2
+    program low 0.1
+    cp -R app new
+    cd app
+    expect 7 "$cxx" run
+    sed -i.bak '/^version = "0.1.0"/,/^yanked/s/false/true/' "$CXX_HOME/repo/index/low.toml"
+    expect 7 "$cxx" run                     # locked, so it still works
+    printf '# a change\n[dev-dependencies]\nlow = "0.1"\n' >>cxx.toml
+    cd ../new
+    expect 2 "$cxx" run                     # a new project avoids it
+    sed -i.bak 's/^yanked = false/yanked = true/' "$CXX_HOME/repo/index/low.toml"
+    rm cxx.lock
+    expect 1 "$cxx" build
+    contains "$err" "no published version of 'low' satisfies 'app', which needs 0.1.0"
+    contains "$err" "0.1.0 (yanked), 0.1.1 (yanked)"
+}
+
+test_version_conflict() {
+    own_home
+    release low 0.1.0 1
+    release low 0.2.0 2
+    release mid 1.0.0 10 low 0.1
+    program low 0.2 mid 1
+    cd app
+    expect 1 "$cxx" build
+    contains "$err" "cxx.toml:6: error: 'app' needs 'low' 0.2.0, but 'mid 1.0.0' needs 0.1.0"
+    contains "$err" "note: these versions are incompatible"
+}
+
+test_damaged_package() {
+    own_home
+    release low 0.1.0 7
+    program low 0.1
+    cd app
+    echo '// changed' >>"$CXX_HOME/repo/packages/low/0.1.0/src/lib.cppm"
+    expect 1 "$cxx" build
+    contains "$err" "the files of 'low' 0.1.0 do not match the checksum in the index"
+    [ -z "$(ls "$CXX_HOME/packages/low")" ] || fail "a damaged package was kept"
+    sed -i.bak '/changed/d' "$CXX_HOME/repo/packages/low/0.1.0/src/lib.cppm"
+    rm "$CXX_HOME/repo/packages/low/0.1.0/src/lib.cppm.bak"
+    expect 7 "$cxx" run
+    # another package under the same version
+    sed -i.bak 's/sha256:./sha256:x/' "$CXX_HOME/repo/index/low.toml"
+    expect 1 "$cxx" build
+    contains "$err" "'low' 0.1.0 in the repository is not the same as in cxx.lock"
+}
+
+test_builds_at_the_same_time() {
+    own_home
+    release low 0.1.0 1
+    release mid 1.0.0 2 low 0.1
+    program mid 1
+    for i in 1 2 3 4; do cp -R app app$i; done
+    for i in 1 2 3 4; do
+        (cd app$i && "$cxx" run; echo $? >status) >app$i/log 2>&1 &
+    done
+    wait
+    for i in 1 2 3 4; do equal "$(cat app$i/status app$i/log)" 3; done
+    equal "$(ls "$CXX_HOME/packages/low" | wc -l | tr -d ' ')" 1
+}
+
+test_git_dependency() {
+    own_home
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
+    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+    release low 0.1.0 1
+    package color
+    echo 'low = "0.1"' >>color/cxx.toml
+    printf 'export module color;\nimport low;\nexport namespace color { int value() { return 40 + low::value(); } }\n' >color/src/lib.cppm
+    (cd color && git init -q && git add . && git commit -qm one && git tag v1) || fail "git"
+    program
+    printf 'color = { git = "file://%s/color", tag = "v1" }\n' "$PWD" >>app/cxx.toml
+    printf 'import color;\nint main() { return color::value(); }\n' >app/src/main.cpp
+    cd app
+    expect 41 "$cxx" run
+    equal "$(locked)" "color 0.1.0 low 0.1.0 "
+    contains "$(cat cxx.lock)" "commit = \"$(git -C ../color rev-parse HEAD)\""
+
+    # A moved tag does not change the build, also when the files have to be fetched again.
+    sed -i.bak 's/40/50/' ../color/src/lib.cppm
+    (cd ../color && git commit -qam two && git tag -f v1 >/dev/null 2>&1 && git config uploadpack.allowAnySHA1InWant true)
+    expect 41 "$cxx" run
+    mv "$CXX_HOME/git" ../old-git
+    expect 41 "$cxx" run
+    rm cxx.lock
+    expect 51 "$cxx" run
+
+    sed -i.bak 's/"v1"/"v9"/' cxx.toml
+    expect 1 "$cxx" build
+    contains "$err" "cxx.toml:6: error: cannot get the tag 'v9' of 'color'"
+}
+
+test_workspace() {
+    own_home
+    release low 0.1.0 1
+    release mid 1.0.0 10 low 0.1
+    program mid 1
+    (cd app && expect 11 "$cxx" run) || exit 1
+    cp app/cxx.lock before
+    echo 'directories = ["."]' >cxx-workspace.toml
+    sed -i.bak 's/return 1;/return 2;/' low/src/lib.cppm
+    cd app
+    expect 12 "$cxx" run                    # `low` is used by `mid`, which is published too
+    cmp cxx.lock ../before || fail "cxx.lock changed"
+    sed -i.bak 's/0.1.0/0.2.0/' ../low/cxx.toml
+    expect 1 "$cxx" build
+    contains "$err" "'mid' needs 'low' 0.1.0, but the local package has version 0.2.0"
+    rm ../cxx-workspace.toml
+    # the other tests have a workspace further up
+    expect 11 "$cxx" run
+}
+
+test_publish() {
+    own_home
+    release low 0.1.0 1
+    cd low
+    expect 0 "$cxx" publish
+    equal "$out" "low 0.1.0 is already published"
+    echo '// changed' >>src/lib.cppm
+    expect 1 "$cxx" publish
+    contains "$err" "low 0.1.0 is already published, with other contents"
+    sed -i.bak 's/0.1.0/0.1.1/' cxx.toml
+    rm cxx.toml.bak
+    echo secret >.env
+    expect 0 "$cxx" publish
+    equal "$(cd "$CXX_HOME/repo/packages/low/0.1.1" && ls -A | tr '\n' ' ')" "cxx.toml src "
+    equal "$(grep -c '^version' "$CXX_HOME/repo/index/low.toml")" 2
+
+    sed -i.bak 's/0.1.1/0.1.2/' cxx.toml
+    echo 'broken' >>src/lib.cppm
+    expect 1 "$cxx" publish
+    contains "$err" "error: the build failed"
+    cd ..
+    package mid low
+    printf 'export module mid;\n' >mid/src/lib.cppm
+    cd mid
+    expect 1 "$cxx" publish
+    contains "$err" "cxx.toml:6: error: a package with a 'path' or 'git' dependency cannot be published"
+    sed -i.bak 's/^low = .*/low = "0.5"/' cxx.toml
+    expect 1 "$cxx" publish
+    contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
+}
+
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail
 error() {
     echo "$2" >"$1"
@@ -430,7 +668,7 @@ test_manifest_errors() {
     cd app
     local start=$'[package]\nname = "app"\nversion = "0.1.0"'
     error cxx.toml "$start"$'\nlicence = "MIT"' "cxx.toml:4: error: unknown key 'licence' in [package]"
-    error cxx.toml "$start"$'\n[dependencies]\nio = "0.1"' "cxx.toml:5: error: dependency 'io' is not a local directory"
+    error cxx.toml "$start"$'\n[dependencies]\nnothing = "0.1"' "cxx.toml:5: error: package 'nothing', needed by 'app', is not in the repository"
     error cxx.toml "$start"$'\n[dependencies]\nio = {path = "../io"}' "cxx.toml:5: error: dependency 'io': cannot open"
     error cxx.toml "$start"$'\n[features]' "cxx.toml:4: error: [features] is not supported yet"
     error cxx.toml 'x' "cxx.toml:1: error: expected '=' after 'x'"
@@ -491,27 +729,28 @@ test_unusual_directory_name() {
     expect 18 "$cxx" run
 }
 
-# Run the tests a few at a time. Each one has its own files, so they cannot disturb
-# each other.
+# Each test runs in a process of its own, which is this script with `--one`.
+if [ "${1:-}" = --one ]; then
+    tmp=$all/$2
+    mkdir "$tmp" "$tmp/work"
+    (cd "$tmp/work" && $2 && touch "$tmp/passed") >"$tmp/log" 2>&1
+    exit 0
+fi
+
+export all
 all=$(mktemp -d) || exit 1
 trap 'rm -rf "${all:?}"' EXIT
-names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")
-count=0
-for name in $names; do
-    mkdir "$all/$name" "$all/$name/work"
-    (
-        tmp=$all/$name
-        cd "$tmp/work" || exit 1
-        $name
-        touch "$tmp/passed"
-    ) >"$all/$name/log" 2>&1 &
-    count=$((count + 1))
-    [ $((count % 4)) != 0 ] || wait
-done
-wait
+# The tests have their own ~/.cxx, and use the library packages in their current state.
+export CXX_HOME=$all/home CXX_TOOL=$cxx
+printf 'directories = ["%s"]\n' "$packages" >"$all/cxx-workspace.toml"
 
-failed=0
+names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")
+# A few at a time. They have their own files, so they cannot disturb each other.
+echo "$names" | xargs -P 6 -n 1 bash tests/e2e.sh --one
+
+count=0 failed=0
 for name in $names; do
+    count=$((count + 1))
     [ ! -e "$all/$name/passed" ] || continue
     echo "FAILED $name"
     cat "$all/$name/log"

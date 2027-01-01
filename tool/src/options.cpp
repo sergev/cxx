@@ -8,6 +8,7 @@ Usage:
     cxx run [--release] [-- args...]      Build, then run the program
     cxx test [--release] [filter]         Build and run the tests whose names contain
                                           the filter
+    cxx publish                           Add the package to the repository
 
 Options:
     --lib           Create a library instead of a program
@@ -35,10 +36,13 @@ Result<Options> parse_options(const std::vector<std::string>& args) {
         options.command = Command::run;
     else if (command == "test")
         options.command = Command::test;
+    else if (command == "publish")
+        options.command = Command::publish;
     else
         return Error{"unknown command '" + command + "'", "", 0, help};
 
-    bool builds = options.command != Command::create && options.command != Command::version;
+    bool builds = options.command == Command::build || options.command == Command::run ||
+                  options.command == Command::test;
     bool takes_name = options.command == Command::create || options.command == Command::test;
     for (std::size_t i = 1; i < args.size(); i++) {
         const std::string& arg = args[i];

@@ -6,7 +6,7 @@
 
 #include "result.hpp"
 
-enum class Command { help, version, create, build, run, test };
+enum class Command { help, version, create, build, run, test, publish };
 
 struct Options {
     Command command = Command::help;
