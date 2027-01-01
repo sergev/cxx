@@ -17,13 +17,10 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
 
 ## Stage 5: Self-hosting
 
-- [ ] **5.1** Turn the tool's TOML, JSON and SHA-256 code into packages that use the new
-      library.
 - [ ] **5.2** Write `cxx.toml` for `tool/`.
 - [ ] **5.3** Port the internal layer from task 1.2 to `fs`, `env` and `process`.
 - [ ] **5.4** Port the rest of the tool, one file group at a time. Fix gaps in the library,

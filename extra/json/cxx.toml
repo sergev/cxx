@@ -1,0 +1,14 @@
+[package]
+name = "json"
+version = "0.1.0"
+description = "Reading JSON"
+license = "MIT"
+
+[dependencies]
+core = "0.1"
+collections = "0.1"
+text = "0.1"
+fmt = "0.1"
+
+[dev-dependencies]
+test = "0.1"
