@@ -47,3 +47,11 @@ static test::Case normal{"normalize", [] {
              {"", "."}, {"/", "/"}, {"//a", "/a"}, {"a/..", "."}, {"/a/..", "/"}})
         test::equal(fs::normalize(path), result);
 }};
+
+static test::Case relative{"relative_path", [] {
+    for (auto [from, to, result] : std::initializer_list<Str[3]>{
+             {"/a/b", "/a/b/c", "c"}, {"/a/b", "/a/bc/d", "../bc/d"}, {"/a/b", "/a/b", "."},
+             {"/a/b", "/", "../.."}, {"/a", "/a/b/../c/d", "c/d"}, {"x/y", "x/z", "../z"},
+             {".", "x", "x"}})
+        test::equal(fs::relative_path(from, to), result);
+}};

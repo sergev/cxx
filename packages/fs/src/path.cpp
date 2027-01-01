@@ -1,6 +1,7 @@
 module fs;
 
 import core;
+import collections;
 import text;
 
 namespace fs {
@@ -79,6 +80,28 @@ String normalize(Str path) {
     if (result.is_empty())
         result.append(".");
     return result;
+}
+
+String relative_path(Str from, Str to) {
+    String a = normalize(from), b = normalize(to);
+    // Leave out the parts that both start with.
+    auto split = [](Str path) {
+        collections::Vec<Str> parts;
+        for (Str part : text::split(path, "/"))
+            if (!part.is_empty() && part != ".")
+                parts.push(part);
+        return parts;
+    };
+    auto start = split(a), end = split(b);
+    usize common = 0;
+    while (common < start.size() && common < end.size() && start[common] == end[common])
+        common++;
+    String result;
+    for (usize i = common; i < start.size(); i++)
+        result = join(result, "..");
+    for (usize i = common; i < end.size(); i++)
+        result = join(result, end[i]);
+    return result.is_empty() ? String(".") : core::move(result);
 }
 
 }  // namespace fs

@@ -31,6 +31,9 @@ public:
 
     // Checks that the bytes are UTF-8.
     static core::Result<String, InvalidUtf8> from_utf8(core::Span<const core::u8> bytes);
+    // Puts the replacement character in the place of each wrong byte. For text from other
+    // programs that someone only wants to read.
+    static String from_utf8_lossy(core::Span<const core::u8> bytes);
 
     String clone() const { return String(as_str()); }
 
@@ -85,6 +88,20 @@ String concat(const Parts&... parts) {
     String result;
     result.reserve((usize(0) + ... + static_cast<Str>(parts).size()));
     (result.append(parts), ...);
+    return result;
+}
+
+// All texts of a range in one String: join(names, ", ") gives "a, b, c".
+template <class R> requires(!core::ConvertibleTo<const R&, Str>)
+String join(const R& parts, Str separator) {
+    String result;
+    bool is_first = true;
+    for (const auto& part : parts) {
+        if (!is_first)
+            result.append(separator);
+        is_first = false;
+        result.append(part);
+    }
     return result;
 }
 

@@ -18,6 +18,9 @@ export namespace env {
 
 using core::Location, core::Option, core::Str, core::usize;
 
+// What the program was compiled for: if (env::system == env::System::macos) ...
+using sys::System, sys::system, sys::Processor, sys::processor;
+
 // The arguments without the name of the program.
 class Arguments {
 public:

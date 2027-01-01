@@ -95,3 +95,12 @@ static test::Case misuse{"panics of String", [] {
     s.truncate(2);
     test::equal(s, "\u00e9");
 }};
+
+static test::Case joining{"join and from_utf8_lossy", [] {
+    Str parts[] = {"a", "", "b"};
+    test::equal(text::join(parts, ", "), "a, , b");
+    test::equal(text::join(core::Span<const Str>(), ", "), "");
+    test::equal(text::join(text::split("a b", " "), "-"), "a-b");
+    test::equal(String::from_utf8_lossy(core::bytes_of("a\xff\xe2\x82" "b\u00e9")),
+                "a\ufffd\ufffd\ufffd" "b\u00e9");
+}};

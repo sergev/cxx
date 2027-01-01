@@ -9,3 +9,4 @@ export import :option;
 export import :result;
 export import :span;
 export import :hash;
+export import :function;

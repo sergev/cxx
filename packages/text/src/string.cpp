@@ -30,6 +30,18 @@ core::Result<String, InvalidUtf8> String::from_utf8(core::Span<const u8> bytes) 
     return String(Str(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
 
+String String::from_utf8_lossy(core::Span<const u8> bytes) {
+    String result;
+    Str rest(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    while (auto position = position_of_invalid(core::bytes_of(rest))) {
+        result.append(rest.slice(0, *position));
+        result.push(replacement_character);
+        rest = rest.slice_from(*position + 1);
+    }
+    result.append(rest);
+    return result;
+}
+
 void String::reserve(usize additional) {
     if (additional <= capacity_ - size_)
         return;

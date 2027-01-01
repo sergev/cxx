@@ -1,5 +1,6 @@
 import core;
 import env;
+import sys;
 import test;
 import text;
 
@@ -31,4 +32,11 @@ static test::Case arguments{"arguments", [] {
         test::equal(argument, env::arguments()[count++]);
     test::equal(count, env::arguments().size());
     test::panics([] { (void)env::arguments()[1000]; }, "index 1000");
+}};
+
+static test::Case target{"the system", [] {
+    static_assert(env::system == env::System::macos || env::system == env::System::linux);
+    static_assert(env::processor == env::Processor::arm64 || env::processor == env::Processor::x86_64);
+    // only this system has the file
+    test::equal(bool(sys::metadata("/System/Library")), env::system == env::System::macos);
 }};

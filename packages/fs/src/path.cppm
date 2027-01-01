@@ -30,4 +30,9 @@ Option<Str> extension(Str path);
 // takes care of links.
 String normalize(Str path);
 
+// How to get from one directory to another place: from "/a/b" to "/a/c/d" it is "../c/d". Both
+// must be absolute, or both relative to the same directory. What `normalize` says about links
+// counts here too.
+String relative_path(Str from, Str to);
+
 }  // namespace fs
