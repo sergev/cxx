@@ -36,8 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.7** `math`: bit operations and constants first, then elementary functions with
-      stated accuracy.
 - [ ] **4.8** `random`: system entropy and generators.
 - [ ] **4.9** Add threads to `sys`. On Linux without libc this includes creating threads,
       their stacks and thread-local storage.

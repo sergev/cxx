@@ -1,0 +1,12 @@
+[package]
+name = "math"
+version = "0.1.0"
+description = "Bit operations, constants and elementary functions"
+license = "MIT"
+
+[dependencies]
+core = "0.1"
+
+[dev-dependencies]
+io = "0.1"
+test = "0.1"
