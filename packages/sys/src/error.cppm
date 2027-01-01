@@ -1,0 +1,50 @@
+// Why an operation failed.
+export module sys:error;
+
+import core;
+
+export namespace sys {
+
+enum class ErrorKind : core::u8 {
+    already_exists,
+    broken_pipe,          // nobody reads the other end
+    directory_not_empty,
+    interrupted,          // by a signal; try again
+    invalid_input,        // an argument makes no sense, such as a path with a zero byte
+    is_directory,
+    no_space,             // on the disk
+    not_directory,
+    not_found,
+    out_of_memory,
+    permission_denied,
+    read_only,            // the file system cannot be changed
+    timed_out,
+    too_many_files,       // open at the same time
+    unsupported,
+    would_block,          // the operation would have to wait
+    other,
+};
+
+class Error {
+public:
+    constexpr Error(ErrorKind kind) : kind_(kind) {}
+    // `code` is the number that the system uses for this error.
+    constexpr Error(ErrorKind kind, core::i32 code) : kind_(kind), code_(code) {}
+
+    constexpr ErrorKind kind() const { return kind_; }
+    // The system's own number, for messages about unusual errors. It means something else on
+    // another system. 0 if the error did not come from the system.
+    constexpr core::i32 code() const { return code_; }
+    // A few words, such as "file not found".
+    core::Str message() const;
+
+    friend constexpr bool operator==(const Error& a, const Error& b) { return a.kind_ == b.kind_; }
+
+private:
+    ErrorKind kind_;
+    core::i32 code_ = 0;
+};
+
+template <class T> using Result = core::Result<T, Error>;
+
+}  // namespace sys

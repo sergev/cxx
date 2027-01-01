@@ -1,0 +1,8 @@
+[package]
+name = "sys"
+version = "0.1.0"
+description = "The operating system: startup, files, memory and clocks"
+license = "MIT"
+
+[dependencies]
+core = { path = "../core" }

@@ -40,8 +40,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `sys`
 
-- [ ] **2.6** Design the interface first, with no system types or constants in it. Include
-      an error type that `io::Error` can wrap.
 - [ ] **2.7** Teach `cxx` to choose per-platform source files and link flags. Document the
       rule in `docs/manifest.md`.
 - [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`, plus
