@@ -94,6 +94,7 @@ void* mmap(void* start, usize size, int protection, int flags, int file, i64 off
 int munmap(void* start, usize size);
 int getpagesize();
 int clock_gettime(int clock, TimeSpec* result);
+int nanosleep(const TimeSpec* time, TimeSpec* rest);
 int* _NSGetArgc();
 char*** _NSGetArgv();
 char*** _NSGetEnviron();

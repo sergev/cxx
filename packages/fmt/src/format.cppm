@@ -89,14 +89,22 @@ template <class T> consteval Category category_of() {
 
 template <class T> void write_any(fmt::Formatter& out, const T& value) {
     if constexpr (HasFormatTo<T>) {
-        format_to(out, value);
+        if (out.spec().width > 0) {
+            // Only the whole text can be aligned, so collect it first.
+            text::String text;
+            fmt::Formatter inner(fmt::sink_for(text), {});
+            format_to(inner, value);
+            out.write_padded(text);
+        } else {
+            format_to(out, value);
+        }
     } else if constexpr (is_option<T>) {
         if (value)
             write_any(out, *value);
         else
-            out.write("none");
+            out.write_padded("none");
     } else if constexpr (core::Same<T, core::None>) {
-        out.write("none");
+        out.write_padded("none");
     } else if constexpr (TextLike<T>) {
         write_value(out, static_cast<core::Str>(value));
     } else if constexpr (core::Character<T>) {

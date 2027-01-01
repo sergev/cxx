@@ -36,7 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.6** `time`: durations and clocks first, then dates.
 - [ ] **4.7** `math`: bit operations and constants first, then elementary functions with
       stated accuracy.
 - [ ] **4.8** `random`: system entropy and generators.

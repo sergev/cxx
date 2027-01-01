@@ -176,4 +176,13 @@ static i64 read_clock(int clock) {
 core::i64 wall_clock() { return read_clock(0); }
 core::i64 steady_clock() { return read_clock(1); }
 
+void sleep(core::i64 nanoseconds) {
+    if (nanoseconds <= 0)
+        return;
+    TimeSpec rest{nanoseconds / 1'000'000'000, nanoseconds % 1'000'000'000};
+    // After a signal, the system stores how much is left.
+    while (raw_call(Call::nanosleep, word(&rest), word(&rest), 0, 0, 0, 0) == -4) {
+    }
+}
+
 }  // namespace sys

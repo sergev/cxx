@@ -11,4 +11,7 @@ core::i64 wall_clock();
 // measuring how long something takes.
 core::i64 steady_clock();
 
+// Lets the current thread wait. Returns at once if the number is not positive.
+void sleep(core::i64 nanoseconds);
+
 }  // namespace sys

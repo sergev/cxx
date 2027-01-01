@@ -111,7 +111,5 @@ constexpr ParsedSpec parse_spec(core::Str text, core::usize at, Category categor
     if (spec.type && !(base && category == Category::integer) &&
         !(spec.type == 'e' && category == Category::real))
         return fail("this type is unknown, or does not fit the argument");
-    if (category == Category::custom && (spec.width || spec.align != fmt::Align::normal))
-        return fail("types with their own format_to have no options");
     return result;
 }

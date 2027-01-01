@@ -41,6 +41,15 @@ static i64 read_clock(int clock) {
 core::i64 wall_clock() { return read_clock(0); }
 core::i64 steady_clock() { return read_clock(6); }
 
+void sleep(core::i64 nanoseconds) {
+    if (nanoseconds <= 0)
+        return;
+    TimeSpec rest{nanoseconds / 1'000'000'000, nanoseconds % 1'000'000'000};
+    // After a signal, the system stores how much is left.
+    while (nanosleep(&rest, &rest) == -1 && *__error() == 4) {
+    }
+}
+
 core::usize argument_count() {
     return usize(*_NSGetArgc());
 }

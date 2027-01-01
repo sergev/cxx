@@ -103,6 +103,8 @@ static test::Case custom{"types with format_to", [] {
     test::equal(format("at {}!", shapes::Point{1, -2}), "at (1, -2)!");
     test::equal(format("{}", shapes::Line{{0, 0}, {3, 4}}), "(0, 0) -> (3, 4)");
     test::equal(format("{}", core::Option<shapes::Point>({5, 6})), "(5, 6)");
+    test::equal(format("{:>8}|{:*<8}|", shapes::Point{1, 2}, shapes::Point{3, 4}), "  (1, 2)|(3, 4)**|");
+    test::equal(format("{:>6}|{:3}|", core::Option<int>(), core::Option<int>(5)), "  none|  5|");
 }};
 static_assert(fmt::Formattable<int> && fmt::Formattable<shapes::Point> && fmt::Formattable<char[4]>);
 static_assert(fmt::Formattable<core::Option<Str>> && !fmt::Formattable<core::Option<shapes::Unknown>>);
