@@ -30,8 +30,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Downloading
 
-- [ ] **6.4** Download and unpack zip archives, then verify checksums. Reject entries that
-      would be written outside the package directory.
 - [ ] **6.5** Build without a network when everything needed is already cached.
 - [ ] **6.6** Write a script that turns a local repository into a static site, and put it on a web
       server.

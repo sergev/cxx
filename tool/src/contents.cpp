@@ -10,19 +10,41 @@ import text;
 
 namespace cxx {
 
+static bool is_left_out(Str directory, Str name) {
+    return text::starts_with(name, ".") ||
+           (directory.is_empty() && (name == "build" || name == "cxx.lock"));
+}
+
+static bool has_bad_character(Str name) {
+    return algo::any(name, [](char c) {
+        return static_cast<u8>(c) < 0x20 || c == 0x7f || c == '\\';
+    });
+}
+
+Str check_published_path(Str path) {
+    Str directory;
+    for (Str name : text::split(path, "/")) {
+        if (name.is_empty() || name == "." || name == "..")
+            return "the path is not simple";
+        if (is_left_out(directory, name))
+            return "packages are published without such files";
+        if (has_bad_character(name))
+            return "this file name cannot be used in a package";
+        directory = path;  // not at the top any more
+    }
+    return "";
+}
+
 static Result<void> add_files(Vec<String>& files, Str root, Str inside) {
     auto entries = os::list_directory(fs::join(root, inside));
     if (!entries)
         return entries.error();
     for (const fs::Entry& entry : *entries) {
-        if (text::starts_with(entry.name, ".") ||
-            (inside.is_empty() && (entry.name == "build" || entry.name == "cxx.lock")))
+        if (is_left_out(inside, entry.name))
             continue;
         String name = fs::join(inside, entry.name);
         auto wrong = [&](Str message) { return Error(message, fs::join(root, name)); };
-        if (algo::any(entry.name.as_str(), [](char c) {
-                return static_cast<u8>(c) < 0x20 || c == 0x7f || c == '\\';
-            }))
+        if (has_bad_character(entry.name))
             return wrong("this file name cannot be used in a package");
         switch (entry.kind) {
         case fs::FileKind::file:

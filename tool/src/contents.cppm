@@ -10,6 +10,10 @@ export namespace cxx {
 // published. Fails if there is something that cannot be published.
 Result<Vec<String>> package_files(Str directory);
 
+// Why a published package cannot contain a file or directory with this relative path, or "" if it
+// can.
+Str check_published_path(Str path);
+
 // "sha256:..."
 Result<String> package_checksum(Str directory);
 

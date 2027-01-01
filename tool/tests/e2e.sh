@@ -745,6 +745,67 @@ test_remote_index() {
     contains "$err" "error: cannot download '$address/index/"
 }
 
+test_remote_packages() {
+    own_home
+    release low 0.1.0 1
+    release mid 0.1.0 10 low 0.1
+    release extra_one 0.1.0 7
+    printf '\n[target.linux.dependencies]\nextra_one = "0.1"\n[target.macos.dependencies]\nextra_one = "0.1"\n' >>mid/cxx.toml
+    sed -i.bak 's/0.1.0/0.1.1/' mid/cxx.toml
+    (cd mid && expect 0 "$cxx" publish) || exit 1
+    program mid 0.1.1
+    local_packages=$CXX_HOME/packages
+    rm -rf "$local_packages"
+    serve
+    served=$PWD/server
+    cd app
+    expect 11 "$cxx" run
+    contains "$err" "Downloading low 0.1.0"
+    equal "$(requested)" "/index/extra_one.toml /index/low.toml /index/mid.toml \
+/packages/extra_one/0.1.0.zip /packages/low/0.1.0.zip /packages/mid/0.1.1.zip "
+    equal "$(ls "$local_packages/low" | wc -l | tr -d ' ')" 1  # and nothing temporary
+    expect 11 "$cxx" run
+    equal "$err$(requested)" ""
+
+    # The result is the same as from a local repository.
+    diff -r "$CXX_HOME/repo/packages/low/0.1.0" "$local_packages/low"/0.1.0-* || fail "other files"
+    diff -r "$CXX_HOME/repo/packages/mid/0.1.1" "$local_packages/mid"/0.1.1-* || fail "other files"
+
+    archive=$CXX_HOME/repo/packages/low/0.1.0.zip
+    url=$address/packages/low/0.1.0.zip
+    # broken <message> <note>: fetching `low` fails, and leaves nothing behind
+    broken() {
+        rm -rf "$local_packages/low"
+        expect 1 "$cxx" build
+        contains "$err" "error: $1"
+        contains "$err" "note: $2"
+        [ -z "$(ls "$local_packages/low")" ] || fail "a damaged package was kept"
+    }
+    zip_file() {
+        python3 -c "import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], 'w') as z:
+    for name in sys.argv[2:]: z.writestr(name, 'x')" "$archive" "$@"
+    }
+    zip_file low-0.1.0/cxx.toml
+    broken "the files of 'low' 0.1.0 do not match the checksum in the index" "the package was damaged"
+    zip_file low-0.1.0/../../outside
+    broken "the archive of 'low' 0.1.0 is not allowed to contain 'low-0.1.0/../../outside'" "the path is not simple"
+    zip_file /etc/passwd
+    broken "the archive of 'low' 0.1.0 is not allowed to contain '/etc/passwd'" "everything must be in"
+    echo "<html>" >"$archive"
+    broken "the archive of 'low' 0.1.0 cannot be unpacked" "it is not a zip file"
+    rm "$archive"
+    mv "$CXX_HOME/repo/packages/low/0.1.0" hidden
+    rm -rf "$local_packages/low"
+    expect 1 "$cxx" build
+    contains "$err" "$url: error: the files of 'low' 0.1.0 are missing in the repository"
+    mv hidden "$CXX_HOME/repo/packages/low/0.1.0"
+    echo cut >"$served/status"
+    broken "cannot download '$url'" "curl says: curl: (18)"
+    rm "$served/status"
+    expect 11 "$cxx" run
+}
+
 test_features() {
     package low
     printf '[features]\ndefault = ["one"]\none = []\ntwo = ["three"]\nthree = []\n' >>low/cxx.toml

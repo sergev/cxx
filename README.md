@@ -373,7 +373,7 @@ it is the same in a local and a remote repository.
 
 ```toml
 [repository]
-default = "/home/me/shared/repo"    # later: an https:// address
+default = "/home/me/shared/repo"    # or an address with https://
 ```
 
 ### Remote repository

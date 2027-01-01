@@ -250,8 +250,39 @@ private:
         return os::write_file(lock_file(), text);
     }
 
+    // Gets the files of all packages that this build needs from a server, several at once.
+    Result<void> fetch_all(const Goal& goal) {
+        if (!repository_.is_remote())
+            return {};
+        Vec<String> names;
+        names.push(root_name_.clone());
+        auto add = [&](Str name) {
+            if (!algo::contains(names, name))
+                names.emplace(name);
+        };
+        Vec<PublishedPackage> published;
+        for (usize i = 0; i < names.size(); i++) {
+            String name = names[i].clone();
+            if (auto local = packages_.find(name)) {
+                for (const Dependency* dependency :
+                     local->manifest.active_dependencies(goal.is_dev() && name == root_name_))
+                    add(dependency->name);
+            } else if (auto selected = selected_.find(name)) {
+                const IndexEntry& entry = **selected;
+                published.push({name.clone(), &entry});
+                for (const auto* list : {&entry.dependencies, os::is_macos ? &entry.macos_dependencies
+                                                                           : &entry.linux_dependencies})
+                    for (const NamedRequirement& dependency : *list)
+                        add(dependency.name);
+            }
+        }
+        return fetch_remote_packages(home_, repository_, published);
+    }
+
     // The packages that this build needs, each after its dependencies.
     Result<Vec<Package>> collect(const Goal& goal) {
+        if (auto r = fetch_all(goal); !r)
+            return r.error();
         if (auto r = add_to_order(root_name_, core::none, ""); !r)
             return r.error();
         if (goal.is_dev()) {

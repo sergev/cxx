@@ -6,8 +6,27 @@
 # If there is a file `status`, every answer has the status in it. "cut" means that the connection
 # is lost after a half of the file.
 import http.server
+import io
 import os
 import sys
+import zipfile
+
+
+def read(path):
+    """The contents of a file, or None. A missing archive is made from the directory."""
+    if os.path.isfile(path):
+        return open(path, "rb").read()
+    directory = path.removesuffix(".zip")
+    if directory == path or not os.path.isdir(directory):
+        return None
+    name, version = directory.split("/")[-2:]
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as archive:
+        for parent, _, files in os.walk(directory):
+            for file in files:
+                full = os.path.join(parent, file)
+                archive.write(full, f"{name}-{version}/{os.path.relpath(full, directory)}")
+    return data.getvalue()
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -16,11 +35,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             file.write(self.path + "\n")
         path = sys.argv[1] + self.path
         status = open("status").read().strip() if os.path.exists("status") else ""
+        data = read(path)
         if status in ("", "cut"):
-            code = 200 if os.path.isfile(path) else 404
+            code = 404 if data is None else 200
         else:
             code = int(status)
-        data = open(path, "rb").read() if code == 200 else b"an explanation"
+        if code != 200:
+            data = b"an explanation"
         self.send_response(code)
         self.send_header("Content-Length", str(len(data)))
         if code == 302:

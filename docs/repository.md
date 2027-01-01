@@ -78,9 +78,6 @@ The lines have the format of `sha256sum`. Permissions and times do not count.
 
 ## Remote repositories
 
-> Work in progress, see stage 6 of [Todo.md](../Todo.md). `cxx` gets the index, but cannot unpack
-> archives yet.
-
 A remote repository is a set of files on a web server. `cxx` only downloads from it. It is selected
 by its address:
 
@@ -167,6 +164,8 @@ A package is fetched like this:
 3. Compare the [checksum](#checksum) of the files with the one in the index.
 4. Give the directory its final name, and delete the archive.
 
+`cxx` prints a line such as `Downloading io 0.1.0` to standard error for each one.
+
 After an error both are deleted. What is left of an interrupted attempt is never used, and the next
 one removes it.
 
@@ -211,8 +210,8 @@ do or what `curl` says:
 | No index (404) | `package 'io', needed by 'app', is not in the repository` | the address |
 | No archive (404) | `the files of 'io' 0.1.0 are missing in the repository` | the URL |
 | The index is not valid | the usual messages for an index, with the URL as the file | |
-| The archive is damaged or too large | `the archive of 'io' 0.1.0 cannot be unpacked` | the reason |
-| The archive breaks a rule | `the archive of 'io' 0.1.0 is not allowed to contain '<path>'` | the rule |
+| The archive is damaged or too large, or its structure is not as above | `the archive of 'io' 0.1.0 cannot be unpacked` | the reason |
+| A file in the archive breaks a rule | `the archive of 'io' 0.1.0 is not allowed to contain '<path>'` | the rule |
 | Wrong checksum | `the files of 'io' 0.1.0 do not match the checksum in the index` | |
 | Different from `cxx.lock` | `'io' 0.1.0 in the repository is not the same as in cxx.lock` | as for a local one |
 
