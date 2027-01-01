@@ -4,9 +4,9 @@ Work plan for the design in [README.md](README.md). Do the tasks in order: each 
 relies only on those before it. A stage is finished when its **Done when** check passes
 on both macOS and Linux.
 
-Stages 1 to 6 match the README roadmap; stage 0 is added to test the riskiest
-assumptions first. These are not the *bootstrap* stages 0, 1 and 2 of the
-`cxx` tool, which are always called "bootstrap stage N" here.
+Stages 1 to 6 match the README roadmap. Stage 0, which tested the toolchain, is finished;
+its results are in [docs/toolchain.md](docs/toolchain.md). These are not the *bootstrap*
+stages 0, 1 and 2 of the `cxx` tool, which are always called "bootstrap stage N" here.
 
 ## Differences from the README roadmap
 
@@ -21,22 +21,12 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 1 | What does `cxx new` print with before `io` is available? | Declare `puts` as `extern "C"`; switch to `io` in task 3.12 |
+| 1 | What does `cxx new` print with before `io` is available? | Declare `puts` as `extern "C"`, and link libc on Linux until `sys` exists; switch to `io` in task 3.12 |
 | 2 | Where do library sources live during development? | In `repo/packages/<name>/0.1.0/`, editable until first published |
 | 3 | How is a package added to the local repository? | A `cxx publish` command; the README has none yet |
 | 3 | How are programs in `examples/` built? | `cxx run --example <name>`; the README has no command yet |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 0: Prove the toolchain
-
-Small throwaway experiments. Record the results in `docs/toolchain.md`.
-
-- [ ] **0.9** Update the base flags and the `std` exception in the README if the
-      experiments require it.
-
-**Done when** a program made of two modules, without any standard library, prints a line
-on macOS and Linux.
 
 ## Stage 1: Bootstrap tool
 
@@ -101,9 +91,9 @@ minimal check program and get proper tests in task 2.21.
 ### `core`
 
 - [ ] **2.1** Write `docs/style.md`: naming, error handling, when to panic, what a
-      package must document.
+      package must document, and when to write `inline` (see `docs/toolchain.md`).
 - [ ] **2.2** Integer types, concepts, type traits, `move`, `forward`, `swap`, and the
-      `std` declarations from task 0.4.
+      `std` declarations listed in `docs/toolchain.md`.
 - [ ] **2.3** Panic with message and source location. `core` cannot print, so define the
       hook that `sys` fills in.
 - [ ] **2.4** `Option` and `Result`, including move-only types and references.
@@ -115,8 +105,9 @@ minimal check program and get proper tests in task 2.21.
       an error type that `io::Error` can wrap.
 - [ ] **2.7** Teach `cxx` to choose per-platform source files and link flags. Document the
       rule in `docs/manifest.md`.
-- [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`.
-- [ ] **2.9** Linux: the same through raw system calls, plus the symbols from task 0.8.
+- [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`, plus
+      the static-variable guards and `__cxa_pure_virtual`.
+- [ ] **2.9** Linux: the same through raw system calls, plus the functions listed in `docs/toolchain.md`.
       Cover arm64 and x86-64.
 - [ ] **2.10** Connect the panic hook. Leave threads and sockets for stage 4.
 

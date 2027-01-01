@@ -186,7 +186,7 @@ clang++ --target=aarch64-linux-gnu -fuse-ld=lld -static -nostdlib sys.o main.o -
 ```
 
 The result is a static program with no libraries. It was cross-compiled on macOS for
-`aarch64` and `x86_64`, and run as the init process of an Alpine 7.3 kernel in QEMU.
+`aarch64` and `x86_64`, and run as the init process of Alpine's Linux 7.3 kernel in QEMU.
 
 `sys` has to provide what libc normally does:
 

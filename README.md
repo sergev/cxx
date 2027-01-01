@@ -63,8 +63,9 @@ Hello, world!
 
 ### Requirements
 
-The first version supports Clang only, on macOS and Linux. It needs upstream LLVM,
-including `clang-scan-deps`, and [Ninja](https://ninja-build.org).
+The first version supports Clang only, on macOS and Linux. It needs upstream LLVM 23 or
+later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
+[docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
 ## The `cxx` tool
 
@@ -113,15 +114,15 @@ configurations never picks up a stale file.
 Every package is compiled with these base flags:
 
 ```
--std=c++23 -nostdinc -fno-exceptions -fno-rtti
+-std=c++23 -nostdinc -fno-exceptions -fno-rtti -fno-math-errno
 ```
 
 The language standard is the same for every package in a build, because Clang does not
 mix modules compiled for different standards. A manifest cannot change it.
 
-Programs are linked with `-nostdlib++`. On macOS they link only to `libSystem`, which
-is the supported interface to the kernel. On Linux the aim is to link no system
-library at all.
+On macOS, programs are linked with `-nostdlib++` and use only `libSystem`, which is the
+supported interface to the kernel. On Linux they are linked with `-static -nostdlib` and
+use no system library at all.
 
 ### Choosing versions
 
@@ -214,9 +215,10 @@ core::Result<core::usize, io::Error> count_bytes(core::Str path) {
 
 The compiler itself requires a few types to be in namespace `std`:
 `std::initializer_list` for braced lists, `std::strong_ordering` and related types for
-`<=>`, and `std::coroutine_traits` and `std::coroutine_handle` for coroutines. `core`
-defines these and nothing else in `std`. They are declared `extern "C++"`, so they do
-not belong to the module. No package may be called `std`.
+`<=>`, `std::coroutine_traits` and `std::coroutine_handle` for coroutines, and
+`std::align_val_t` for allocating types with a large alignment. `core` defines these and
+nothing else in `std`. They are declared `extern "C++"`, so they do not belong to the
+module. No package may be called `std`.
 
 ## Packages
 
