@@ -15,14 +15,15 @@ struct RsaKey {
 };
 
 // The form of PKCS #1 v1.5.
-bool verify_rsa_pkcs1(const RsaKey& key, HashKind kind, const Digest& digest,
-                      Span<const u8> signature);
+[[nodiscard]] bool verify_rsa_pkcs1(const RsaKey& key, HashKind kind, const Digest& digest,
+                                    Span<const u8> signature);
 // The form PSS, where the random part is as long as the hash.
-bool verify_rsa_pss(const RsaKey& key, HashKind kind, const Digest& digest,
-                    Span<const u8> signature);
+[[nodiscard]] bool verify_rsa_pss(const RsaKey& key, HashKind kind, const Digest& digest,
+                                  Span<const u8> signature);
 
 // ECDSA with p256 or p384. The key is an uncompressed point, and the signature a sequence of two
 // numbers in DER. The digest can be of any kind.
-bool verify_ecdsa(Group group, Span<const u8> key, const Digest& digest, Span<const u8> signature);
+[[nodiscard]] bool verify_ecdsa(Group group, Span<const u8> key, const Digest& digest,
+                                Span<const u8> signature);
 
 }  // namespace crypto

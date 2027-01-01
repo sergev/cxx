@@ -43,7 +43,8 @@ public:
     void seal(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<u8> tag) const;
     // Decrypts the data in place. Returns false, and leaves them as they are, if anything is
     // different from what `seal` has made.
-    bool open(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<const u8> tag) const;
+    [[nodiscard]] bool open(Span<const u8> nonce, Span<const u8> extra, Span<u8> data,
+                            Span<const u8> tag) const;
 
 private:
     void compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> data, u8* tag) const;
