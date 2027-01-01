@@ -191,8 +191,8 @@ Packages in **bold** form the first milestone.
 | `env` | Arguments, environment variables | `sys`, `text` |
 | `process` | Starting and controlling other programs | `io`, `env` |
 | `time` | Durations, clocks, dates | `sys` |
-| `sync` | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc` |
-| `thread` | Threads, thread-local storage | `sync`, `time` |
+| `sync` | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc`, `time` |
+| `thread` | Threads | `sync`, `time` |
 | `math` | Elementary functions, constants, bit operations | `core` |
 | `random` | Random number generators, system entropy | `sys` |
 | `net` | Addresses, TCP, UDP | `io`, `time` |

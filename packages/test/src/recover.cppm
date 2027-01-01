@@ -83,9 +83,14 @@ cxx_test_escape:
 )");
 #endif
 
-inline void* saved_place = nullptr;
+inline constinit thread_local void* saved_place = nullptr;
 
-// Runs a function. Returns false if it was left through `leave`. Calls may be nested.
+// Whether this thread is inside run_protected.
+export inline bool is_protected() {
+    return saved_place != nullptr;
+}
+
+// Runs a function in the current thread. Returns false if it was left through `leave`. Calls may be nested.
 export template <class F>
 bool run_protected(F&& function) {
     void* outer = saved_place;

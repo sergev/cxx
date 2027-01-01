@@ -12,7 +12,7 @@ using core::Option, core::Location, core::Str, core::usize;
 static constinit test::Case* first_case = nullptr;
 static constinit test::Case* last_case = nullptr;
 
-static usize failures;  // in the current test
+static constinit usize failures = 0;  // in the current test
 
 test::Case::Case(Str name, void (*body)()) : name_(name), body_(body) {
     if (last_case)
@@ -23,21 +23,32 @@ test::Case::Case(Str name, void (*body)()) : name_(name), body_(body) {
 }
 
 void test::fail(Str message, Location at) {
-    failures++;
+    __atomic_fetch_add(&failures, 1, __ATOMIC_RELAXED);
     io::println("{}:{}: {}", Str::from_c(at.file), at.line, message);
 }
 
-static text::String caught_message;
-static Location caught_location;
+static thread_local text::String caught_message;
+static constinit thread_local Location caught_location{};
+
+static core::PanicHandler default_handler;  // for threads that have no test to end
+
+static void catch_panic(const Str& message, const Location& at) {
+    if (!is_protected())
+        default_handler(message, at);
+    caught_message = text::String(message);
+    caught_location = at;
+    core::set_panic_handler(catch_panic);  // the same as before; but this thread may panic again
+    leave();
+}
+
+static bool install_handler() {
+    default_handler = core::set_panic_handler(catch_panic);
+    return true;
+}
 
 Option<CaughtPanic> run_guarded(void (*function)(void*), void* argument) {
-    auto previous = core::set_panic_handler([](const Str& message, const Location& at) {
-        caught_message = text::String(message);
-        caught_location = at;
-        leave();
-    });
+    [[maybe_unused]] static const bool installed = install_handler();
     bool finished = run_protected([&] { function(argument); });
-    core::set_panic_handler(previous);
     if (finished)
         return core::none;
     return CaughtPanic{core::move(caught_message), caught_location};

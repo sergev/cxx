@@ -1,5 +1,6 @@
 import core;
 import alloc;
+import sys;
 import test;
 
 using namespace core;
@@ -68,4 +69,50 @@ static test::Case no_memory{"out of memory", [] {
     test::equal(alloc::heap().allocate(max_of<usize>, 8), nullptr);
     test::panics([] { alloc::allocate(usize(1) << 60, 8); }, "out of memory");
     test::panics([] { alloc::allocate(8, 3); }, "not a power of two");
+}};
+
+// Memory that one thread gets and another one returns.
+// Runs a function in several threads at once, with the number of the thread, and waits for all.
+template <class F> static void in_threads(F&& function) {
+    struct Call {
+        core::RemoveReference<F>* function;
+        int number;
+    } calls[8];
+    sys::Thread threads[8];
+    for (int i = 0; i < 8; i++) {
+        calls[i] = {&function, i};
+        threads[i] = *sys::start_thread([](void* c) {
+            (*static_cast<Call*>(c)->function)(static_cast<Call*>(c)->number);
+        }, &calls[i]);
+    }
+    for (auto& thread : threads)
+        sys::join_thread(thread);
+}
+
+static test::Case threads{"the heap in several threads", [] {
+    static u32* shared[64];
+    for (u32*& place : shared)
+        place = nullptr;
+    in_threads([](int thread) {
+        u32 random = u32(thread) + 1;
+        for (int i = 0; i < 20000; i++) {
+            random = random * 1103515245 + 12345;
+            usize size = 4 + (random >> 16) % 50 * 4;
+            auto* mine = static_cast<u32*>(alloc::allocate(size, 4));
+            usize count = size / 4;
+            mine[0] = u32(count);
+            for (usize k = 1; k < count; k++)
+                mine[k] = u32(thread);
+            u32* other = __atomic_exchange_n(&shared[random >> 24 & 63], mine, __ATOMIC_ACQ_REL);
+            if (!other)
+                continue;
+            for (usize k = 2; k < other[0]; k++)
+                if (other[k] != other[1])
+                    test::fail("two threads use the same memory");
+            alloc::release(other, other[0] * 4, 4);
+        }
+    });
+    for (u32* rest : shared)
+        if (rest)
+            alloc::release(rest, rest[0] * 4, 4);
 }};

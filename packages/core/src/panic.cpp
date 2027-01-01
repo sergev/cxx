@@ -2,20 +2,21 @@ module core;
 
 namespace core {
 
-static PanicHandler current_handler;
-static bool panicking;
+static constinit PanicHandler current_handler = nullptr;
+static constinit thread_local bool panicking = false;
 
 PanicHandler set_panic_handler(PanicHandler handler) {
     // A handler that is installed after a panic, by a test, starts afresh.
     panicking = false;
-    return exchange(current_handler, handler);
+    return __atomic_exchange_n(&current_handler, handler, __ATOMIC_ACQ_REL);
 }
 
 void panic(Str message, Location at) {
     // A panic inside the handler would otherwise never end.
-    if (current_handler && !panicking) {
+    PanicHandler handler = __atomic_load_n(&current_handler, __ATOMIC_ACQUIRE);
+    if (handler && !panicking) {
         panicking = true;
-        current_handler(message, at);
+        handler(message, at);
     }
     __builtin_trap();
 }

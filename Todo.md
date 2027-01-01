@@ -36,8 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.10** `sync`: `Atomic`, `Mutex`, `Condition`, `Arc`. Make the heap in
-      `alloc` and the static-variable guards in `sys` safe for threads.
 - [ ] **4.11** `thread`: start, join, thread-local storage.
 - [ ] **4.12** Add sockets to `sys`, then write `net`: addresses, TCP, UDP. Decide how host
       names are looked up on Linux without libc.

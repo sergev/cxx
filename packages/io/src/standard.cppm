@@ -15,9 +15,21 @@ export namespace io {
 BufferedReader& stdin();
 // Standard output. On a terminal, each line is written at once; otherwise, when the buffer is
 // full. The rest is written at the end of the program, and also before a panic.
+//
+// Several threads may use `print` and `println` at once. Each call then writes its text in one
+// piece. A thread that uses the stream itself while others print must keep an OutputLock.
 BufferedWriter& stdout();
 // Standard error, without a buffer.
 Writer& stderr();
+
+// As long as this exists, only the current thread can print to standard output. So several lines
+// stay together. A thread may have more than one.
+class [[nodiscard]] OutputLock {
+public:
+    OutputLock();
+    OutputLock(const OutputLock&) = delete;
+    ~OutputLock();
+};
 
 }  // namespace io
 
@@ -29,14 +41,19 @@ export namespace io {
 // that must know about them uses `stdout().print` and `stdout().flush`.
 template <fmt::Formattable... Args>
 void print(fmt::Format<core::Identity<Args>...> format, const Args&... args) {
+    OutputLock lock;
     (void)stdout().print(format, args...);
 }
 template <fmt::Formattable... Args>
 void println(fmt::Format<core::Identity<Args>...> format, const Args&... args) {
+    OutputLock lock;
     (void)stdout().print(format, args...);
     (void)stdout().write_text("\n");
 }
-inline void println() { (void)stdout().write_text("\n"); }
+inline void println() {
+    OutputLock lock;
+    (void)stdout().write_text("\n");
+}
 
 // The same for standard error. Each call writes its text in one piece.
 template <fmt::Formattable... Args>

@@ -227,7 +227,10 @@ Result<Child> Command::start() {
     if (auto r = prepare(prepared); !r)
         return r.error();
     // What was printed before should also appear before the output of the program.
-    (void)io::stdout().flush();
+    {
+        io::OutputLock lock;
+        (void)io::stdout().flush();
+    }
     auto process = sys::start_program(prepared.request);
     if (!process)
         return io::Error(process.error());
@@ -325,6 +328,7 @@ io::Error Command::replace() {
     Prepared prepared;
     if (auto r = prepare(prepared); !r)
         return r.error();
+    io::OutputLock lock;  // until the other program is there
     (void)io::stdout().flush();
     return sys::replace_program(prepared.request);
 }

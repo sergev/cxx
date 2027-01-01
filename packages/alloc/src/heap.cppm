@@ -24,7 +24,8 @@ protected:
     ~Allocator() = default;  // not virtual: nobody owns an Allocator through this type
 };
 
-// The allocator that everything uses by default.
+// The allocator that everything uses by default. Several threads may use it at once, and one
+// may return what another one got.
 //
 // Small requests are rounded up to one of a few sizes and carved out of larger blocks.
 // Returned memory is used again for the same size. Requests above 32 KiB get pages of their

@@ -58,6 +58,7 @@ public:
         if (!is_small(size, align))
             return allocate_pages(size, align);
         usize index = class_of(small_size(size, align));
+        sys::Locked locked(locks_[index]);
         if (!free_[index] && !refill(index))
             return nullptr;
         Free* memory = free_[index];
@@ -73,6 +74,7 @@ public:
             return;
         }
         usize index = class_of(small_size(size, align));
+        sys::Locked locked(locks_[index]);
         free_[index] = ::new (memory) Free{free_[index]};
     }
 
@@ -112,7 +114,7 @@ private:
         return round_up(core::max(size, 1), sys::page_size());
     }
 
-    // Gets another block of memory and divides it into pieces.
+    // Gets another block of memory and divides it into pieces. Needs the lock.
     bool refill(usize index) {
         usize size = class_size(index);
         usize block = round_up(core::max(size * 8, usize(65536)), sys::page_size());
@@ -148,6 +150,8 @@ private:
         return start + front;
     }
 
+    // One lock for each size, so that threads rarely wait for each other.
+    sys::Lock locks_[class_count];
     Free* free_[class_count] = {};
 };
 

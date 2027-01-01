@@ -169,3 +169,20 @@ static test::Case handles{"files of the system", [] {
     *sys::close(file);
     test::check(!reader.read_text());
 }};
+
+static test::Case output_lock{"OutputLock", [] {
+    static core::u32 stage = 0;
+    sys::Thread thread;
+    {
+        io::OutputLock lock, again;  // the same thread may have several
+        io::print("");
+        thread = *sys::start_thread([](void*) {
+            io::OutputLock other;
+            __atomic_store_n(&stage, 1, __ATOMIC_RELEASE);
+        }, nullptr);
+        sys::sleep(20'000'000);
+        test::equal(__atomic_load_n(&stage, __ATOMIC_ACQUIRE), 0u);
+    }
+    sys::join_thread(thread);
+    test::equal(stage, 1u);
+}};
