@@ -9,6 +9,11 @@
 //     else if (response->status != 200)
 //         io::eprintln("the server answered with status {}", response->status);
 //
+// A `Request` can have headers, and a function can look at the response before the file is written:
+//
+//     http::Request request{.address = address, .headers = headers};
+//     client.get(request, writer, [](const http::Response& r) { return r.status == 200; });
+//
 // Follows redirections, but never from https:// to http://. Uses a proxy if the usual environment
 // variables name one; see `Client`. Other methods than GET, compression, cookies and HTTP/2 are not
 // supported.

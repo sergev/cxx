@@ -243,7 +243,7 @@ build $o/tls-record.o | $o/tls-record.pcm: module ../packages/tls/src/record.cpp
 build $o/tls-wire.o | $o/tls-wire.pcm: module ../packages/tls/src/wire.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls-error.pcm
   pcm = $o/tls-wire.pcm
 build $o/http-client.cpp.o: object ../packages/http/src/client.cpp | $o/alloc.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/io.pcm $o/text.pcm $o/x509.pcm
-build $o/http-client.o | $o/http-client.pcm: module ../packages/http/src/client.cppm | $o/alloc.pcm $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/io.pcm $o/text.pcm $o/time.pcm $o/x509.pcm
+build $o/http-client.o | $o/http-client.pcm: module ../packages/http/src/client.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/io.pcm $o/text.pcm $o/time.pcm $o/x509.pcm
   pcm = $o/http-client.pcm
 build $o/http-connection.cpp.o: object ../packages/http/src/connection.cpp | $o/alloc.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/io.pcm $o/net.pcm $o/sys.pcm $o/text.pcm $o/time.pcm $o/tls.pcm $o/x509.pcm
 build $o/http-connection.o | $o/http-connection.pcm: module ../packages/http/src/connection.cppm | $o/alloc.pcm $o/core.pcm $o/http-error.pcm $o/http-proxy.pcm $o/http-url.pcm $o/io.pcm $o/net.pcm $o/text.pcm $o/time.pcm $o/tls.pcm $o/x509.pcm

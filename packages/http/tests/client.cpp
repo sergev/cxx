@@ -214,6 +214,76 @@ static test::Case redirections{"redirections", [] {
     test::equal(get({"HTTP/1.1 302 Found\r\nContent-Length: 1\r\n\r\nx"}), "302 x");
 }};
 
+static test::Case headers{"headers", [] {
+    Server server{"HTTP/1.1 206 Partial\r\nContent-Length: 2\r\nETag: \"a\"\r\nX: 1\r\nx: 2\r\n\r\nlo",
+                  "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n\r\n"};
+    http::Client client;
+    String file, address = server.address("/a");
+    io::StringWriter writer(file);
+    const http::Request::Header list[] = {{"Range", "bytes=3-"}, {"user-agent", "me"}};
+    auto response = *client.get({.address = address, .headers = list}, writer);
+    test::equal(file, "lo");
+    test::equal(response.status, 206);
+    test::check(response.expected_size == 2u && response.size == 2);
+    test::equal(response.headers.size(), 4u);
+    test::equal(*response.header("etag"), "\"a\"");
+    test::equal(*response.header("X"), "1");
+    test::check(!response.header("Y"));
+    test::check(!client.get(address, writer)->expected_size);
+
+    const auto& requests = server.finish();
+    test::check(text::ends_with(requests[0], "\nRange: bytes=3-\nuser-agent: me\nAccept: */*\n"));
+    test::check(text::contains(requests[1], "\nUser-Agent: cxx-http/0.1\nAccept: */*\n"));
+
+    for (auto [name, value] : std::initializer_list<Str[2]>{
+             {"", "x"}, {"A B", "x"}, {"A:", "x"}, {"A", "x\r\nB: c"}, {"A\n", "x"}, {"host", "x"},
+             {"Content-Length", "5"}}) {
+        const http::Request::Header wrong[] = {{name, value}};
+        auto r = client.get({.address = address, .headers = wrong}, writer);
+        test::check(!r && r.error().kind == ErrorKind::header);
+    }
+}};
+
+static test::Case accepting{"a look at the response before the file", [] {
+    Server server{"HTTP/1.1 302 Found\r\nLocation: /b\r\nContent-Length: 4\r\n\r\ngone",
+                  "HTTP/1.1 404 Not Found\r\nContent-Length: 50\r\n\r\nCLOSE",
+                  "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"};
+    http::Client client;
+    String file, address = server.address("/a");
+    io::StringWriter writer(file);
+    int calls = 0;
+    auto is_good = [&](const http::Response& r) {
+        calls++;
+        test::check(r.size == 0 && r.expected_size && file.is_empty());
+        return r.status == 200;
+    };
+    auto response = *client.get({address}, writer, is_good);
+    test::equal(response.status, 404);
+    test::equal(response.address, server.address("/b"));
+    test::check(response.size == 0 && response.expected_size == 50u);
+    test::equal(calls, 1);
+    test::equal(client.get({address}, writer, is_good)->size, 2u);
+    test::equal(file, "ok");
+    server.finish();
+}};
+
+static test::Case secrets{"secrets are only for the first server", [] {
+    Server other{"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"};
+    String moved = fmt::format("HTTP/1.1 302 Found\r\nLocation: {}\r\nContent-Length: 0\r\n\r\n",
+                               other.address("/c"));
+    Server server{"HTTP/1.1 302 Found\r\nLocation: /b\r\nContent-Length: 0\r\n\r\n", moved};
+    http::Client client;
+    String file, address = server.address("/a");
+    io::StringWriter writer(file);
+    const http::Request::Header list[] = {{"authorization", "x"}, {"Cookie", "y"}, {"A", "z"}};
+    test::equal(client.get({.address = address, .headers = list}, writer)->status, 200);
+    for (const String& request : server.finish())
+        test::check(text::contains(request, "\nauthorization: x\nCookie: y\nA: z\n"));
+    const String& last = other.finish()[0];
+    test::check(text::contains(last, "\nA: z\n"));
+    test::check(!text::contains(last, "ookie") && !text::contains(last, "uthorization"));
+}};
+
 static test::Case connections{"one connection for several files", [] {
     Str answer = "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx";
     Server server{answer, answer, "HTTP/1.1 200 OK\r\nConnection: a, Close\r\nContent-Length: 1\r\n\r\nx",

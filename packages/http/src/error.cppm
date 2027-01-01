@@ -11,6 +11,7 @@ using text::String;
 
 enum class ErrorKind : u8 {
     address,        // it is not valid, or not supported
+    header,         // one of the request is not valid, or the client must write it itself
     no_connection,  // the server, or the proxy, cannot be reached
     lost,           // the connection has ended too early
     slow,           // hardly anything has arrived for some time

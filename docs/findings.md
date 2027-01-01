@@ -22,11 +22,6 @@ were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::sp
 
 These change existing names or behavior, or are about safety.
 
-- **`http::Client::get` says too little and too late.** The size and the type of the file are not
-  available, so there is no percentage, and the status is known only after the body was written to
-  the output. `Response` should contain the headers, and there should be a way to see them before
-  the body. Requests need headers of their own, for example to continue a download. This changes the
-  interface more than anything else here.
 - **`return r.error();` does not compile if the error is a `String`,** or another type that cannot
   be copied. It must be `return core::move(r.error());`. This happened in `search` and `fetch`. A
   `Result` that is not used any more could give its error away, or a small function such as

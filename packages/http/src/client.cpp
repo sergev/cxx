@@ -23,6 +23,7 @@ struct Client::Head {
     bool is_chunked = false, keeps_connection = false;
     Option<u64> size;
     String location;
+    Vec<Response::Header> headers;
 };
 
 static Error invalid(Str reason) {
@@ -34,7 +35,7 @@ static bool is_same(Str a, Str b) {
 }
 
 // Sends a request, and reads the first part of the answer.
-Result<Client::Head> Client::ask(const Url& url) {
+Result<Client::Head> Client::ask(const Url& url, Str headers) {
     auto proxy = find_proxy(url);
     if (!proxy)
         return core::move(proxy).error();
@@ -46,9 +47,9 @@ Result<Client::Head> Client::ask(const Url& url) {
     }
     // To a proxy, a request without TLS has the whole address.
     const bool is_forwarded = *proxy && !url.is_secure;
-    String request = fmt::format("GET {}{} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {}\r\nAccept: */*\r\n",
+    String request = fmt::format("GET {}{} HTTP/1.1\r\nHost: {}\r\n{}",
                                  is_forwarded ? text::concat("http://", url.authority()) : String(),
-                                 url.path, url.authority(), options_.user_agent);
+                                 url.path, url.authority(), headers);
     if (is_forwarded && !(*proxy)->authorization.is_empty())
         request.append(fmt::format("Proxy-Authorization: {}\r\n", (*proxy)->authorization));
     request.append("\r\n");
@@ -102,6 +103,8 @@ Result<Client::Head> Client::ask(const Url& url) {
                 text::contains(header->before, "\t"))
                 return invalid("a header has a wrong form");
             Str value = text::trim(header->after);
+            head.headers.push({String::from_utf8_lossy(core::bytes_of(header->before)),
+                               String::from_utf8_lossy(core::bytes_of(value))});
             if (is_same(header->before, "content-length")) {
                 auto size = parse_number(value, 10);
                 if (!size || (head.size && *head.size != *size))
@@ -209,9 +212,54 @@ public:
     io::Result<usize> write(Span<const u8> data) override { return data.size(); }
 };
 
+Option<Str> Response::header(Str name) const {
+    for (const Header& header : headers)
+        if (is_same(header.name, name))
+            return header.value.as_str();
+    return core::none;
+}
+
+// The lines for the headers of a request. Without `secrets`, leaves out what is only for the first server.
+static Result<String> header_lines(const Request& request, Str user_agent, bool secrets) {
+    String result;
+    bool has_agent = false, has_accept = false;
+    for (const Request::Header& header : request.headers) {
+        auto is = [&](std::initializer_list<Str> names) {
+            for (Str name : names)
+                if (is_same(header.name, name))
+                    return true;
+            return false;
+        };
+        bool is_valid = !header.name.is_empty();
+        for (char c : header.name)
+            is_valid &= (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                        text::contains("!#$%&'*+-.^_`|~", Str(&c, 1));
+        // The end of a line would start another header.
+        for (char c : header.value)
+            is_valid &= (static_cast<u8>(c) >= 0x20 && c != 0x7f) || c == '\t';
+        if (!is_valid)
+            return Error{ErrorKind::header, String("a header of the request is not valid")};
+        if (is({"Host", "Connection", "Content-Length", "Transfer-Encoding", "Proxy-Authorization",
+                "Proxy-Connection", "Keep-Alive", "TE", "Trailer", "Upgrade", "Expect"}))
+            return Error{ErrorKind::header,
+                         fmt::format("the header '{}' cannot be changed", header.name)};
+        if (!secrets && is({"Authorization", "Cookie"}))
+            continue;
+        has_agent |= is({"User-Agent"});
+        has_accept |= is({"Accept"});
+        fmt::append(result, "{}: {}\r\n", header.name, header.value);
+    }
+    if (!has_agent)
+        fmt::append(result, "User-Agent: {}\r\n", user_agent);
+    if (!has_accept)
+        result.append("Accept: */*\r\n");
+    return result;
+}
+
 // Gets a file, or tells where it is now.
-Result<Response> Client::get_one(const Url& url, io::Writer& output, String& location) {
-    auto head = ask(url);
+Result<Response> Client::get_one(const Url& url, Str headers, io::Writer& output,
+                                 core::FunctionRef<bool(const Response&)> accept, String& location) {
+    auto head = ask(url, headers);
     if (!head) {
         connection_ = core::none;
         return core::move(head).error();
@@ -219,6 +267,14 @@ Result<Response> Client::get_one(const Url& url, io::Writer& output, String& loc
     const u16 status = head->status;
     const bool is_elsewhere = (status == 301 || status == 302 || status == 303 || status == 307 ||
                                status == 308) && !head->location.is_empty();
+    Response response{.status = status,
+                      .address = url.to_string(),
+                      .expected_size = head->is_chunked ? Option<u64>() : head->size,
+                      .headers = core::move(head->headers)};
+    if (!is_elsewhere && !accept(response)) {
+        connection_ = core::none;  // the file is still on its way
+        return response;
+    }
     Nowhere nowhere;
     auto size = is_elsewhere ? read_body(*head, nowhere, largest_useless)
                              : read_body(*head, output, options_.limit);
@@ -228,16 +284,26 @@ Result<Response> Client::get_one(const Url& url, io::Writer& output, String& loc
         return core::move(size).error();
     if (is_elsewhere)
         location = core::move(head->location);
-    return Response{status, url.to_string(), is_elsewhere ? 0 : *size};
+    else
+        response.size = *size;
+    return response;
 }
 
-Result<Response> Client::get(Str address, io::Writer& output) {
-    auto url = Url::parse(address);
+Result<Response> Client::get(const Request& request, io::Writer& output) {
+    return get(request, output, [](const Response&) { return true; });
+}
+
+Result<Response> Client::get(const Request& request, io::Writer& output,
+                             core::FunctionRef<bool(const Response&)> accept) {
+    auto url = Url::parse(request.address);
     if (!url)
         return core::move(url).error();
+    auto headers = header_lines(request, options_.user_agent, true);
+    if (!headers)
+        return core::move(headers).error();
     for (i32 i = 0;; i++) {
         String location;
-        auto response = get_one(*url, output, location);
+        auto response = get_one(*url, *headers, output, accept, location);
         if (!response || location.is_empty())
             return response;
         if (i >= options_.redirections)
@@ -250,6 +316,8 @@ Result<Response> Client::get(Str address, io::Writer& output) {
         if (url->is_secure && !next->is_secure)
             return Error{ErrorKind::redirection,
                          String("the server redirects to a place without a secure connection")};
+        if (url->is_secure != next->is_secure || url->host != next->host || url->port != next->port)
+            headers = header_lines(request, options_.user_agent, false);
         url = core::move(next);
     }
 }
