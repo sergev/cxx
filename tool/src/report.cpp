@@ -1,12 +1,16 @@
 #include "report.hpp"
 
 #include "os.hpp"
+#include "path.hpp"
 
 std::string describe(const Error& error, const std::string& current_dir) {
     std::string text;
     if (!error.file.empty()) {
-        std::string inside = current_dir + "/";
-        text += error.file.starts_with(inside) ? error.file.substr(inside.size()) : error.file;
+        std::string shown = error.file;
+        if (shown.starts_with('/'))
+            if (auto relative = path::relative(current_dir, shown); relative.size() < shown.size())
+                shown = relative;
+        text += shown;
         if (error.line)
             text += ":" + std::to_string(error.line);
         text += ": ";

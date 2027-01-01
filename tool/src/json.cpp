@@ -7,7 +7,7 @@ namespace json {
 const Value* Value::find(std::string_view key) const {
     for (const auto& member : members)
         if (member.key == key)
-            return &member.value;
+            return &member;
     return nullptr;
 }
 
@@ -110,7 +110,8 @@ private:
             auto item = value();
             if (!item)
                 return item;
-            result.members.push_back({*key, *item});
+            item->key = *key;
+            result.members.push_back(*item);
             if (accept('}'))
                 return result;
             if (!accept(','))

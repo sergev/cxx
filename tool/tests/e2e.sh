@@ -227,17 +227,107 @@ test_run_library() {
     contains "$err" "the package is a library"
 }
 
-tmp=$(mktemp -d) || exit 1
-trap 'rm -rf "${tmp:?}"' EXIT
-count=0 failed=0
-for name in $(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p'); do
-    case $name in *"${1:-}"*) ;; *) continue ;; esac
-    count=$((count + 1))
-    mkdir "$tmp/$name"
+# error <file> <text> <message>: write the file, and expect `cxx build` to fail
+error() {
+    echo "$2" >"$1"
+    expect 1 "$cxx" build
+    contains "$err" "$3"
+}
+
+test_manifest_errors() {
+    expect 1 "$cxx" build
+    contains "$err" "error: there is no cxx.toml in this directory or above it"
+    package app
+    echo 'int main() {}' >app/src/main.cpp
+    cd app
+    local start=$'[package]\nname = "app"\nversion = "0.1.0"'
+    error cxx.toml "$start"$'\nlicence = "MIT"' "cxx.toml:4: error: unknown key 'licence' in [package]"
+    error cxx.toml "$start"$'\n[dependencies]\nio = "0.1"' "cxx.toml:5: error: dependency 'io' is not a local directory"
+    error cxx.toml "$start"$'\n[dependencies]\nio = {path = "../io"}' "cxx.toml:5: error: dependency 'io': cannot open"
+    error cxx.toml "$start"$'\n[features]' "cxx.toml:4: error: [features] is not supported yet"
+    error cxx.toml 'x' "cxx.toml:1: error: expected '=' after 'x'"
+}
+
+test_dependency_errors() {
+    make_app
+    package num app
+    cd app
+    expect 1 "$cxx" build
+    contains "$err" "packages depend on each other: app -> shape -> num -> app"
+    cd ..
+    package num
+    sed -i.bak 's/"num"/"other"/' num/cxx.toml
+    cd app
+    expect 1 "$cxx" build
+    contains "$err" "../shape/cxx.toml:6: error: dependency 'num' is a package called 'other'"
+}
+
+test_module_errors() {
+    make_app
+    cd app
+    error src/main.cpp $'import shape;\nimport num;\nint main() {}' "src/main.cpp:2: error: module 'num' is imported, but is not in [dependencies]"
+    error src/main.cpp $'#include <cstdio>\nint main() {}' "'cstdio' file not found"
+    cd ../shape
+    error src/lib.cppm $'\nexport module shap;' "src/lib.cppm:2: error: the library of package 'shape' must be the module 'shape'"
+}
+
+test_import_cycle() {
+    package loop
+    printf 'export module loop;\nimport :a;\n' >loop/src/lib.cppm
+    printf 'export module loop:a;\nimport :b;\n' >loop/src/a.cppm
+    printf 'export module loop:b;\nimport :a;\n' >loop/src/b.cppm
+    cd loop
+    expect 1 "$cxx" build
+    contains "$err" "modules import each other: loop:a -> loop:b -> loop:a"
+}
+
+test_toolchain_errors() {
+    package app
+    echo 'int main() {}' >app/src/main.cpp
+    cd app
+    CXX_LLVM=/no/such/dir expect 1 "$cxx" build
+    contains "$err" "error: Clang is not found"
+    contains "$err" "note: CXX_LLVM is set to '/no/such/dir'"
+    mkdir old
+    printf '#!/bin/sh\necho clang version 18.1.0\n' >old/clang++
+    chmod +x old/clang++
+    CXX_LLVM=$PWD/old expect 1 "$cxx" build
+    contains "$err" "is version 18, but 23 or later is needed"
+}
+
+test_unusual_directory_name() {
+    mkdir "it's a \$dir: #1"
+    cd "it's a \$dir: #1"
+    make_app
+    cd app
+    expect 18 "$cxx" run
+}
+
+# Run the tests a few at a time. Each one has its own files, so they cannot disturb
+# each other.
+all=$(mktemp -d) || exit 1
+trap 'rm -rf "${all:?}"' EXIT
+names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")
+count=0
+for name in $names; do
+    mkdir "$all/$name" "$all/$name/work"
     (
-        cd "$tmp/$name" || exit 1
+        tmp=$all/$name
+        cd "$tmp/work" || exit 1
         $name
-    ) || { echo "FAILED $name"; failed=$((failed + 1)); }
+        touch "$tmp/passed"
+    ) >"$all/$name/log" 2>&1 &
+    count=$((count + 1))
+    [ $((count % 4)) != 0 ] || wait
+done
+wait
+
+failed=0
+for name in $names; do
+    [ ! -e "$all/$name/passed" ] || continue
+    echo "FAILED $name"
+    cat "$all/$name/log"
+    failed=$((failed + 1))
 done
 echo "$count end-to-end tests, $failed failed"
-[ $failed = 0 ]
+[ $failed = 0 ] && [ $count != 0 ]

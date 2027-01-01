@@ -28,8 +28,11 @@ static std::vector<std::string_view> split(std::string_view p) {
     std::vector<std::string_view> parts;
     while (!p.empty()) {
         auto slash = p.find('/');
-        if (slash != 0)
-            parts.push_back(p.substr(0, slash));
+        std::string_view part = p.substr(0, slash);
+        if (part == ".." && !parts.empty())
+            parts.pop_back();
+        else if (!part.empty())
+            parts.push_back(part);
         if (slash == std::string_view::npos)
             break;
         p.remove_prefix(slash + 1);

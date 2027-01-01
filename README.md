@@ -3,8 +3,9 @@
 A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
-> **Status: design.** Nothing described here is implemented yet. Commands, package
-> names and file formats may change.
+> **Status: early development.** `cxx new`, `cxx build` and `cxx run` work, for packages in
+> local directories. The library, `cxx test` and the repository do not exist yet.
+> [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview
 
@@ -66,6 +67,8 @@ Hello, world!
 The first version supports Clang only, on macOS and Linux. It needs upstream LLVM 23 or
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
+
+To build the tool itself, run `tool/bootstrap.sh`. The result is `tool/build/cxx`.
 
 ## The `cxx` tool
 

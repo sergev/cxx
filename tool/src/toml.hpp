@@ -12,16 +12,15 @@ namespace toml {
 
 enum class Kind { string, integer, boolean, array, table };
 
-struct Member;
-
 struct Value {
     Kind kind = Kind::table;
     int line = 0;
+    std::string key{};  // if it is a member of a table
     std::string string{};
     long long integer = 0;
     bool boolean = false;
     std::vector<Value> items{};     // array
-    std::vector<Member> members{};  // table, in the order of the file
+    std::vector<Value> members{};  // table, in the order of the file
 
     // How the value was written, which decides whether a later header may add to it.
     enum class Origin {
@@ -32,12 +31,6 @@ struct Value {
     } origin = Origin::value;
 
     const Value* find(std::string_view key) const;
-};
-
-struct Member {
-    std::string key;
-    int line;
-    Value value;
 };
 
 // "a string", "an integer", ...

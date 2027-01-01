@@ -4,8 +4,9 @@ Work plan for the design in [README.md](README.md). Do the tasks in order: each 
 relies only on those before it. A stage is finished when its **Done when** check passes
 on both macOS and Linux.
 
-Stages 1 to 6 match the README roadmap. Stage 0, which tested the toolchain, is finished;
-its results are in [docs/toolchain.md](docs/toolchain.md). These are not the *bootstrap*
+The stages match the README roadmap. Finished ones are removed from this file: stage 0,
+which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)), and stage 1, the
+bootstrap tool ([docs/tool.md](docs/tool.md)). These are not the *bootstrap*
 stages 0, 1 and 2 of the `cxx` tool, which are always called "bootstrap stage N" here.
 
 ## Differences from the README roadmap
@@ -21,35 +22,11 @@ Each has a suggested answer. The stage shows when it is needed.
 
 | Stage | Question | Suggestion |
 |---|---|---|
-| 1 | What does `cxx new` print with before `io` is available? | Declare `puts` as `extern "C"`, and link libc on Linux until `sys` exists; switch to `io` in task 3.12 |
 | 2 | Where do library sources live during development? | In `repo/packages/<name>/0.1.0/`, editable until first published |
 | 3 | How is a package added to the local repository? | A `cxx publish` command; the README has none yet |
 | 3 | How are programs in `examples/` built? | `cxx run --example <name>`; the README has no command yet |
 | 5 | Where do TOML, JSON and SHA-256 code live after the port? | As ordinary packages outside the standard set |
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 1: Bootstrap tool
-
-`cxx new`, `cxx build` and `cxx run`, with `path` dependencies only. Written in C++23
-using the system's C++ library, in `tool/`.
-
-### Foundation
-
-
-### Reading a package
-
-
-### Building
-
-
-### Commands
-
-- [ ] **1.20** Test end to end: new project, library with partitions, chain of `path`
-      dependencies, rebuild after an edit, no work when nothing changed, and each error
-      message.
-
-**Done when** `cxx new hello && cd hello && cxx run` prints a greeting, and a program
-using two `path` libraries rebuilds only what an edit affects.
 
 ## Stage 2: First library milestone
 
@@ -78,8 +55,9 @@ minimal check program and get proper tests in task 2.21.
       rule in `docs/manifest.md`.
 - [ ] **2.8** macOS: program startup, exit, files, memory, clocks through `libSystem`, plus
       the static-variable guards and `__cxa_pure_virtual`.
-- [ ] **2.9** Linux: the same through raw system calls, plus the functions listed in `docs/toolchain.md`.
-      Cover arm64 and x86-64.
+- [ ] **2.9** Linux: the same through raw system calls, plus the functions listed in
+      `docs/toolchain.md`. Cover arm64 and x86-64. Programs still link libc on Linux:
+      change `link_flags` in `tool/src/toolchain.cpp` to `-static -nostdlib`.
 - [ ] **2.10** Connect the panic hook. Leave threads and sockets for stage 4.
 
 ### `alloc`
@@ -139,7 +117,8 @@ library.
       versions.
 - [ ] **3.11** Change the seven library packages to version requirements and publish them as
       0.1.0. Provide a way to use a local copy while developing a package.
-- [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`.
+- [ ] **3.12** Make `cxx new` templates depend on `io = "0.1"` and `test = "0.1"`. Until
+      then the greeting calls `puts` from libc.
 
 ### Rest of the manifest
 

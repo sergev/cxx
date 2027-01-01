@@ -79,7 +79,7 @@ public:
             !r)
             return r.error();
         for (const auto& member : root.members)
-            if (member.value.kind != Kind::table)
+            if (member.kind != Kind::table)
                 return error(member.line, "'" + member.key + "' must be a table");
 
         auto package = root.find("package");
@@ -110,8 +110,8 @@ private:
         return {};
     }
 
-    Result<void> expect(const toml::Member& member, Kind kind) const {
-        if (member.value.kind == kind)
+    Result<void> expect(const toml::Value& member, Kind kind) const {
+        if (member.kind == kind)
             return {};
         return error(member.line, "'" + member.key + "' must be " + toml::name(kind));
     }
@@ -129,7 +129,7 @@ private:
         for (const auto& member : package.members) {
             if (auto r = expect(member, Kind::string); !r)
                 return r;
-            const std::string& text = member.value.string;
+            const std::string& text = member.string;
             if (member.key == "name") {
                 manifest.name = text;
                 if (auto reason = check_package_name(text); !reason.empty())
@@ -161,22 +161,22 @@ private:
             if (member.key == manifest.name)
                 return error(member.line, "the package depends on itself");
 
-            if (member.value.kind == Kind::string) {
-                dependency.version = member.value.string;
+            if (member.kind == Kind::string) {
+                dependency.version = member.string;
                 if (!is_version(dependency.version, 1))
                     return error(member.line,
                                  "'" + dependency.version + "' is not a version such as '0.1'");
-            } else if (member.value.kind == Kind::table) {
-                if (auto r = allow(member.value, "dependency " + quoted, {"path", "git", "tag"}); !r)
+            } else if (member.kind == Kind::table) {
+                if (auto r = allow(member, "dependency " + quoted, {"path", "git", "tag"}); !r)
                     return r;
-                for (const auto& part : member.value.members) {
+                for (const auto& part : member.members) {
                     if (auto r = expect(part, Kind::string); !r)
                         return r;
-                    if (part.value.string.empty())
+                    if (part.string.empty())
                         return error(part.line, "'" + part.key + "' is empty");
                     (part.key == "path"  ? dependency.path
                      : part.key == "git" ? dependency.git
-                                         : dependency.tag) = part.value.string;
+                                         : dependency.tag) = part.string;
                 }
                 if (dependency.path.empty() == dependency.git.empty())
                     return error(member.line,
@@ -198,7 +198,7 @@ private:
         for (const auto& member : features->members) {
             if (auto r = expect(member, Kind::array); !r)
                 return r;
-            for (const auto& item : member.value.items)
+            for (const auto& item : member.items)
                 if (item.kind != Kind::string || !features->find(item.string))
                     return error(item.line, "feature '" + member.key +
                                                 "' must list names of other features");
@@ -216,13 +216,13 @@ private:
             if (auto r = expect(member, Kind::table); !r)
                 return r;
             const std::string section = "[target." + member.key + "]";
-            if (auto r = allow(member.value, section, {"dependencies"}); !r)
+            if (auto r = allow(member, section, {"dependencies"}); !r)
                 return r;
-            for (const auto& part : member.value.members) {
+            for (const auto& part : member.members) {
                 if (auto r = expect(part, Kind::table); !r)
                     return r;
                 std::vector<Dependency> list;
-                if (auto r = load_dependencies(&part.value, list); !r)
+                if (auto r = load_dependencies(&part, list); !r)
                     return r;
             }
             not_supported(member.line, section);
@@ -239,13 +239,13 @@ private:
             if (auto r = expect(member, Kind::table); !r)
                 return r;
             const std::string section = "[profile." + member.key + "]";
-            if (auto r = allow(member.value, section, {"opt-level", "debug"}); !r)
+            if (auto r = allow(member, section, {"opt-level", "debug"}); !r)
                 return r;
-            for (const auto& part : member.value.members) {
+            for (const auto& part : member.members) {
                 bool level = part.key == "opt-level";
                 if (auto r = expect(part, level ? Kind::integer : Kind::boolean); !r)
                     return r;
-                if (level && (part.value.integer < 0 || part.value.integer > 3))
+                if (level && (part.integer < 0 || part.integer > 3))
                     return error(part.line, "'opt-level' must be from 0 to 3");
             }
             not_supported(member.line, section);

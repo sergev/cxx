@@ -7,7 +7,7 @@ namespace toml {
 const Value* Value::find(std::string_view key) const {
     for (const auto& member : members)
         if (member.key == key)
-            return &member.value;
+            return &member;
     return nullptr;
 }
 
@@ -102,8 +102,8 @@ private:
             bool last = !accept('.');
             Value* next = const_cast<Value*>(table->find(*k));
             if (!next) {
-                table->members.push_back({*k, line, {.line = line, .origin = Origin::implicit}});
-                next = &table->members.back().value;
+                table->members.push_back({.line = line, .key = *k, .origin = Origin::implicit});
+                next = &table->members.back();
                 if (last && is_array) {
                     next->kind = Kind::array;
                     next->origin = Origin::list;
@@ -140,7 +140,6 @@ private:
 
     // key = value
     Result<void> member(Value& table) {
-        int line = line_;
         auto k = key();
         if (!k)
             return k.error();
@@ -155,7 +154,8 @@ private:
         auto v = value();
         if (!v)
             return v.error();
-        table.members.push_back({*k, line, *v});
+        v->key = *k;
+        table.members.push_back(*v);
         return {};
     }
 

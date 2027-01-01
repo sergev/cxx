@@ -34,13 +34,15 @@ The Command Line Tools (`xcode-select --install`) are also needed, for the SDK.
 **Debian and Ubuntu.** Use the packages from [apt.llvm.org](https://apt.llvm.org):
 
 ```
+sudo apt install wget gnupg lsb-release g++
 wget https://apt.llvm.org/llvm.sh
 sudo bash llvm.sh 23
 sudo apt install clang-tools-23 ninja-build
 ```
 
 `clang-scan-deps` is in `clang-tools-23`. The programs have a version suffix, such as
-`clang++-23`. These steps have not been tried yet.
+`clang++-23`. `g++` provides the C library and the C++ library for building the tool
+itself. These steps were tried on Debian 13.
 
 ## Compiling modules
 

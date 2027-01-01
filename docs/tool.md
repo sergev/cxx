@@ -12,8 +12,8 @@ find the place:
 cxx.toml:7: error: unknown key 'licence' in [package]
 ```
 
-- The file is relative to the current directory when it is inside it. The line, or the
-  file and the line, are left out when they do not apply.
+- The file is relative to the current directory, unless the absolute path is shorter. The
+  line, or the file and the line, are left out when they do not apply.
 - A message starts in lower case, has no full stop, and quotes names with `'...'`.
 - Advice on what to do goes on a second line that starts with `note: `.
 - `cxx` stops at the first error. Errors from the compiler are shown unchanged.

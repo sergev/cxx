@@ -11,21 +11,15 @@ namespace json {
 
 enum class Kind { null, boolean, number, string, array, object };
 
-struct Member;
-
 struct Value {
     Kind kind = Kind::null;
     bool boolean = false;
     std::string string{};  // string, or the text of a number
-    std::vector<Value> items{};
-    std::vector<Member> members{};
+    std::vector<Value> items{};    // array
+    std::vector<Value> members{};  // object
+    std::string key{};             // if it is a member of an object
 
     const Value* find(std::string_view key) const;
-};
-
-struct Member {
-    std::string key;
-    Value value;
 };
 
 Result<Value> parse(std::string_view text);

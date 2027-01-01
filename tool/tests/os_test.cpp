@@ -16,6 +16,7 @@ TEST(path_operations) {
     CHECK_EQUAL(path::relative("/a/b", "/a/bc/d"), "../bc/d");
     CHECK_EQUAL(path::relative("/a/b", "/a/b"), ".");
     CHECK_EQUAL(path::relative("/a/b", "/"), "../..");
+    CHECK_EQUAL(path::relative("/a", "/a/b/../c/d"), "c/d");
 }
 
 TEST(capture_output) {

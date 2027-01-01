@@ -15,7 +15,8 @@ std::string parent(std::string_view p);
 // "a/b.c" -> "b.c"
 std::string filename(std::string_view p);
 
-// The way from directory `from` to `to`, both absolute and without "." or "..".
+// The way from directory `from` to `to`, both absolute. A ".." in them
+// is removed together with the name before it.
 std::string relative(std::string_view from, std::string_view to);
 
 }  // namespace path
