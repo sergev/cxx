@@ -1,0 +1,35 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same steps as in docs/toolchain.md
+      - name: Install LLVM and Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install llvm ninja
+      - name: Install LLVM and Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 23
+          sudo apt-get install -y clang-tools-23 ninja-build
+
+      - name: Build and run unit tests
+        run: tool/bootstrap.sh test
+      - name: Run end-to-end tests
+        run: tool/tests/e2e.sh
