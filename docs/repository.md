@@ -152,6 +152,13 @@ directory can be one that the server is using.
 Any web server will do. It needs no special settings, except that missing files must give the status
 404. Copy new archives to the server before the indexes.
 
+The library is at <https://cxxpkgs.github.io>, which GitHub Pages serves from the repository
+[cxxpkgs.github.io](https://github.com/cxxpkgs/cxxpkgs.github.io). To add packages, run
+`tool/make-site.py` with a clone of it as the directory, then commit and push. All files of a commit
+appear at once, though copies in caches can be 10 minutes old. The file `.nojekyll` must
+stay, so that GitHub serves the files as they are. It is a trial: until the first release, packages
+can change there without a new version.
+
 ### Downloading
 
 `cxx` does this itself, with the packages `http` and `tls`, and needs no other program. It also unpacks

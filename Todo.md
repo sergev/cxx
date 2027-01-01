@@ -20,10 +20,6 @@ These are not the *bootstrap* stages 1 and 2 of the `cxx` tool, which are always
 
 ## Stage 6: Remote repository
 
-### Downloading
-
-- [ ] **6.6** Put the files that `tool/make-site.py` makes on a web server.
-
 ### Publishing
 
 - [ ] **6.8** Decide the package name policy, which is an open question in the README.
