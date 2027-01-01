@@ -1,0 +1,56 @@
+#
+# make
+# make all      -- build the cxx tool: tool/build/cxx
+#
+# make test     -- build the tool, and run all tests
+#
+# make check    -- build the tool, and check that it can build itself with the same result
+#
+# make publish  -- put the library packages into the local repository in ~/.cxx
+#
+# make install  -- install the tool to /usr/local/bin; PREFIX=... selects another place
+#
+# make update   -- write the Ninja files in tool/bootstrap again, after source files were added,
+#                  removed or renamed, or import something else
+#
+# make clean    -- remove build files; the repository in ~/.cxx stays
+#
+# Scripts do the work; docs/tool.md. What must be installed first: docs/toolchain.md.
+#
+PREFIX = /usr/local
+CXX_TOOL = $(CURDIR)/tool/build/cxx
+
+export CXX_TOOL
+# Ninja would warn that it cannot share the jobs of `make -j`, and the tests compare its output.
+unexport MAKEFLAGS MFLAGS
+
+.PHONY: all test check publish install update clean
+
+all:
+	tool/bootstrap/bootstrap.sh
+
+# Only for targets that need some version of the tool, but not the newest.
+$(CXX_TOOL):
+	tool/bootstrap/bootstrap.sh
+
+test: all
+	tool/tests/e2e.sh
+	packages/test.sh
+	packages/test.sh --release
+
+check:
+	tool/bootstrap/bootstrap.sh check
+
+publish: $(CXX_TOOL)
+	packages/publish.sh
+
+# Does not build again, so that `sudo make install` leaves no files of root here.
+install: $(CXX_TOOL)
+	mkdir -p "$(DESTDIR)$(PREFIX)/bin"
+	install -m 755 "$(CXX_TOOL)" "$(DESTDIR)$(PREFIX)/bin/cxx"
+
+update: $(CXX_TOOL)
+	tool/bootstrap/update-bootstrap.sh
+
+clean:
+	rm -rf tool/build packages/*/build extra/*/build

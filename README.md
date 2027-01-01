@@ -69,8 +69,9 @@ The first version supports Clang only, on macOS and Linux. It needs upstream LLV
 later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja-build.org).
 [docs/toolchain.md](docs/toolchain.md) explains how to install them.
 
-To build the tool itself, run `tool/bootstrap/bootstrap.sh`. The result is `tool/build/cxx`. Then run
-`packages/publish.sh` once, which puts the library into the local repository.
+To build the tool itself, run `make`. The result is `tool/build/cxx`, and `make install` copies it
+to `/usr/local/bin`. Then run `make publish` once, which puts the library into the local
+repository. The [Makefile](Makefile) lists the other targets, such as `make test`.
 
 ## The `cxx` tool
 
