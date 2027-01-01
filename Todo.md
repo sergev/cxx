@@ -43,7 +43,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `alloc`
 
-- [ ] **2.12** Global `operator new` and `delete`, `Box`, `Rc`.
 
 ### `text` and `fmt`
 

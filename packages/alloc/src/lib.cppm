@@ -5,3 +5,5 @@
 export module alloc;
 
 export import :heap;
+export import :box;
+export import :rc;
