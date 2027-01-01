@@ -37,8 +37,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `core`
 
-- [ ] **2.2** Integer types, concepts, type traits, `move`, `forward`, `swap`, and the
-      `std` declarations listed in `docs/toolchain.md`.
 - [ ] **2.3** Panic with message and source location. `core` cannot print, so define the
       hook that `sys` fills in.
 - [ ] **2.4** `Option` and `Result`, including move-only types and references.

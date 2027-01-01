@@ -1,0 +1,5 @@
+// Package `core`: basic types that need neither the heap nor the operating system.
+export module core;
+
+export import :language;
+export import :types;
