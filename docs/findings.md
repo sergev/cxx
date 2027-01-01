@@ -62,8 +62,6 @@ These change existing names or behavior, or are about safety.
 
 ## The tool
 
-- **One wrong line gives more than 5 KB of output.** Ninja prints the whole command of the compiler
-  before the message. `cxx` should show only the message, and the command only with an option.
 - **Paths of packages are long in messages:**
   `../../../../../../private/tmp/.../core/0.1.0-4497f4ce/src/option.cppm`. The short form
   `core-0.1.0/src/option.cppm`, which panics have, would be better, but editors cannot open it.

@@ -1193,6 +1193,23 @@ test_toolchain_errors() {
     contains "$err" "is version 18, but 21 or later is needed"
 }
 
+# An error is easy to find, and the command can be repeated.
+test_compile_error() {
+    expect 0 "$cxx" new hello
+    cd hello
+    echo 'int f() { return wrong; }' >>src/main.cpp
+    expect 1 "$cxx" build
+    contains "$out" "src/main.cpp:6:18: error: "
+    shown=$(echo "$out" | grep -v '^\[')  # without the progress
+    [ ${#shown} -lt 600 ] || fail "too much output: $shown"
+    command=$(echo "$out" | grep '@build/debug/obj/hello/main-.*rsp$')
+    expect 1 sh -c "$command"
+    contains "$err" "use of undeclared identifier 'wrong'"  # with colors around it
+    sed -i.bak '$d' src/main.cpp
+    expect 0 "$cxx" build
+    [ -z "$(ls build/debug/obj/hello/*.rsp 2>/dev/null)" ] || fail "an old file with arguments is left"
+}
+
 test_unusual_directory_name() {
     mkdir "it's a \$dir: #1"
     cd "it's a \$dir: #1"

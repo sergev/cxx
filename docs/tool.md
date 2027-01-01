@@ -48,6 +48,8 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
   comment changed. Put code that changes often into implementation files.
 - A successful build removes results that it does not use.
 - Only files whose contents changed are scanned again.
+- The compiler gets its arguments in a file, `<result>.rsp`, because Ninja shows the whole command after
+  an error. The file stays in that case, so the command that is shown can be run again.
 
 ## Code
 

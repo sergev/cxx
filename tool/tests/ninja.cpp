@@ -28,13 +28,18 @@ static test::Case file{"generate_ninja", [] {
     test::check(contains("builddir = build/debug\n"));
     test::check(contains("build ", bo, " | ", bm, ": run || ../b/src/lib.cppm\n"));
     test::check(contains(": run | ", bm, " || src/x$ y.cppm\n"));
-    test::check(contains("-c 'src/x y.cppm'"));
-    test::check(contains("-c 'src/$$m.cpp'"));
+    test::check(contains("  command = /llvm/clang++ @$out.rsp\n"));
+    test::check(contains("-c src/x\\ y.cppm"));
+    test::check(contains("-c src/\\$$m.cpp"));
     // main.cpp imports only `a`, but needs the modules behind it
-    test::check(contains("-fmodule-file=b=", bm, " '-fmodule-file=a:x="));
-    test::check(contains("-fmodule-file=a=", am, " -c 'src/$$m.cpp'"));
+    test::check(contains("-fmodule-file=b=", bm, " -fmodule-file=a:x="));
+    test::check(contains("-fmodule-file=a=", am, " -c src/\\$$m.cpp"));
     test::check(contains("build build/debug/a: run ", bo));
     test::check(contains(" -O0 -g "));
+
+    toolchain.clang = String("/my 'own'/$c");
+    test::check(text::contains(generate_ninja(plan, toolchain),
+                               "  command = '/my '\\''own'\\''/$$c' @$out.rsp\n"));
 
     plan.program = String();
     plan.profile = {3, false};
@@ -42,5 +47,5 @@ static test::Case file{"generate_ninja", [] {
     text = generate_ninja(plan, toolchain);
     test::check(!contains("Linking"));
     test::check(contains(" -O3 ") && !contains(" -g "));
-    test::check(contains(" '-DA='\\''$$x'\\''' "));
+    test::check(contains(" -DA=\\'\\$$x\\' "));
 }};
