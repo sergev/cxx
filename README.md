@@ -199,6 +199,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | `random` | Random number generators, system entropy | `sys` |
 | `net` | Addresses, TCP, UDP | `io`, `time` |
 | `crypto` | Hashes, encryption, key exchange, checking of signatures | `sys` |
+| `x509` | Certificates of servers, and the authorities that the system trusts | `crypto`, `fs`, `time` |
 | `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | `test` | Test cases and assertions | `io` |
 
