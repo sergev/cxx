@@ -856,6 +856,37 @@ int main() { return util::value(); }' >examples/e.cpp
     contains "$err" "error: cannot download '$address/packages/util/0.1.0.zip'"
 }
 
+test_site() {
+    own_home
+    release low 0.1.0 1
+    release mid 0.1.0 10 low 0.1
+    mkdir "low/src/données"
+    echo "é" >"low/src/données/é.txt"
+    sed -i.bak 's/^version = .*/version = "0.1.1"/' low/cxx.toml
+    (cd low && expect 0 "$cxx" publish) || exit 1
+    expect 0 "$tests/../make-site.py" home/repo site
+    contains "$out" "2 packages, 3 new archives"
+    cp -R site first
+    expect 0 "$tests/../make-site.py" home/repo site
+    contains "$out" "2 packages, 0 new archives"
+    rm -r site/packages
+    sleep 1
+    expect 0 "$tests/../make-site.py" home/repo site
+    diff -r first site || fail "the archives are different"
+
+    mv home/repo hidden
+    serve site
+    program mid 0.1 low 0.1.1
+    (cd app && expect 12 "$cxx" run) || exit 1
+    [ -e home/packages/low/0.1.1-*/src/données/é.txt ] || fail "a file is missing"
+
+    echo "changed" >hidden/packages/low/0.1.0/cxx.toml
+    rm site/packages/low/0.1.0.zip
+    expect 1 "$tests/../make-site.py" hidden site
+    contains "$err" "do not match the checksum"
+    equal "$(ls site/packages/low)" "0.1.1.zip"
+}
+
 test_features() {
     package low
     printf '[features]\ndefault = ["one"]\none = []\ntwo = ["three"]\nthree = []\n' >>low/cxx.toml

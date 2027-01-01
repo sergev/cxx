@@ -142,6 +142,16 @@ Owners, permissions and times are ignored. Directories need no entries of their 
 `zip -X -r` and the module `zipfile` of Python create such archives. The `tar` of macOS does not,
 because it writes the sizes after the data.
 
+### Setting up a server
+
+`tool/make-site.py <repository> <directory>` turns a local repository into the files for a server.
+It checks the checksums, and makes the same archive from the same package every time. Run it again
+after publishing more packages: it adds the new archives first and then replaces the indexes, so the
+directory can be one that the server is using.
+
+Any web server will do. It needs no special settings, except that missing files must give the status
+404. Copy new archives to the server before the indexes.
+
 ### Downloading
 
 `cxx` runs the program `curl`, which is not needed as long as the repository is local. It is to be
