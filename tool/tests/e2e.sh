@@ -46,6 +46,72 @@ test_program_starts() {
     contains "$err" "error: unknown command 'biuld'"
 }
 
+# package <name> [dependency]...: create a package with path dependencies on its neighbours
+package() {
+    local name=$1
+    shift
+    mkdir -p "$name/src"
+    {
+        printf '[package]\nname = "%s"\nversion = "0.1.0"\n\n[dependencies]\n' "$name"
+        for dependency; do
+            printf '%s = { path = "../%s" }\n' "$dependency" "$dependency"
+        done
+    } >"$name/cxx.toml"
+}
+
+# Two libraries and a program: app -> shape -> num. `shape` has a partition and an
+# implementation file.
+make_app() {
+    package num
+    echo 'export module num;
+export namespace num { int twice(int x) { return x * 2; } }' >num/src/lib.cppm
+    package shape num
+    echo 'export module shape;
+export import :area;
+export namespace shape { int perimeter(int a, int b); }' >shape/src/lib.cppm
+    echo 'export module shape:area;
+export namespace shape { int area(int a, int b) { return a * b; } }' >shape/src/area.cppm
+    echo 'module shape;
+import num;
+int shape::perimeter(int a, int b) { return num::twice(a + b); }' >shape/src/perimeter.cpp
+    package app shape
+    echo 'import shape;
+int main() { return shape::area(3, 4) + shape::perimeter(1, 2); }' >app/src/main.cpp
+}
+
+test_build() {
+    make_app
+    cd app/src
+    expect 0 "$cxx" build
+    contains "$out" "Compiling ../shape/src/area.cppm"
+    contains "$out" "Linking build/debug/app"
+    expect 18 ../build/debug/app
+
+    expect 0 "$cxx" build
+    contains "$out" "no work to do"
+
+    expect 0 "$cxx" build --release
+    expect 18 ../build/release/app
+    expect 0 "$cxx" build
+    contains "$out" "no work to do"
+}
+
+test_build_library() {
+    make_app
+    cd shape
+    expect 0 "$cxx" build
+    case $out in *Linking*) fail "a library was linked" ;; esac
+}
+
+test_compile_error() {
+    package app
+    echo 'int main() { return x; }' >app/src/main.cpp
+    cd app
+    expect 1 "$cxx" build
+    contains "$out" "src/main.cpp:1:21: error:"
+    contains "$err" "error: the build failed"
+}
+
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 count=0 failed=0
