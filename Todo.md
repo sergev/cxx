@@ -30,7 +30,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Versions
 
-- [ ] **3.1** Write `docs/repository.md`: index format, package layout, checksum rules.
 - [ ] **3.2** Parse and compare versions, including the rule for versions before 1.0.
 - [ ] **3.3** Compute the package checksum over sorted file names and contents. Specify
       what is left out, such as `build/`, and how symbolic links are treated.
