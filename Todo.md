@@ -41,8 +41,6 @@ using the system's C++ library, in `tool/`.
 
 ### Building
 
-- [ ] **1.13** Check module names against the package name, and imports against the
-      manifest. Report a missing dependency by name.
 - [ ] **1.14** Sort files by dependency and report import cycles.
 - [ ] **1.15** Generate `build.ninja` for debug and release, including linking.
 - [ ] **1.16** Implement `cxx build [--release]`. Scan again only when sources or manifests

@@ -1,0 +1,133 @@
+#include "units.hpp"
+
+#include "os.hpp"
+#include "path.hpp"
+
+std::vector<Unit> list_units(const std::vector<Package>& packages) {
+    const std::string& root = packages.back().dir;
+    std::vector<Unit> units;
+    for (std::size_t i = 0; i < packages.size(); i++)
+        for (const auto& source : packages[i].sources)
+            if (source.kind != SourceKind::program || i == packages.size() - 1)
+                units.push_back({i, source.kind,
+                                 path::relative(root, path::join(packages[i].dir, source.path))});
+    return units;
+}
+
+static std::string_view skip_spaces(std::string_view text) {
+    while (text.starts_with(' ') || text.starts_with('\t'))
+        text.remove_prefix(1);
+    return text;
+}
+
+// Removes a whole word and the spaces after it from the start of `line`.
+static bool skip_word(std::string_view& line, std::string_view word) {
+    if (!line.starts_with(word))
+        return false;
+    std::string_view rest = line.substr(word.size());
+    if (!rest.empty()) {
+        char c = rest[0];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')
+            return false;
+    }
+    line = skip_spaces(rest);
+    return true;
+}
+
+int find_line(std::string_view text, std::string_view keyword, std::string_view name) {
+    int number = 1;
+    while (!text.empty()) {
+        auto end = text.find('\n');
+        std::string_view line = skip_spaces(text.substr(0, end));
+        skip_word(line, "export");
+        if (skip_word(line, keyword)) {
+            // `import a` must not match `a:b`, and `module;` declares nothing.
+            bool found = name.empty() ? !line.starts_with(';')
+                                      : skip_word(line, name) && !line.starts_with(':') &&
+                                            !line.starts_with('.');
+            if (found)
+                return number;
+        }
+        if (end == text.npos)
+            break;
+        text.remove_prefix(end + 1);
+        number++;
+    }
+    return 0;
+}
+
+Result<void> check_modules(const std::vector<Package>& packages, const std::vector<Unit>& units) {
+    auto provided = [&](const std::string& name) {
+        for (const auto& unit : units)
+            if (unit.module.provides == name)
+                return true;
+        return false;
+    };
+
+    for (std::size_t index = 0; index < units.size(); index++) {
+        const Unit& unit = units[index];
+        const Manifest& manifest = packages[unit.package].manifest;
+        const std::string& own = manifest.name;
+        const std::string& provides = unit.module.provides;
+        const std::string file = path::join(packages.back().dir, unit.path);
+
+        auto error = [&](const std::string& message, std::string_view keyword,
+                         std::string_view name, const std::string& note = "") {
+            auto text = os::read_file(file);
+            return Error{message, file, text ? find_line(*text, keyword, name) : 0, note};
+        };
+
+        switch (unit.kind) {
+        case SourceKind::library:
+            if (provides != own)
+                return error("the library of package '" + own + "' must be the module '" + own + "'",
+                             "module", "", "the file must contain 'export module " + own + ";'");
+            break;
+        case SourceKind::partition:
+            if (!provides.starts_with(own + ":"))
+                return error("this file must be a partition of the module '" + own + "'", "module",
+                             "", "the file must contain 'export module " + own + ":<part>;'");
+            break;
+        case SourceKind::implementation: {
+            bool belongs = false;
+            for (const auto& name : unit.module.imports)
+                belongs |= name == own;
+            if (!provides.empty() || !belongs)
+                return error("this file must belong to the module '" + own + "'", "module", "",
+                             provides.empty() ? "the file must contain 'module " + own + ";'"
+                                              : "files that define a partition end in '.cppm'");
+            break;
+        }
+        case SourceKind::program:
+            if (!provides.empty())
+                return error("src/main.cpp cannot define a module", "module", "");
+            break;
+        }
+
+        if (!provides.empty())
+            for (std::size_t i = 0; i < index; i++)
+                if (units[i].module.provides == provides)
+                    return error("module '" + provides + "' is also defined in '" + units[i].path +
+                                     "'",
+                                 "module", provides);
+
+        for (const auto& name : unit.module.imports) {
+            std::string package = name.substr(0, name.find(':'));
+            std::string part = package == name ? "" : name.substr(package.size());
+            if (package == own) {
+                if (!provided(name))
+                    return error(part.empty() ? "this package has no library to import"
+                                              : "module '" + own + "' has no partition '" + part + "'",
+                                 "import", part.empty() ? name : part);
+            } else if (package.starts_with('<') || package.starts_with('"') ||
+                       package.find('/') != package.npos || package.find(".h") != package.npos) {
+                return error("headers cannot be imported", "import", "");
+            } else if (!manifest.find_dependency(package)) {
+                return error("module '" + package + "' is imported, but is not in [dependencies]",
+                             "import", package,
+                             "add '" + package + "' to '" + manifest.file + "'");
+            }
+        }
+    }
+    return {};
+}
