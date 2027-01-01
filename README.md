@@ -1,6 +1,6 @@
 # cxx
 
-A package manager and build tool for C++20, a new standard library to go with it,
+A package manager and build tool for C++23, a new standard library to go with it,
 and a source package format that ties the two together.
 
 > **Status: design.** Nothing described here is implemented yet. Commands, package
@@ -10,9 +10,9 @@ and a source package format that ties the two together.
 
 The project has three parts:
 
-1. **`cxx`**, a command-line tool that creates, builds, runs and tests C++20
+1. **`cxx`**, a command-line tool that creates, builds, runs and tests C++23
    projects. It does for C++ what `cargo` does for Rust.
-2. **A standard library** written from scratch as C++20 modules. It does not use, and
+2. **A standard library** written from scratch as C++23 modules. It does not use, and
    is not compatible with, the STL, libc++ or libc.
 3. **A package format and repository.** Packages are distributed as source and
    compiled on the user's machine. The repository starts as a local directory and
@@ -113,8 +113,11 @@ configurations never picks up a stale file.
 Every package is compiled with these base flags:
 
 ```
--std=c++20 -nostdinc -fno-exceptions -fno-rtti
+-std=c++23 -nostdinc -fno-exceptions -fno-rtti
 ```
+
+The language standard is the same for every package in a build, because Clang does not
+mix modules compiled for different standards. A manifest cannot change it.
 
 Programs are linked with `-nostdlib++`. On macOS they link only to `libSystem`, which
 is the supported interface to the kernel. On Linux the aim is to link no system
@@ -139,7 +142,7 @@ control.
 
 ### Bootstrapping
 
-The tool is written in C++20 and will eventually be built by itself:
+The tool is written in C++23 and will eventually be built by itself:
 
 - **Stage 0** uses the system's C++ library and is built by a small script.
 - **Stage 1** is the same tool ported to the new library and built by stage 0.
