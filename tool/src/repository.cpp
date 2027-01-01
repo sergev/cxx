@@ -6,7 +6,6 @@ import collections;
 import env;
 import fmt;
 import fs;
-import sha256;
 import text;
 import toml;
 
@@ -201,7 +200,7 @@ Result<void> Repository::load(const Vec<Wanted>& packages) {
 }
 
 Result<void> Repository::load_remote(const Vec<Wanted>& packages) {
-    String cache = fmt::format("{}/index/{}", home_, sha256::hex_of(location_).slice(0, 16));
+    String cache = fmt::format("{}/index/{}", home_, checksum_of(location_).slice(0, 16));
     auto cache_file = [&](Str name) { return fmt::format("{}/{}.toml", cache, name); };
     Vec<Str> names;
     for (const Wanted& wanted : packages) {

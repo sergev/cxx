@@ -7,6 +7,7 @@ export import :os;
 export import :options;
 export import :report;
 export import :version;
+export import :checksum;
 export import :manifest;
 export import :contents;
 export import :repository;

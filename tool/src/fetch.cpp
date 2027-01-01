@@ -7,7 +7,6 @@ import fmt;
 import fs;
 import io;
 import process;
-import sha256;
 import text;
 
 namespace cxx {
@@ -147,7 +146,7 @@ static Str last_line(Str text) {
 }
 
 Result<Checkout> fetch_git(Str home, Str name, Str url, Str tag, Str commit) {
-    String base = fmt::format("{}/git/{}-{}", home, name, sha256::hex_of(url).slice(0, 16));
+    String base = fmt::format("{}/git/{}-{}", home, name, checksum_of(url).slice(0, 16));
     if (!commit.is_empty())
         if (String directory = fs::join(base, commit); fs::exists(directory))
             return Checkout{core::move(directory), String(commit)};

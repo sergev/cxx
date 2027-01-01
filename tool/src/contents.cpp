@@ -3,9 +3,9 @@ module cxx;
 import core;
 import algo;
 import collections;
+import crypto;
 import fmt;
 import fs;
-import sha256;
 import text;
 
 namespace cxx {
@@ -76,16 +76,16 @@ static Result<String> visit_files(Str directory,
     auto files = package_files(directory);
     if (!files)
         return files.error();
-    sha256::Hasher lines;
+    crypto::Hasher lines;
     for (Str file : *files) {
         auto contents = os::read_bytes(fs::join(directory, file));
         if (!contents)
             return contents.error();
         if (auto r = visit(file, *contents); !r)
             return r.error();
-        lines.add(fmt::format("{}  {}\n", sha256::hex_of(*contents), file));
+        lines.add(fmt::format("{}  {}\n", checksum_of(*contents), file));
     }
-    return text::concat("sha256:", lines.finish_hex());
+    return text::concat("sha256:", hex_of(lines.finish()));
 }
 
 Result<String> package_checksum(Str directory) {

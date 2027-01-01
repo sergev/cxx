@@ -3,9 +3,9 @@ module cxx;
 import core;
 import algo;
 import collections;
+import crypto;
 import fmt;
 import fs;
-import sha256;
 import text;
 
 namespace cxx {
@@ -220,11 +220,11 @@ void name_results(const Vec<Package>& packages, Vec<Unit>& units, Str compiler) 
     Vec<String> keys;
     for (Unit& unit : units) {
         // The path is part of the result too: in messages and in debug information.
-        sha256::Hasher hasher;
+        crypto::Hasher hasher;
         hasher.add(compiler).add("\n").add(unit.path).add("\n").add(unit.hash);
         for (usize dependency : unit.dependencies)
             hasher.add("\n").add(keys[dependency]);
-        keys.push(hasher.finish_hex());
+        keys.push(hex_of(hasher.finish()));
         unit.result = fmt::format("{}/{}-{}", packages[unit.package].manifest.name,
                                   fs::stem(unit.path), keys.last()->slice(0, 16));
     }

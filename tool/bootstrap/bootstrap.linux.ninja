@@ -103,10 +103,25 @@ build $o/cxx: link $
     $o/process.o $
     $o/process-pipe.o $
     $o/process-status.o $
+    $o/crypto-bits.o $
+    $o/crypto-cipher.cpp.o $
+    $o/crypto-cipher.o $
+    $o/crypto-curve.cpp.o $
+    $o/crypto-curve.o $
+    $o/crypto-exchange.cpp.o $
+    $o/crypto-exchange.o $
+    $o/crypto-hash.cpp.o $
+    $o/crypto-hash.o $
+    $o/crypto-hmac.cpp.o $
+    $o/crypto-hmac.o $
+    $o/crypto-integer.cpp.o $
+    $o/crypto-integer.o $
+    $o/crypto.o $
+    $o/crypto-secret.o $
+    $o/crypto-signature.cpp.o $
+    $o/crypto-signature.o $
     $o/json-json.cpp.o $
     $o/json.o $
-    $o/sha256.o $
-    $o/sha256-sha256.cpp.o $
     $o/toml.o $
     $o/toml-toml.cpp.o $
     $o/zlib-checksum.cpp.o $
@@ -121,6 +136,8 @@ build $o/cxx: link $
     $o/cxx-archive.o $
     $o/cxx-build.cpp.o $
     $o/cxx-build.o $
+    $o/cxx-checksum.cpp.o $
+    $o/cxx-checksum.o $
     $o/cxx-contents.cpp.o $
     $o/cxx-contents.o $
     $o/cxx-create.cpp.o $

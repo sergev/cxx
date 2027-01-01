@@ -2,11 +2,11 @@ module cxx;
 
 import core;
 import collections;
+import crypto;
 import algo;
 import fmt;
 import fs;
 import json;
-import sha256;
 import text;
 
 namespace cxx {
@@ -78,11 +78,11 @@ static Result<void> scan_units(const Toolchain& toolchain, Str directory, Str bu
         if (!contents)
             return contents.error();
         // The flags may contain macros that decide what is imported.
-        sha256::Hasher hasher;
+        crypto::Hasher hasher;
         hasher.add(*contents);
         for (Str flag : unit.flags)
             hasher.add("\n").add(flag);
-        unit.hash = hasher.finish_hex();
+        unit.hash = hex_of(hasher.finish());
         if (auto known = cache.find(unit.path, unit.hash)) {
             unit.module = *core::move(known);
         } else {

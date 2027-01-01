@@ -1,0 +1,52 @@
+// Encryption that also notices every change of the data (AEAD).
+export module crypto:cipher;
+
+import core;
+import :secret;
+
+export namespace crypto {
+
+enum class CipherKind : u8 {
+    aes_128_gcm,        // NIST SP 800-38D
+    aes_256_gcm,
+    chacha20_poly1305,  // RFC 8439; several times as fast as the others here
+};
+
+// The size of the key in bytes: 16 or 32.
+constexpr usize key_size(CipherKind kind) { return kind == CipherKind::aes_128_gcm ? 16 : 32; }
+inline constexpr usize nonce_size = 12;
+inline constexpr usize tag_size = 16;
+
+// Encrypts and decrypts with one key.
+//
+// The nonce is a number that is not secret, but must be another one for each call of `seal` with
+// the same key. Otherwise everything can be read and forged. The functions panic if a size is
+// wrong.
+class Cipher {
+public:
+    Cipher(CipherKind kind, Span<const u8> key);
+    Cipher(const Cipher&) = default;
+    Cipher& operator=(const Cipher&) = default;
+    ~Cipher() { erase(this, sizeof *this); }
+
+    // Encrypts the data in place, and writes the 16 bytes that `open` checks to `tag`. They also
+    // protect `extra`, which is not encrypted.
+    void seal(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<u8> tag) const;
+    // Decrypts the data in place. Returns false, and leaves them as they are, if anything is
+    // different from what `seal` has made.
+    bool open(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<const u8> tag) const;
+
+private:
+    void compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> data, u8* tag) const;
+    void encrypt(const u8* nonce, Span<u8> data) const;
+
+    CipherKind kind_;
+    u32 rounds_ = 0;
+    union {
+        u64 round_keys_[120];  // AES, with the bits in another order
+        u8 key_[32];           // ChaCha20
+    };
+    u8 hash_key_[16] = {};  // GCM
+};
+
+}  // namespace crypto

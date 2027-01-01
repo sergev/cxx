@@ -198,6 +198,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | `math` | Elementary functions, constants, bit operations | `core` |
 | `random` | Random number generators, system entropy | `sys` |
 | `net` | Addresses, TCP, UDP | `io`, `time` |
+| `crypto` | Hashes, encryption, key exchange, checking of signatures | `sys` |
 | `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | `test` | Test cases and assertions | `io` |
 
@@ -401,7 +402,7 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
-    extra/        packages that the tool needs, outside the standard library: toml/, json/, sha256/
+    extra/        packages that the tool needs, outside the standard library: toml/, json/
     docs/         detailed specifications
 ```
 
