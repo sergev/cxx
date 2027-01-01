@@ -40,6 +40,10 @@ equal() {
 test_program_starts() {
     expect 0 "$cxx" --version
     contains "$out" "cxx 0."
+    expect 0 "$cxx" --help
+    contains "$out" "cxx build"
+    expect 2 "$cxx" biuld
+    contains "$err" "error: unknown command 'biuld'"
 }
 
 tmp=$(mktemp -d) || exit 1

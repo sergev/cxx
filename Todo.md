@@ -35,7 +35,6 @@ using the system's C++ library, in `tool/`.
 
 ### Foundation
 
-- [ ] **1.6** Add command-line parsing, `--help` and `--version`.
 
 ### Reading a package
 
