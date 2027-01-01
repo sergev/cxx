@@ -74,3 +74,75 @@ static test::Case failures{"errors of file operations", [] {
     test::check(sys::metadata(Str(long_path, 5000)).error() == ErrorKind::invalid_input);
     test::equal(sys::Error(ErrorKind::not_found).message(), "file not found");
 }};
+
+static test::Case listing{"reading a directory", [] {
+    (void)sys::remove_directory(path);
+    *sys::make_directory(path);
+    auto count = [] {
+        usize entries = 0, size = 0;
+        auto directory = *sys::open_directory(path);
+        while (auto entry = *sys::read_directory(directory)) {
+            entries++;
+            size += entry->name.size();
+            bool is_directory = entry->name[0] == 'd', is_link = entry->name[0] == 'l';
+            test::check(entry->kind == (is_directory ? sys::FileKind::directory
+                                        : is_link    ? sys::FileKind::link
+                                                     : sys::FileKind::file));
+        }
+        sys::close_directory(directory);
+        test::equal(size, entries * 5);
+        return entries;
+    };
+    test::equal(count(), 0u);
+    static constexpr Str folder = "build/sys-test.tmp/d0000", link = "build/sys-test.tmp/l0000";
+    *sys::make_directory(folder);
+    *sys::make_link("nowhere", link);
+    // enough files for several calls of the system
+    constexpr usize files = 3000;
+    char name[] = "build/sys-test.tmp/f0000";
+    auto for_all = [&](auto function) {
+        for (usize i = 0; i < files; i++) {
+            for (usize k = 0, n = i; k < 4; k++, n /= 10)
+                name[sizeof name - 2 - k] = static_cast<char>('0' + n % 10);
+            function(Str(name, sizeof name - 1));
+        }
+    };
+    for_all([](Str file) { *sys::close(*sys::open(file, OpenMode::create_new)); });
+    test::equal(count(), files + 2);
+    for_all([](Str file) { *sys::remove_file(file); });
+    *sys::remove_file(link);
+    *sys::remove_directory(folder);
+    *sys::remove_directory(path);
+    test::check(sys::open_directory("no/such").error() == ErrorKind::not_found);
+    test::check(sys::open_directory("cxx.toml").error() == ErrorKind::not_directory);
+}};
+
+static test::Case links{"links, permissions and the current directory", [] {
+    char buffer[4096];
+    (void)sys::remove_file(path);
+    *sys::make_link("../cxx.toml", path);
+    test::equal(*sys::read_link(path, buffer), "../cxx.toml");
+    test::check(sys::link_metadata(path)->kind == sys::FileKind::link);
+    test::check(sys::metadata(path)->kind == sys::FileKind::file);
+    test::check(sys::read_link("cxx.toml", buffer).error() == ErrorKind::invalid_input);
+    *sys::remove_file(path);
+    *sys::make_link("sys-test.tmp", path);  // itself
+    test::check(sys::metadata(path).error() == ErrorKind::too_many_links);
+    *sys::remove_file(path);
+
+    auto file = *sys::open(path, OpenMode::create_new);
+    *sys::lock(file);
+    *sys::write(file, bytes_of("x"));
+    *sys::sync(file);
+    *sys::close(file);
+    test::check(!sys::metadata(path)->executable);
+    *sys::set_executable(path, true);
+    test::check(sys::metadata(path)->executable);
+    *sys::set_executable(path, false);
+    test::check(!sys::metadata(path)->executable);
+    *sys::remove_file(path);
+
+    Str directory = *sys::current_directory(buffer);
+    test::equal(directory[0], '/');
+    test::equal(directory.slice_from(directory.size() - 4), "/sys");
+}};

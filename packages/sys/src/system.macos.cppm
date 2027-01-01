@@ -5,7 +5,7 @@ module sys:system;
 import core;
 import :error;
 
-using core::i32, core::i64, core::u16, core::u32, core::u64, core::isize, core::usize;
+using core::i32, core::i64, core::u16, core::u32, core::u64, core::u8, core::isize, core::usize;
 
 struct TimeSpec {
     i64 seconds;
@@ -29,6 +29,15 @@ struct Stat {
 };
 static_assert(sizeof(Stat) == 144);
 
+struct Dirent {
+    u64 inode;
+    u64 position;
+    u16 entry_size;
+    u16 name_size;
+    u8 type;
+    char name[1024];
+};
+
 extern "C" {
 int* __error();
 // Variadic functions must be declared as such: they take these arguments differently.
@@ -45,6 +54,18 @@ int unlink(const char* path);
 int mkdir(const char* path, u16 mode);
 int rmdir(const char* path);
 int rename(const char* from, const char* to);
+isize readlink(const char* path, char* buffer, usize size);
+int symlink(const char* target, const char* path);
+int chmod(const char* path, u16 mode);
+int fsync(int file);
+int flock(int file, int operation);
+char* getcwd(char* buffer, usize size);
+void* opendir(const char* path);
+Dirent* readdir(void* directory);
+int closedir(void* directory);
+int dirfd(void* directory);
+int fstatat(int directory, const char* path, Stat* result, int flags);
+int getentropy(void* buffer, usize size);
 void* mmap(void* start, usize size, int protection, int flags, int file, i64 offset);
 int munmap(void* start, usize size);
 int getpagesize();
@@ -73,6 +94,7 @@ sys::Error error_from(i32 code) {
     case 32: return {broken_pipe, code};
     case 35: return {would_block, code};
     case 45: case 78: case 102: return {unsupported, code};
+    case 62: return {too_many_links, code};
     case 60: return {timed_out, code};
     case 66: return {directory_not_empty, code};
     default: return {other, code};

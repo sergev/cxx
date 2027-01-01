@@ -61,14 +61,17 @@ bool is_terminal(Handle file) {
     return isatty(file.number) == 1;
 }
 
-static Metadata convert(const Stat& stat) {
-    FileKind kind = FileKind::other;
-    switch (stat.mode & 0170000) {
-    case 0100000: kind = FileKind::file; break;
-    case 0040000: kind = FileKind::directory; break;
-    case 0120000: kind = FileKind::link; break;
+static FileKind kind_of(u32 mode) {
+    switch (mode & 0170000) {
+    case 0100000: return FileKind::file;
+    case 0040000: return FileKind::directory;
+    case 0120000: return FileKind::link;
+    default: return FileKind::other;
     }
-    return {kind, (stat.mode & 0100) != 0, u64(stat.size),
+}
+
+static Metadata convert(const Stat& stat) {
+    return {kind_of(stat.mode), (stat.mode & 0100) != 0, u64(stat.size),
             stat.modified.seconds * 1'000'000'000 + stat.modified.nanoseconds};
 }
 
@@ -119,6 +122,89 @@ Result<void> rename(Str from, Str to) {
     if (!c_from.is_valid() || !c_to.is_valid())
         return Error(ErrorKind::invalid_input);
     return without_value(call([&] { return ::rename(c_from.data(), c_to.data()); }));
+}
+
+Result<void> set_executable(Str path, bool executable) {
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    Stat stat;
+    if (auto r = call([&] { return ::stat(c_path.data(), &stat); }); !r)
+        return r.error();
+    // Whoever may read the file may also run it.
+    int mode = stat.mode & 07777;
+    mode = executable ? mode | (mode & 0444) >> 2 : mode & ~0111;
+    return without_value(call([&] { return chmod(c_path.data(), static_cast<u16>(mode)); }));
+}
+
+Result<void> lock(Handle file) {
+    constexpr int exclusive = 2;
+    return without_value(call([&] { return flock(file.number, exclusive); }));
+}
+
+Result<void> sync(Handle file) {
+    return without_value(call([&] { return fsync(file.number); }));
+}
+
+Result<void> make_link(Str target, Str path) {
+    CPath c_target(target), c_path(path);
+    if (!c_target.is_valid() || !c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    return without_value(call([&] { return symlink(c_target.data(), c_path.data()); }));
+}
+
+Result<Str> read_link(Str path, Span<char> buffer) {
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    return call([&] { return readlink(c_path.data(), buffer.data(), buffer.size()); })
+        .map([&](isize size) { return Str(buffer.data(), usize(size)); });
+}
+
+Result<Str> current_directory(Span<char> buffer) {
+    if (!getcwd(buffer.data(), buffer.size()))
+        return error_from(*__error());
+    return Str::from_c(buffer.data());
+}
+
+static bool is_dots(const char* name) {
+    return name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'));
+}
+
+Result<Directory> open_directory(Str path) {
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    void* directory = opendir(c_path.data());
+    if (!directory)
+        return error_from(*__error());
+    return Directory{directory};
+}
+
+Result<core::Option<DirectoryEntry>> read_directory(Directory directory) {
+    for (;;) {
+        *__error() = 0;  // the only way to tell the end from a failure
+        const Dirent* entry = readdir(directory.state);
+        if (!entry) {
+            if (i32 code = *__error())
+                return error_from(code);
+            return core::none;
+        }
+        if (is_dots(entry->name))
+            continue;
+        FileKind kind = kind_of(u32(entry->type) << 12);
+        if (entry->type == 0) {  // this file system does not tell
+            constexpr int no_follow = 0x20;
+            Stat stat;
+            if (fstatat(dirfd(directory.state), entry->name, &stat, no_follow) == 0)
+                kind = kind_of(stat.mode);
+        }
+        return DirectoryEntry{Str(entry->name, entry->name_size), kind};
+    }
+}
+
+void close_directory(Directory directory) {
+    (void)closedir(directory.state);
 }
 
 }  // namespace sys

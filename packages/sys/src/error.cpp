@@ -18,6 +18,7 @@ core::Str sys::Error::message() const {
     case ErrorKind::read_only: return "read-only file system";
     case ErrorKind::timed_out: return "timed out";
     case ErrorKind::too_many_files: return "too many open files";
+    case ErrorKind::too_many_links: return "too many symbolic links";
     case ErrorKind::unsupported: return "not supported";
     case ErrorKind::would_block: return "would block";
     case ErrorKind::other: return "system error";

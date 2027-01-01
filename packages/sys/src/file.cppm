@@ -64,11 +64,44 @@ Result<Metadata> metadata(Str path);
 // Describes the link itself.
 Result<Metadata> link_metadata(Str path);
 
+// Allows or forbids to run the file as a program.
+Result<void> set_executable(Str path, bool executable);
+
+// Waits until no other program has locked the file, and locks it until it is closed. Only
+// programs that also call this are kept away.
+Result<void> lock(Handle file);
+// Waits until the contents of the file are on the disk, so that they survive a power failure.
+Result<void> sync(Handle file);
+
 Result<void> remove_file(Str path);
 Result<void> make_directory(Str path);
 // The directory must be empty.
 Result<void> remove_directory(Str path);
 // Replaces `to` if it exists. Both must be on the same file system.
 Result<void> rename(Str from, Str to);
+
+// Creates a symbolic link. Nobody checks whether there is anything at `target`.
+Result<void> make_link(Str target, Str path);
+// Writes the target of a link into the buffer. 4096 bytes are always enough.
+Result<Str> read_link(Str path, Span<char> buffer);
+
+// The directory where relative paths start. 4096 bytes are always enough.
+Result<Str> current_directory(Span<char> buffer);
+
+// A directory that is open for reading. Like a Handle, it has no destructor.
+struct Directory {
+    void* state;
+};
+
+struct DirectoryEntry {
+    Str name;  // valid until the next call
+    FileKind kind;
+};
+
+Result<Directory> open_directory(Str path);
+// Returns the next entry, or nothing after the last one. Leaves out "." and "..". The order is
+// not defined.
+Result<core::Option<DirectoryEntry>> read_directory(Directory directory);
+void close_directory(Directory directory);
 
 }  // namespace sys

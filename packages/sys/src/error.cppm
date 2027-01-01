@@ -20,6 +20,7 @@ enum class ErrorKind : core::u8 {
     read_only,            // the file system cannot be changed
     timed_out,
     too_many_files,       // open at the same time
+    too_many_links,       // symbolic links that lead to each other
     unsupported,
     would_block,          // the operation would have to wait
     other,

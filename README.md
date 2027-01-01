@@ -187,7 +187,7 @@ Packages in **bold** form the first milestone.
 | `algo` | Iterators, sorting, searching | `core` |
 | **`fmt`** | Type-safe formatting | `text` |
 | **`io`** | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
-| `fs` | Files, directories, paths | `io` |
+| `fs` | Files, directories, paths | `io`, `env` |
 | `env` | Arguments, environment variables | `sys`, `text` |
 | `process` | Starting and controlling other programs | `io`, `env` |
 | `time` | Durations, clocks, dates | `sys` |

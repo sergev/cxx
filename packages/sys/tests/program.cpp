@@ -16,6 +16,22 @@ static test::Case memory{"memory pages", [] {
     test::check(sys::map_memory(usize(1) << 60).error() == sys::ErrorKind::out_of_memory);
 }};
 
+static test::Case randomness{"random bytes", [] {
+    static u8 a[1000], b[1000];
+    sys::random_bytes(a);
+    sys::random_bytes(b);
+    bool used[256] = {};
+    usize same = 0;
+    for (usize i = 0; i < 1000; i++) {
+        used[a[i]] = true;
+        same += a[i] == b[i];
+    }
+    usize different = 0;
+    for (bool u : used)
+        different += u;
+    test::check(different > 200 && same < 50);
+}};
+
 static test::Case clocks{"clocks", [] {
     i64 start = sys::steady_clock();
     test::check(start > 0);

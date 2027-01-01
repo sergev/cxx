@@ -23,6 +23,15 @@ void unmap_memory(void* start, core::usize size) {
         core::panic("unmap_memory: this is not mapped memory");
 }
 
+void random_bytes(core::Span<core::u8> buffer) {
+    while (!buffer.is_empty()) {
+        usize count = core::min(buffer.size(), 256);  // the most that it accepts
+        if (getentropy(buffer.data(), count) != 0)
+            core::panic("the system has no random numbers");
+        buffer = buffer.slice_from(count);
+    }
+}
+
 static i64 read_clock(int clock) {
     TimeSpec time{};
     clock_gettime(clock, &time);

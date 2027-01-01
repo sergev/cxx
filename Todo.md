@@ -33,8 +33,6 @@ repository.
 
 ### Needed for self-hosting
 
-- [ ] **4.3** `fs`: files, directories, paths, temporary files, atomic rename. Listing a
-      directory is still missing in `sys`.
 - [ ] **4.5** `process`: start programs, redirect streams, wait for exit.
 
 ### Everything else

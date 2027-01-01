@@ -61,18 +61,21 @@ bool is_terminal(Handle file) {
     return bool(call(Call::ioctl, file.number, get_settings, settings));
 }
 
+static FileKind kind_of(u32 mode) {
+    switch (mode & 0170000) {
+    case 0100000: return FileKind::file;
+    case 0040000: return FileKind::directory;
+    case 0120000: return FileKind::link;
+    default: return FileKind::other;
+    }
+}
+
 static Result<Metadata> read_metadata(int directory, const char* path, int flags) {
     constexpr int basic_fields = 0x7ff;
     Stat stat{};
     if (auto r = call(Call::statx, directory, path, flags, basic_fields, &stat); !r)
         return r.error();
-    FileKind kind = FileKind::other;
-    switch (stat.mode & 0170000) {
-    case 0100000: kind = FileKind::file; break;
-    case 0040000: kind = FileKind::directory; break;
-    case 0120000: kind = FileKind::link; break;
-    }
-    return Metadata{kind, (stat.mode & 0100) != 0, stat.size,
+    return Metadata{kind_of(stat.mode), (stat.mode & 0100) != 0, stat.size,
                     stat.modified.seconds * 1'000'000'000 + stat.modified.nanoseconds};
 }
 
@@ -88,8 +91,9 @@ Result<Metadata> metadata(Str path) {
     return read_metadata(here, c_path.data(), 0);
 }
 
+static constexpr int no_follow = 0x100;
+
 Result<Metadata> link_metadata(Str path) {
-    constexpr int no_follow = 0x100;
     CPath c_path(path);
     if (!c_path.is_valid())
         return Error(ErrorKind::invalid_input);
@@ -123,6 +127,129 @@ Result<void> rename(Str from, Str to) {
     if (!c_from.is_valid() || !c_to.is_valid())
         return Error(ErrorKind::invalid_input);
     return without_value(call(Call::renameat, here, c_from.data(), here, c_to.data()));
+}
+
+Result<void> set_executable(Str path, bool executable) {
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    Stat stat{};
+    constexpr int mode_field = 2;
+    if (auto r = call(Call::statx, here, c_path.data(), 0, mode_field, &stat); !r)
+        return r.error();
+    // Whoever may read the file may also run it.
+    int mode = stat.mode & 07777;
+    mode = executable ? mode | (mode & 0444) >> 2 : mode & ~0111;
+    return without_value(call(Call::fchmodat, here, c_path.data(), mode));
+}
+
+Result<void> lock(Handle file) {
+    constexpr int exclusive = 2;
+    return without_value(call(Call::flock, file.number, exclusive));
+}
+
+Result<void> sync(Handle file) {
+    return without_value(call(Call::fsync, file.number));
+}
+
+Result<void> make_link(Str target, Str path) {
+    CPath c_target(target), c_path(path);
+    if (!c_target.is_valid() || !c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    return without_value(call(Call::symlinkat, c_target.data(), here, c_path.data()));
+}
+
+Result<Str> read_link(Str path, Span<char> buffer) {
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    return call(Call::readlinkat, here, c_path.data(), buffer.data(), static_cast<long>(buffer.size()))
+        .map([&](long size) { return Str(buffer.data(), usize(size)); });
+}
+
+Result<Str> current_directory(Span<char> buffer) {
+    // The size includes a zero byte.
+    return call(Call::getcwd, buffer.data(), static_cast<long>(buffer.size())).map([&](long size) {
+        return Str(buffer.data(), usize(size) - 1);
+    });
+}
+
+// The system gives several entries at a time.
+struct DirectoryState {
+    static constexpr usize size = 65536;
+
+    i32 file;
+    u32 next, end;  // positions in the buffer
+    alignas(8) char buffer[];
+};
+
+struct RawEntry {
+    u64 inode;
+    i64 position;
+    u16 entry_size;
+    u8 type;
+    char name[];
+};
+
+static bool is_dots(const char* name) {
+    return name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'));
+}
+
+Result<Directory> open_directory(Str path) {
+#if defined(__aarch64__)
+    constexpr int directory = 0x4000;
+#elif defined(__x86_64__)
+    constexpr int directory = 0x10000;
+#endif
+    constexpr int close_on_exec = 0x80000;
+    CPath c_path(path);
+    if (!c_path.is_valid())
+        return Error(ErrorKind::invalid_input);
+    auto file = call(Call::openat, here, c_path.data(), directory | close_on_exec);
+    if (!file)
+        return file.error();
+    auto memory = map_memory(DirectoryState::size);
+    if (!memory) {
+        (void)close(Handle{static_cast<i32>(*file)});
+        return memory.error();
+    }
+    auto* state = ::new (*memory) DirectoryState;
+    state->file = static_cast<i32>(*file);
+    state->next = state->end = 0;
+    return Directory{state};
+}
+
+Result<core::Option<DirectoryEntry>> read_directory(Directory directory) {
+    auto& state = *static_cast<DirectoryState*>(directory.state);
+    for (;;) {
+        if (state.next == state.end) {
+            constexpr long space = DirectoryState::size - sizeof(DirectoryState);
+            auto count = call(Call::getdents64, state.file, state.buffer, space);
+            if (!count)
+                return count.error();
+            if (*count == 0)
+                return core::none;
+            state.next = 0;
+            state.end = static_cast<u32>(*count);
+        }
+        auto* entry = reinterpret_cast<const RawEntry*>(state.buffer + state.next);
+        state.next += entry->entry_size;
+        if (is_dots(entry->name))
+            continue;
+        FileKind kind = kind_of(u32(entry->type) << 12);
+        if (entry->type == 0) {  // this file system does not tell
+            auto data = read_metadata(state.file, entry->name, no_follow);
+            if (data)
+                kind = data->kind;
+        }
+        return DirectoryEntry{Str::from_c(entry->name), kind};
+    }
+}
+
+void close_directory(Directory directory) {
+    auto* state = static_cast<DirectoryState*>(directory.state);
+    (void)close(Handle{state->file});
+    unmap_memory(state, DirectoryState::size);
 }
 
 }  // namespace sys

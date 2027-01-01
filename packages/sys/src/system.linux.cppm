@@ -9,9 +9,10 @@ using core::i32, core::i64, core::u16, core::u32, core::u64, core::isize, core::
 #if defined(__aarch64__)
 
 enum class Call : long {
-    unlinkat = 35, mkdirat = 34, renameat = 38, ioctl = 29, openat = 56, close = 57, lseek = 62,
-    read = 63, write = 64, exit_group = 94, clock_gettime = 113, tgkill = 131, getpid = 172,
-    gettid = 178, munmap = 215, mmap = 222, statx = 291,
+    getcwd = 17, ioctl = 29, flock = 32, mkdirat = 34, unlinkat = 35, symlinkat = 36,
+    renameat = 38, fchmodat = 53, openat = 56, close = 57, getdents64 = 61, lseek = 62, read = 63,
+    write = 64, readlinkat = 78, fsync = 82, exit_group = 94, clock_gettime = 113, tgkill = 131,
+    getpid = 172, gettid = 178, munmap = 215, mmap = 222, getrandom = 278, statx = 291,
 };
 
 inline long raw_call(Call number, long a, long b, long c, long d, long e, long f) {
@@ -33,8 +34,9 @@ inline long raw_call(Call number, long a, long b, long c, long d, long e, long f
 
 enum class Call : long {
     read = 0, write = 1, close = 3, lseek = 8, mmap = 9, munmap = 11, ioctl = 16, getpid = 39,
-    gettid = 186, clock_gettime = 228, exit_group = 231, tgkill = 234, openat = 257, mkdirat = 258,
-    unlinkat = 263, renameat = 264, statx = 332,
+    flock = 73, fsync = 74, getcwd = 79, gettid = 186, getdents64 = 217, clock_gettime = 228,
+    exit_group = 231, tgkill = 234, openat = 257, mkdirat = 258, unlinkat = 263, renameat = 264,
+    symlinkat = 266, readlinkat = 267, fchmodat = 268, getrandom = 318, statx = 332,
 };
 
 inline long raw_call(Call number, long a, long b, long c, long d, long e, long f) {
@@ -97,6 +99,7 @@ sys::Error error_from(i32 code) {
     case 32: return {broken_pipe, code};
     case 38: case 95: return {unsupported, code};
     case 39: return {directory_not_empty, code};
+    case 40: return {too_many_links, code};
     case 110: return {timed_out, code};
     default: return {other, code};
     }
