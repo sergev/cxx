@@ -186,7 +186,8 @@ SHA-256 of the address without a `/` at the end. They can change, so there are t
 | The version comes from `cxx.lock`, and the cached index has it | The cached one; the server is not asked |
 | Everything else: no `cxx.lock`, a changed requirement, or a version that is not in the cache | Downloaded again, but only once in each run of `cxx` |
 
-- So a project with a `cxx.lock` needs the network only for packages that are not in the cache.
+- So a project with a `cxx.lock` needs the network only for packages that are not in the cache. If
+  all are there, it can be built without a network, and even without `curl`.
 - An old index does little harm. The lowest acceptable version is used, so new versions change
   nothing. It can only lack a version that is needed, or not know that one was yanked.
 - An index replaces the cached one only after it was read without errors.

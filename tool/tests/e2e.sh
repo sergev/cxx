@@ -654,10 +654,11 @@ test_publish() {
     contains "$err" "cxx.toml:6: error: dependency 'low' 0.5.0 is not in the repository"
 }
 
-# serve: make $PWD/home/repo available on a server, and use only that from now on
+# serve [directory]: make $PWD/home/repo, or a directory next to `home`, available on a server, and
+# use only that from now on
 serve() {
     mkdir server
-    (cd server && exec python3 "$tests/server.py" ../home/repo) &
+    (cd server && exec python3 "$tests/server.py" "../${1:-home/repo}") &
     server=$!
     trap 'kill $server' EXIT
     while [ ! -e server/port ]; do
@@ -804,6 +805,55 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
     broken "cannot download '$url'" "curl says: curl: (18)"
     rm "$served/status"
     expect 11 "$cxx" run
+}
+
+test_without_network() {
+    own_home
+    release low 0.1.0 1
+    release mid 0.1.0 10 low 0.1
+    release util 0.1.0 100
+    serve
+    program mid 0.1
+    printf '\n[dev-dependencies]\nutil = "0.1"\n' >>app/cxx.toml
+    (cd app && expect 11 "$cxx" run) || exit 1
+    contains "$(ls home/index/*)" "util.toml"  # the lock file covers [dev-dependencies] too
+    [ ! -e home/packages/util ] || fail "fetched a package that is not needed"
+    kill $server
+    wait $server
+    trap - EXIT
+
+    # With a lock file, nothing is asked: this curl would leave a trace.
+    mkdir bin
+    printf '#!/bin/sh\ntouch "%s/used"\nexit 7\n' "$PWD" >bin/curl
+    chmod +x bin/curl
+    cd app
+    rm -r build
+    expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run
+    equal "$err" ""
+    expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run --release
+    # A clean copy of the project, as on a build server with a filled cache
+    mkdir ../copy
+    cp -R cxx.toml cxx.lock src ../copy
+    (cd ../copy && expect 11 env PATH="$PWD/../bin:$PATH" "$cxx" run) || exit 1
+    [ ! -e ../used ] || fail "curl was used"
+
+    # A new project with packages that are in the cache: a warning, and only one.
+    cd ..
+    mv app first
+    program low 0.1 mid 0.1
+    cd app
+    expect 12 "$cxx" run
+    equal "$(echo "$err" | grep -c warning)" 1
+    expect 12 "$cxx" run
+    equal "$err" ""
+
+    # Something that is not in the cache
+    cd ../first
+    mkdir examples
+    echo 'import util;
+int main() { return util::value(); }' >examples/e.cpp
+    expect 1 "$cxx" run --example e
+    contains "$err" "error: cannot download '$address/packages/util/0.1.0.zip'"
 }
 
 test_features() {
