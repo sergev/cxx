@@ -36,8 +36,6 @@ repository.
 
 ### Everything else
 
-- [ ] **4.12** Add sockets to `sys`, then write `net`: addresses, TCP, UDP. Decide how host
-      names are looked up on Linux without libc.
 - [ ] **4.13** Review all public interfaces together for consistent names and errors.
 
 **Done when** every package in the README table is in `packages/`, can be published, and passes its

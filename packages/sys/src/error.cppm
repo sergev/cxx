@@ -6,13 +6,19 @@ import core;
 export namespace sys {
 
 enum class ErrorKind : core::u8 {
+    address_in_use,         // another program uses the port
+    address_not_available,  // this computer does not have the address
     already_exists,
     broken_pipe,          // nobody reads the other end
+    connection_refused,   // the computer exists, but no program listens at the port
+    connection_reset,     // the other side ended the connection in the middle
     directory_not_empty,
+    host_not_found,       // no computer has the name
     interrupted,          // by a signal; try again
     invalid_input,        // an argument makes no sense, such as a path with a zero byte
     is_directory,
     no_space,             // on the disk
+    not_connected,
     not_directory,
     not_found,
     out_of_memory,
@@ -21,6 +27,7 @@ enum class ErrorKind : core::u8 {
     timed_out,
     too_many_files,       // open at the same time
     too_many_links,       // symbolic links that lead to each other
+    unreachable,          // there is no way to the computer
     unsupported,
     would_block,          // the operation would have to wait
     other,

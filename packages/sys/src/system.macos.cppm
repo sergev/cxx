@@ -4,6 +4,8 @@ module sys:system;
 
 import core;
 import :error;
+import :file;
+import :socket;
 
 using core::i32, core::i64, core::u16, core::u32, core::u64, core::u8, core::isize, core::usize;
 
@@ -28,6 +30,30 @@ struct Stat {
     i64 more_spare[2];
 };
 static_assert(sizeof(Stat) == 144);
+
+struct RawAddress {
+    u8 size;
+    u8 family;
+    u16 port;     // the upper byte first
+    u8 ipv4[4];   // not used for IPv6
+    u8 ipv6[16];
+    u32 scope;
+};
+static_assert(sizeof(RawAddress) == 28);
+
+struct AddressInfo {
+    int flags, family, kind, protocol;
+    u32 address_size;
+    char* name;
+    RawAddress* address;
+    AddressInfo* next;
+};
+
+namespace sys {
+// Starts to connect a socket that does not wait. Then `take_socket_error` tells the result.
+Result<void> start_connecting(Handle socket, const SocketAddress& address);
+Result<void> take_socket_error(Handle socket);
+}  // namespace sys
 
 struct ThreadAttributes {
     long signature;
@@ -102,6 +128,23 @@ int pthread_create(void** thread, const ThreadAttributes* attributes, void* (*fu
                    void* argument);
 int pthread_join(void* thread, void** result);
 int sched_yield();
+int socket(int family, int kind, int protocol);
+int connect(int socket, const RawAddress* address, u32 size);
+int bind(int socket, const RawAddress* address, u32 size);
+int listen(int socket, int backlog);
+int accept(int socket, RawAddress* address, u32* size);
+isize sendto(int socket, const void* data, usize size, int flags, const RawAddress* address,
+             u32 address_size);
+isize recvfrom(int socket, void* buffer, usize size, int flags, RawAddress* address,
+               u32* address_size);
+int shutdown(int socket, int how);
+int getsockname(int socket, RawAddress* address, u32* size);
+int getpeername(int socket, RawAddress* address, u32* size);
+int setsockopt(int socket, int level, int name, const void* value, u32 size);
+int getsockopt(int socket, int level, int name, void* value, u32* size);
+int getaddrinfo(const char* host, const char* service, const AddressInfo* hints,
+                AddressInfo** result);
+void freeaddrinfo(AddressInfo* list);
 long sysconf(int name);
 // These exist since macOS 14.4.
 int os_sync_wait_on_address(void* address, u64 value, usize size, u32 flags);
@@ -139,6 +182,15 @@ sys::Error error_from(i32 code) {
     case 35: return {would_block, code};
     case 45: case 78: case 102: return {unsupported, code};
     case 62: return {too_many_links, code};
+    case 36: return {would_block, code};
+    case 40: return {invalid_input, code};
+    case 47: return {unsupported, code};
+    case 48: return {address_in_use, code};
+    case 49: return {address_not_available, code};
+    case 50: case 51: case 64: case 65: return {unreachable, code};
+    case 53: case 54: return {connection_reset, code};
+    case 57: return {not_connected, code};
+    case 61: return {connection_refused, code};
     case 60: return {timed_out, code};
     case 66: return {directory_not_empty, code};
     default: return {other, code};

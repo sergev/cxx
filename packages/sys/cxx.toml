@@ -1,7 +1,7 @@
 [package]
 name = "sys"
 version = "0.1.0"
-description = "The operating system: startup, files, programs, threads, memory and clocks"
+description = "The operating system: startup, files, programs, threads, sockets, memory and clocks"
 license = "MIT"
 
 [dependencies]
