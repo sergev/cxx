@@ -1,0 +1,214 @@
+module cxx;
+
+import core;
+import collections;
+import algo;
+import fmt;
+import fs;
+import json;
+import sha256;
+import text;
+
+namespace cxx {
+
+// Results of the last scan. They stay valid while the file and the compiler are the same.
+class ScanCache {
+public:
+    ScanCache(Str file, Str compiler) : file_(file), compiler_(compiler) {
+        auto text = os::read_text(file_);
+        if (!text)
+            return;
+        auto root = json::parse(*text);
+        if (!root)
+            return;
+        for (json::Value& member : root->members) {
+            if (member.key == "compiler" && member.string != compiler_)
+                return;
+            if (member.key == "files")
+                for (json::Value& file : member.members) {
+                    String path = file.key.clone();
+                    old_.insert(core::move(path), core::move(file));
+                }
+        }
+    }
+
+    // What the file with this hash provides and imports, if it was scanned.
+    Option<ModuleInfo> find(Str path, Str hash) const {
+        auto entry = old_.find(path);
+        if (!entry)
+            return core::none;
+        auto old_hash = entry->find("hash"), provides = entry->find("provides"),
+             imports = entry->find("imports");
+        if (!old_hash || old_hash->string != hash || !provides || !imports)
+            return core::none;
+        ModuleInfo result{provides->string.clone()};
+        for (const json::Value& item : imports->items)
+            result.imports.push(item.string.clone());
+        return result;
+    }
+
+    void add(Str path, Str hash, const ModuleInfo& module_info) {
+        using json::quote;
+        fmt::append(new_, "{}\n{}: {{\"hash\": \"{}\", \"provides\": {}, \"imports\": [{}]}}",
+                    new_.is_empty() ? Str() : Str(","), quote(path), hash,
+                    quote(module_info.provides),
+                    text::join(algo::map(module_info.imports, [](Str i) { return quote(i); }), ", "));
+    }
+
+    Result<void> save() const {
+        return os::write_file(file_, fmt::format("{{\"compiler\": {}, \"files\": {{{}\n}}}}\n",
+                                                 json::quote(compiler_), new_));
+    }
+
+private:
+    String file_, compiler_;
+    Map<String, json::Value> old_{};
+    String new_{};
+};
+
+// Sets `hash` and `module` of each file. Scans only files that changed.
+static Result<void> scan_units(const Toolchain& toolchain, Str directory, Str build_directory,
+                               Vec<Unit>& units) {
+    String results = fs::join(directory, build_directory);
+    ScanCache cache(fs::join(results, "scan.json"), toolchain.version);
+    Vec<ScanFile> changed;
+    Vec<usize> changed_units;
+    for (auto [i, unit] : algo::enumerate(units)) {
+        auto contents = os::read_bytes(fs::join(directory, unit.path));
+        if (!contents)
+            return contents.error();
+        // The flags may contain macros that decide what is imported.
+        sha256::Hasher hasher;
+        hasher.add(*contents);
+        for (Str flag : unit.flags)
+            hasher.add("\n").add(flag);
+        unit.hash = hasher.finish_hex();
+        if (auto known = cache.find(unit.path, unit.hash)) {
+            unit.module = *core::move(known);
+        } else {
+            changed.push({unit.path, unit.flags});
+            changed_units.push(i);
+        }
+    }
+    if (changed.is_empty())
+        return {};
+    auto scanned = scan(toolchain, directory, changed, fs::join(results, "scan_commands.json"));
+    if (!scanned)
+        return scanned.error();
+    for (auto [i, module_info] : algo::zip(changed_units, *scanned))
+        units[i].module = core::move(module_info);
+    for (const Unit& unit : units)
+        cache.add(unit.path, unit.hash, unit.module);
+    return cache.save();
+}
+
+// Removes results of earlier builds that this one does not use.
+static Result<void> remove_old_results(Str directory, const Plan& plan) {
+    Set<Str> used;
+    for (const Unit& unit : plan.units)
+        used.insert(unit.result);
+    String results = fmt::format("{}/{}/obj", directory, plan.directory);
+    auto files = os::list_files(results);
+    if (!files)
+        return files.error();
+    for (Str file : *files) {
+        auto point = text::last_position_of(file, ".");
+        if (!used.contains(file.slice(0, point.value_or(file.size()))))
+            if (auto r = os::remove_file(fs::join(results, file)); !r)
+                return r;
+    }
+    return {};
+}
+
+// Makes the places that panics report short, and the same on every machine. In a template they
+// come from a compiled module, and then the compiler makes them absolute. So every file needs
+// the flags for all packages. The last one that matches wins.
+static Vec<String> path_flags(const Vec<Package>& packages) {
+    Str root = packages.last()->directory;
+    Vec<String> flags;
+    flags.push(fmt::format("-fmacro-prefix-map={}/=", root));
+    for (const Package& package : packages) {
+        if (package.label.is_empty())
+            continue;
+        String directory = fs::relative_path(root, package.directory);
+        flags.push(fmt::format("-fmacro-prefix-map={}/={}/", directory, package.label));
+        flags.push(fmt::format("-fmacro-prefix-map={}/{}/={}/", root, directory, package.label));
+    }
+    return flags;
+}
+
+// Tests and examples have their own directories: each build removes the results that it does not
+// use.
+static String directory_name(const BuildOptions& options) {
+    Str kind = options.goal.tests                 ? Str("test")
+               : !options.goal.example.is_empty() ? Str("example")
+                                                  : Str();
+    if (kind.is_empty())
+        return String(options.release ? Str("build/release") : Str("build/debug"));
+    return fmt::format("build/{}{}", kind, options.release ? Str("-release") : Str());
+}
+
+Result<String> build(Str directory, const BuildOptions& options) {
+    auto packages = load_packages(directory, options.goal, options.features);
+    if (!packages)
+        return packages.error();
+    auto toolchain = find_toolchain();
+    if (!toolchain)
+        return toolchain.error();
+
+    // The profile comes from the main package; those of the dependencies do not count.
+    const Package& main_package = *packages->last();
+    const Manifest& manifest = main_package.manifest;
+    Plan plan{.directory = directory_name(options),
+              .profile = options.release ? manifest.release_profile : manifest.debug_profile};
+    if (auto r = os::make_directories(fs::join(directory, plan.directory)); !r)
+        return r.error();
+    if (!options.goal.example.is_empty())
+        plan.program = fs::join(plan.directory, options.goal.example);
+    else if (options.goal.tests)
+        plan.program = fmt::format("{}/{}-tests", plan.directory, manifest.name);
+    else if (main_package.has(SourceKind::program))
+        plan.program = fs::join(plan.directory, manifest.name);
+    plan.has_startup = algo::any(*packages, [](const Package& p) { return p.manifest.name == "sys"; });
+
+    auto units = list_units(*packages);
+    if (options.goal.tests) {
+        String file = fs::join(plan.directory, "main.cpp");
+        if (auto r = os::write_file(fs::join(directory, file),
+                                    "// Generated by cxx\nimport test;\n\n"
+                                    "int main() {\n    return test::run();\n}\n");
+            !r)
+            return r.error();
+        units.push({.package = packages->size() - 1, .kind = SourceKind::test, .path = core::move(file)});
+    }
+    if (auto r = scan_units(*toolchain, directory, plan.directory, units); !r)
+        return r.error();
+    if (auto r = check_modules(*packages, units); !r)
+        return r.error();
+    auto sorted = sort_units(core::move(units), directory);
+    if (!sorted)
+        return sorted.error();
+    plan.units = *core::move(sorted);
+    plan.flags = path_flags(*packages);
+    String compiler = text::concat(toolchain->version, "\n", text::join(plan.flags, "\n"), "\n",
+                                   text::join(toolchain->compile_flags(plan.profile), "\n"));
+    name_results(*packages, plan.units, compiler);
+
+    String ninja_file = fs::join(plan.directory, "build.ninja");
+    if (auto r = os::write_file(fs::join(directory, ninja_file), generate_ninja(plan, *toolchain)); !r)
+        return r.error();
+    auto arguments = strings({"-f", ninja_file});
+    if (options.quiet)
+        append(arguments, {"--quiet"});
+    auto status = os::run(toolchain->ninja, arguments, directory,
+                          options.quiet ? os::Stdout::to_stderr : os::Stdout::inherit);
+    if (!status)
+        return status.error();
+    if (*status != 0)
+        return Error("the build failed");
+    if (auto r = remove_old_results(directory, plan); !r)
+        return r.error();
+    return plan.program.is_empty() ? String() : fs::join(directory, plan.program);
+}
+
+}  // namespace cxx

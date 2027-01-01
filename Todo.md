@@ -21,8 +21,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ## Stage 5: Self-hosting
 
-- [ ] **5.4** Port the rest of the tool, one file group at a time. Fix gaps in the library,
-      not in the tool.
 - [ ] **5.5** Keep a copy of the old sources as bootstrap stage 0. Decide which features it
       must keep supporting.
 - [ ] **5.6** Build bootstrap stage 1 with stage 0, then stage 2 with stage 1.

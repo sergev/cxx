@@ -1,6 +1,77 @@
+import core;
+import collections;
+import cxx;
+import env;
 import io;
 
+using namespace cxx;
+
+// Builds something from the package in the current directory. If that succeeds, calls a function
+// with the directory of the package and the path of the program.
+static Result<int> build_and(const Options& options, const Goal& goal, bool quiet,
+                             core::FunctionRef<Result<int>(Str directory, Str program)> use) {
+    auto directory = find_package_root(current_directory());
+    if (!directory)
+        return directory.error();
+    auto program = build(*directory, {.release = options.release,
+                                      .goal = goal,
+                                      .features = options.features.clone(),
+                                      .quiet = quiet});
+    if (!program)
+        return program.error();
+    return use(*directory, *program);
+}
+
+static Result<int> execute(const Options& options) {
+    switch (options.command) {
+    case Command::help:
+        io::print("{}", help_text);
+        return exit_success;
+    case Command::version:
+        io::println("cxx 0.1.0");
+        return exit_success;
+    case Command::build:
+        return build_and(options, {}, false, [](Str, Str) -> Result<int> { return exit_success; });
+    case Command::run:
+        return build_and(options, {.example = options.example}, true, [&](Str directory, Str program) -> Result<int> {
+            if (program.is_empty())
+                return Error("the package is a library, so there is nothing to run", directory, 0,
+                             "a program has the file src/main.cpp");
+            // The program takes the place of this process, so its exit status is passed on.
+            return os::replace(program, options.arguments);
+        });
+    case Command::test:
+        return build_and(options, {.tests = true}, true, [&](Str directory, Str program) -> Result<int> {
+            auto arguments = options.name.is_empty() ? Vec<String>() : strings({options.name});
+            // Tests run in the directory of the package, so that they find their files.
+            return os::run(program, arguments, directory);
+        });
+    case Command::publish: {
+        auto directory = find_package_root(current_directory());
+        if (!directory)
+            return directory.error();
+        auto message = publish_package(*directory);
+        if (!message)
+            return message.error();
+        io::println("{}", *message);
+        return exit_success;
+    }
+    case Command::create:
+        if (auto r = create_package(current_directory(), options.name, options.library); !r)
+            return r.error();
+        io::println("Created {} '{}'", options.library ? Str("library") : Str("program"), options.name);
+        return exit_success;
+    }
+    return exit_failure;
+}
+
 int main() {
-    io::println("The port of the tool is not finished. Use the one from tool/bootstrap.sh.");
-    return 1;
+    Vec<Str> arguments;
+    for (Str argument : env::arguments())
+        arguments.push(argument);
+    auto options = parse_options(arguments);
+    if (!options)
+        return report(options.error(), exit_usage);
+    auto status = execute(*options);
+    return status ? *status : report(status.error());
 }
