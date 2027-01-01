@@ -4,8 +4,8 @@ A package manager and build tool for C++23, a new standard library to go with it
 and a source package format that ties the two together.
 
 > **Status: early development.** All commands work, with a local repository. All packages of the
-> standard library exist, and the tool is written with them and builds itself. There is no remote
-> repository yet.
+> standard library exist, and the tool is written with them and builds itself. It can download
+> packages from a remote repository, but there is no public one yet.
 > [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview

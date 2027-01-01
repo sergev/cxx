@@ -65,7 +65,7 @@ library, so that the tests can use it. `tool/workspace.toml` connects it with th
 ## Bootstrap
 
 The tool needs itself to be built. `tool/bootstrap/bootstrap.sh` solves this on a new machine, in
-two stages and about 7 seconds. The files named below are in `tool/bootstrap/`.
+two stages and about 10 seconds. The files named below are in `tool/bootstrap/`.
 
 | Stage | What | Built by |
 |---|---|---|

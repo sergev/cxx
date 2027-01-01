@@ -18,14 +18,6 @@ The stages match the README roadmap. Finished ones are removed from this file:
 These are not the *bootstrap* stages 1 and 2 of the `cxx` tool, which are always called
 "bootstrap stage N" here.
 
-## Decisions to make
-
-Each has a suggested answer. The stage shows when it is needed.
-
-| Stage | Question | Suggestion |
-|---|---|---|
-| 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl`; replace it later |
-
 ## Stage 6: Remote repository
 
 ### Downloading
@@ -50,6 +42,13 @@ Parts of the library that were left out on purpose:
 
 - [ ] Time zones: the local time, and the rules for summer time
 - [ ] Detached threads, read-write locks and channels
+
+Parts of `crypto`, `x509` and `tls` that can be added; [docs/tls.md](docs/tls.md) has the rest:
+
+- [ ] A review by somebody who knows cryptography
+- [ ] An exchange of keys that is safe from quantum computers (X25519MLKEM768)
+- [ ] The instructions for AES and SHA that most processors have
+- [ ] A server
 
 Open questions from the README that no stage above depends on:
 

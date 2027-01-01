@@ -154,16 +154,19 @@ Any web server will do. It needs no special settings, except that missing files 
 
 ### Downloading
 
-`cxx` runs the program `curl`, which is not needed as long as the repository is local. It is to be
-replaced when the library has TLS. `cxx` unpacks the archives itself, so no entry can be written to
-a wrong place, whatever the archive says.
+`cxx` does this itself, with the packages `http` and `tls`, and needs no other program. It also unpacks
+the archives itself, so no entry can be written to a wrong place, whatever the archive says.
 
-- `curl` ignores `~/.curlrc`, but uses the usual variables, such as `https_proxy` and
-  `CURL_CA_BUNDLE`.
+- The server needs TLS 1.3 or 1.2, and a certificate from an authority that the system trusts. There
+  is no option to turn this off. The variable `SSL_CERT_FILE` or `CURL_CA_BUNDLE` can name a file with
+  other authorities, in the form PEM. This is also necessary on macOS for those that were added to
+  the keychain, such as the one of a company.
+- The variables `https_proxy`, `http_proxy`, `all_proxy` and `no_proxy` work as with `curl`, but only
+  for proxies with an address that starts with `http://`.
 - It gives up if there is no connection after 10 seconds, or if less than 1 KB/s arrives for 30
   seconds. After problems that may be temporary, such as the status 503, `cxx` tries
   2 more times, with pauses of 1 and 2 seconds.
-- Up to 8 files are downloaded at once, each by its own `curl`.
+- Up to 8 files are downloaded at once.
 - An index has at most 8 MiB.
 
 A package is fetched like this:
@@ -197,7 +200,7 @@ SHA-256 of the address without a `/` at the end. They can change, so there are t
 | Everything else: no `cxx.lock`, a changed requirement, or a version that is not in the cache | Downloaded again, but only once in each run of `cxx` |
 
 - So a project with a `cxx.lock` needs the network only for packages that are not in the cache. If
-  all are there, it can be built without a network, and even without `curl`.
+  all are there, it can be built without a network.
 - An old index does little harm. The lowest acceptable version is used, so new versions change
   nothing. It can only lack a version that is needed, or not know that one was yanked.
 - An index replaces the cached one only after it was read without errors.
@@ -210,13 +213,14 @@ If an index cannot be downloaded because the server cannot be reached or has a p
 again in the same run, so that one without a network is not slow. Without a cached index, this
 is an error.
 
-Everything else stops the build. As always, the first line says what failed, and the note what to
-do or what `curl` says:
+Everything else stops the build, above all a wrong certificate. As always, the first line says what failed, and the note what to
+do or what exactly went wrong:
 
 | Problem | Message | Note |
 |---|---|---|
-| No `curl` | `packages come from '<address>', but the program 'curl' is not found` | |
-| No connection, or it was lost | `cannot download '<url>'` | `curl says: ...` |
+| No list of authorities | `cannot make a secure connection to '<address>'` | the reason |
+| No connection, or it was lost | `cannot download '<url>'` | the reason |
+| The certificate is not good | `cannot download '<url>'` | `no secure connection to '<host>': the certificate has expired` |
 | A status other than 200, 404 or 410 | `cannot download '<url>'` | `the server answered with status 403` |
 | No index (404) | `package 'io', needed by 'app', is not in the repository` | the address |
 | No archive (404) | `the files of 'io' 0.1.0 are missing in the repository` | the URL |

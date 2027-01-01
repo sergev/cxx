@@ -10,7 +10,6 @@ Clang 23.1.8 unless it says otherwise.
 | Clang, with `clang-scan-deps` | 23 |
 | LLD (Linux only) | same as Clang |
 | Ninja | 1.11 |
-| curl, for a remote repository only | any |
 
 Clang 23 is the oldest version tested, not the oldest that could work. Raise the minimum
 deliberately, and never above what the package managers below provide.
