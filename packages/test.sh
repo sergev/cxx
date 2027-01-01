@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run `cxx test` in every package here, in extra/ and in tool/, several at a time, and then its
+# Run `cxx test` in every package here and in tool/, several at a time, and then its
 # examples. An example passes if it ends with status 0.
 #
 #   packages/test.sh [--release]
@@ -27,7 +27,7 @@ check() {
 }
 
 count=0
-for manifest in */cxx.toml ../extra/*/cxx.toml ../tool/cxx.toml; do
+for manifest in */cxx.toml ../tool/cxx.toml; do
     directory=$(dirname "$manifest")
     name=$(basename "$directory")
     check "$name" "$directory" "$@" >"$logs/$name" 2>&1 &
@@ -37,7 +37,7 @@ done
 wait
 
 status=0
-for manifest in */cxx.toml ../extra/*/cxx.toml ../tool/cxx.toml; do
+for manifest in */cxx.toml ../tool/cxx.toml; do
     directory=$(dirname "$manifest")
     name=$(basename "$directory")
     if [ -e "$logs/$name.passed" ]; then

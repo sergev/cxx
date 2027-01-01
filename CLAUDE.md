@@ -17,7 +17,7 @@ make test                             # everything below, in debug and release
 make update                           # write the file lists in tool/bootstrap again
 
 tool/tests/e2e.sh [filter]            # end-to-end tests whose function name contains the filter
-packages/test.sh [--release]          # unit tests and examples of packages/, extra/ and tool/
+packages/test.sh [--release]          # unit tests and examples of packages/ and tool/
 packages/tls/tests/interop.py         # TLS against OpenSSL and a server that breaks the rules
 packages/http/tests/interop.py        # HTTP with TLS and proxies
 ```
@@ -50,7 +50,7 @@ CI runs `bootstrap.sh check` and all tests on macOS, Linux x86-64 and Linux arm6
 ## Architecture
 
 **The parts depend on each other in a circle.** The tool in `tool/` is an ordinary package, written
-with the library in `packages/` and with `extra/` (`toml`, `json`), and it is what builds them all.
+with the library in `packages/`, and it is what builds them all.
 `tool/bootstrap/bootstrap.sh` breaks the circle: Ninja alone builds stage 1 from committed file
 lists, and stage 1 builds the final tool. So a mistake in a low package such as `core` can break the
 tool that is needed to test it, and a new compiler flag must go into both `bootstrap.sh` and

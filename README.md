@@ -4,7 +4,7 @@ A package manager and build tool for C++23, a new standard library to go with it
 and a source package format that ties the two together.
 
 > **Status: early development**, but usable on macOS and Linux. The tool builds itself, and is
-> written with the standard library, which has 23 packages. They can be downloaded from
+> written with the standard library, which has 25 packages. They can be downloaded from
 > <https://cxxpkgs.github.io>. This is a trial: until the first release, packages can change there
 > without a new version, and so can commands and file formats. Only the authors of this project can
 > publish there so far. [Todo.md](Todo.md) has the plan.
@@ -220,14 +220,15 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | `crypto` | Hashes, encryption, key exchange, checking of signatures | `sys` |
 | `x509` | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
 | `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
+| `json` | Reading JSON | `collections`, `fmt` |
+| `toml` | Reading configuration files in a part of TOML | `collections`, `fmt` |
 | `tls` | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
 | `http` | Getting files from web servers | `tls`, `net` |
 | `test` | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that
 is imported directly. The comment at the start of `src/lib.cppm` describes a package, and
-`examples/` shows it at work. Packages such as JSON and regular expressions belong in the
-repository, but not in the standard set.
+`examples/` shows it at work.
 
 Nobody has audited `crypto`, `x509` and `tls` yet. [docs/tls.md](docs/tls.md) tells where they come
 from and what is tested.
@@ -431,11 +432,10 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
-    extra/        packages that the tool needs, outside the standard library: toml/, json/
     docs/         detailed specifications
 ```
 
-Each directory in `packages/` and `extra/` is an ordinary package. Its version is only in its
+Each directory in `packages/` is an ordinary package. Its version is only in its
 `cxx.toml`, not in the path. `make publish` puts the library into a local
 repository, so that other projects can use it as it is here. The packages themselves use each
 other directly, because of the file `packages/workspace.toml`.

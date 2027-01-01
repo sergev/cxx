@@ -258,8 +258,8 @@ build $o/http-proxy.o | $o/http-proxy.pcm: module ../packages/http/src/proxy.cpp
 build $o/http-url.cpp.o: object ../packages/http/src/url.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/sys.pcm $o/text.pcm
 build $o/http-url.o | $o/http-url.pcm: module ../packages/http/src/url.cppm | $o/core.pcm $o/http-error.pcm $o/text.pcm
   pcm = $o/http-url.pcm
-build $o/json-json.cpp.o: object ../extra/json/src/json.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/json.pcm $o/text.pcm
-build $o/json.o | $o/json.pcm: module ../extra/json/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm
+build $o/json-json.cpp.o: object ../packages/json/src/json.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/json.pcm $o/text.pcm
+build $o/json.o | $o/json.pcm: module ../packages/json/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm
   pcm = $o/json.pcm
 build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o/alloc.pcm $o/core.pcm $o/sync-atomic.pcm
   pcm = $o/sync-arc.pcm
@@ -271,9 +271,9 @@ build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cpp
   pcm = $o/sync-mutex.pcm
 build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/alloc.pcm $o/core.pcm $o/sync.pcm $o/sys.pcm
   pcm = $o/thread.pcm
-build $o/toml.o | $o/toml.pcm: module ../extra/toml/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm
+build $o/toml.o | $o/toml.pcm: module ../packages/toml/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm
   pcm = $o/toml.pcm
-build $o/toml-toml.cpp.o: object ../extra/toml/src/toml.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/text.pcm $o/toml.pcm
+build $o/toml-toml.cpp.o: object ../packages/toml/src/toml.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/text.pcm $o/toml.pcm
 build $o/zlib-checksum.cpp.o: object ../packages/zlib/src/checksum.cpp | $o/core.pcm $o/zlib.pcm
 build $o/zlib-checksum.o | $o/zlib-checksum.pcm: module ../packages/zlib/src/checksum.cppm | $o/core.pcm
   pcm = $o/zlib-checksum.pcm

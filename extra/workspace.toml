@@ -1,3 +1,0 @@
-# While working on these packages, they use the library directly and not its published versions.
-# See "Workspaces" in docs/repository.md.
-directories = [".", "../packages"]

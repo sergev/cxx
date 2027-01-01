@@ -2,7 +2,7 @@
 
 The plan for `cxx`, its library and its repository; the [README](README.md) describes the design.
 
-The tool builds itself, the library has 23 packages, and `cxx` downloads them from
+The tool builds itself, the library has 25 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The plan is therefore: first a
 release that others can try, then what they need every day, then packages by others.
 

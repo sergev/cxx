@@ -98,8 +98,7 @@ class Package:
 
 def read_packages(root):
     """The packages of the library below a directory, by name."""
-    packages = [Package(file.parent) for group in ("packages", "extra")
-                for file in sorted((root / group).glob("*/cxx.toml"))]
+    packages = [Package(file.parent) for file in sorted((root / "packages").glob("*/cxx.toml"))]
     return {package.name: package for package in packages}
 
 
@@ -196,8 +195,7 @@ def check_clean(directory):
 
 def copy_committed(target):
     """Only what is in Git can be released, and not what happens to lie around."""
-    groups = [group for group in ("packages", "extra") if (ROOT / group).is_dir()]
-    with tarfile.open(fileobj=io.BytesIO(git("archive", "HEAD", *groups))) as archive:
+    with tarfile.open(fileobj=io.BytesIO(git("archive", "HEAD", "packages"))) as archive:
         archive.extractall(target, filter="data")
 
 
@@ -253,8 +251,7 @@ def make_site(site):
         for package in new:
             run(package, "publish")
         # Then without it, as for everybody else: with the lowest versions that they ask for.
-        for file in source.glob("*/workspace.toml"):
-            file.unlink()
+        (source / "packages/workspace.toml").unlink(missing_ok=True)
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda package: run(package, "build"), new))
         # Only now change the website, and leave it alone if anything was wrong.

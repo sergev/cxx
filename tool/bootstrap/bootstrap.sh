@@ -124,7 +124,7 @@ bootstrap/update-bootstrap.sh check
 echo "Building a copy in another directory"
 copy=$(mktemp -d)
 trap 'rm -rf "${copy:?}"' EXIT
-tar -C .. -cf - --exclude build packages extra tool | tar -C "$copy" -xf -
+tar -C .. -cf - --exclude build packages tool | tar -C "$copy" -xf -
 (cd "$copy/tool" && "$OLDPWD/build/stage2" build --release) >build/log 2>&1 || {
     cat build/log
     exit 1

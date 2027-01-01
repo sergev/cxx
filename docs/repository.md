@@ -367,7 +367,7 @@ newest version of each package.
 
 ### Releases
 
-`tool/release.py` releases all packages in `packages/` and `extra/` whose version is not published yet:
+`tool/release.py` releases all packages in `packages/` whose version is not published yet:
 
 1. `tool/release.py prepare` raises their requirements, and checks the versions. Commit and push the
    result, and wait until CI has passed.

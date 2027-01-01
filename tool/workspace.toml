@@ -1,2 +1,2 @@
 # The tool is always built with the library packages from this repository.
-directories = ["../packages", "../extra"]
+directories = ["../packages"]

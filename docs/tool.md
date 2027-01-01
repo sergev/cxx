@@ -55,7 +55,7 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 
 The tool is a package like any other, called `cxx`. Everything except `src/main.cpp` is in its
 library, so that the tests can use it. `tool/workspace.toml` connects it with the packages in
-`packages/` and `extra/`, so it is always built with the library of the same commit.
+`packages/`, so it is always built with the library of the same commit.
 
 - [style.md](style.md) applies here too, except that `Error` can be copied.
 - A function that can fail returns `Result<T>`. Check it and pass the error on.
