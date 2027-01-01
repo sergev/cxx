@@ -46,6 +46,10 @@ public:
                 (!Same<Plain<U>, E>)
     constexpr Result(U&& value) : held_{static_cast<T>(forward<U>(value))}, has_value_(true) {}
     constexpr Result(const E& error) requires Copyable<E> : error_(error), has_value_(false) {}
+    // Clones an error that owns memory, so that `return r.error();` passes on every error. Failures are
+    // rare, so the cost does not matter.
+    constexpr Result(const E& error) requires(!Copyable<E> && Cloneable<E>)
+        : error_(clone(error)), has_value_(false) {}
     constexpr Result(E&& error) : error_(move(error)), has_value_(false) {}
 
     constexpr Result(const Result&) requires trivial = default;

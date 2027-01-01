@@ -92,6 +92,12 @@ public:
     Span<const T> slice(usize start, usize end, Location at = Location::here()) const {
         return Span<const T>(data_, size_).slice(start, end, at);
     }
+    Span<T> slice_from(usize start, Location at = Location::here()) {
+        return slice(start, size_, at);
+    }
+    Span<const T> slice_from(usize start, Location at = Location::here()) const {
+        return slice(start, size_, at);
+    }
 
     Option<T&> first() { return at_or_none(0); }
     Option<const T&> first() const { return at_or_none(0); }

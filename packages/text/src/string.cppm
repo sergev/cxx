@@ -105,4 +105,15 @@ String join(R&& parts, Str separator) {
     return result;
 }
 
+// The text so many times, one after the other.
+String repeat(Str text, usize count);
+
+// With small or capital letters instead of the others. Changes only the letters of ASCII: for all
+// languages this would need large tables, and would depend on the language.
+String to_ascii_lower(Str text);
+String to_ascii_upper(Str text);
+
+// Two small hexadecimal digits for each byte.
+String to_hex(core::Span<const core::u8> bytes);
+
 }  // namespace text

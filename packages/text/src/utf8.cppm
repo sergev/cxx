@@ -25,6 +25,9 @@ Decoded decode(Str text, core::Location at = core::Location::here());
 // The position of the first invalid byte, or nothing if the bytes are valid UTF-8.
 core::Option<usize> position_of_invalid(core::Span<const core::u8> bytes);
 
+// The bytes as text, without copying them. Nothing if they are not valid UTF-8.
+core::Option<Str> as_utf8(core::Span<const core::u8> bytes);
+
 // The characters of a text, for use in a range-for:
 //
 //     for (char32_t c : text::characters("naïve")) ...

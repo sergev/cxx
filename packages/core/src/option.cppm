@@ -138,6 +138,9 @@ private:
     bool has_value_ = false;
 };
 
+// Option(x) is an Option of the type of x.
+template <class T> Option(T) -> Option<T>;
+
 template <class T>
 class [[nodiscard]] Option<T&> {
 public:

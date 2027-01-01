@@ -63,18 +63,32 @@ template <class T> concept Address =
     core::Same<T, decltype(nullptr)> ||
     (core::Pointer<T> && !core::Character<__remove_pointer(T)>);  // that would be text from C
 
-// Types that can be formatted. An Option can if its value can.
-template <class T> inline constexpr bool is_formattable =
-    HasFormatTo<T> || HasMessage<T> || TextLike<T> || core::Bool<T> || core::Character<T> || core::Number<T> ||
-    Address<T> || core::Same<T, core::None>;
-template <class T> inline constexpr bool is_formattable<core::Option<T>> =
-    is_formattable<core::Plain<T>>;
-
 template <class T> inline constexpr bool is_option = false;
 template <class T> inline constexpr bool is_option<core::Option<T>> = true;
 
+// Arrays, Vec, Span and everything else whose elements are next to each other, but not text.
+template <class T> concept ListLike =
+    !HasFormatTo<T> && !HasMessage<T> && !TextLike<T> && requires(const T& list) { core::Span(list); };
+template <class T> using ElementOf =
+    core::Plain<typename decltype(core::Span(core::declared<const T&>()))::Value>;
+
+// Types that can be formatted. An Option can if its value can, and a list if its elements can.
+template <class T> consteval bool can_format() {
+    if constexpr (HasFormatTo<T> || HasMessage<T>)
+        return true;
+    else if constexpr (is_option<T>)
+        return can_format<core::Plain<typename T::Value>>();
+    else if constexpr (ListLike<T>)
+        return can_format<ElementOf<T>>();
+    else
+        return TextLike<T> || core::Bool<T> || core::Character<T> || core::Number<T> || Address<T> ||
+               core::Same<T, core::None>;
+}
+template <class T> inline constexpr bool is_formattable = can_format<T>();
+
 template <class T> consteval Category category_of() {
-    if constexpr (HasFormatTo<T> || HasMessage<T> || is_option<T> || core::Same<T, core::None>)
+    if constexpr (HasFormatTo<T> || HasMessage<T> || is_option<T> || ListLike<T> ||
+                  core::Same<T, core::None>)
         return Category::custom;
     else if constexpr (TextLike<T>)
         return Category::text;
@@ -91,15 +105,23 @@ template <class T> consteval Category category_of() {
 }
 
 template <class T> void write_any(fmt::Formatter& out, const T& value) {
-    if constexpr (HasFormatTo<T>) {
+    if constexpr (HasFormatTo<T> || ListLike<T>) {
         if (out.spec().width > 0) {
             // Only the whole text can be aligned, so collect it first.
             text::String text;
             fmt::Formatter inner(fmt::sink_for(text), {});
-            format_to(inner, value);
+            write_any(inner, value);
             out.write_padded(text);
-        } else {
+        } else if constexpr (HasFormatTo<T>) {
             format_to(out, value);
+        } else {
+            core::Str separator = "[";
+            for (const auto& element : core::Span(value)) {
+                out.write(separator);
+                write_any(out, element);
+                separator = ", ";
+            }
+            out.write(separator.size() == 1 ? core::Str("[]") : core::Str("]"));
         }
     } else if constexpr (HasMessage<T>) {
         out.write_padded(value.message());
@@ -128,12 +150,20 @@ struct Argument {
     const void* value;
     void (*write)(fmt::Formatter& out, const void* value);
     Category category;
+    core::u32 (*width)(const void* value);  // the value as a width, if it is an integer
 };
 
 template <class T> Argument make_argument(const T& value) {
     return {__builtin_addressof(value),
             [](fmt::Formatter& out, const void* p) { write_any(out, *static_cast<const T*>(p)); },
-            category_of<T>()};
+            category_of<T>(),
+            [](const void* p) -> core::u32 {
+                if constexpr (category_of<T>() == Category::integer) {
+                    const T& width = *static_cast<const T*>(p);
+                    return width < 0 ? 0 : static_cast<core::u32>(core::min(core::u128(width), core::u128(1) << 30));
+                }
+                return 0;
+            }};
 }
 
 void format_arguments(fmt::Sink sink, core::Str format, core::Span<const Argument> arguments);
@@ -144,6 +174,12 @@ void not_a_constant();
 constexpr void wrong_format([[maybe_unused]] const char* message) { not_a_constant(); }
 
 export namespace fmt {
+
+// A number of bytes for people: "999 bytes", "1.5 KB" or "20.0 MB". A KB is 1000 bytes.
+struct ByteCount {
+    core::u64 count;
+};
+void format_to(Formatter& out, const ByteCount& bytes);
 
 template <class T> concept Formattable = is_formattable<core::RemoveConst<T>>;
 
@@ -169,6 +205,12 @@ public:
                 ParsedSpec parsed = parse_spec(text_, i, categories[used++]);
                 if (parsed.error)
                     wrong_format(parsed.error);
+                if (parsed.has_width_argument) {
+                    if (used == sizeof...(Args))
+                        wrong_format("the argument for the width is missing");
+                    if (categories[used++] != Category::integer)
+                        wrong_format("the width must be an integer");
+                }
                 i = parsed.end;
             }
         }

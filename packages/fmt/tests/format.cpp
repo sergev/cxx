@@ -120,3 +120,34 @@ static test::Case appending{"append and write", [] {
     fmt::write({&pieces, [](void* count, Str) { ++*static_cast<int*>(count); }}, "x{}y{}", 1, 2);
     test::equal(pieces, 4);
 }};
+
+static test::Case lists{"lists", [] {
+    int numbers[] = {1, 2, 3};
+    test::equal(format("{}", numbers), "[1, 2, 3]");
+    test::equal(format("{}", core::Span<const int>(numbers).slice(0, 1)), "[1]");
+    test::equal(format("{}", core::Span<int>()), "[]");
+    const core::Option<Str> names[] = {Str("a"), core::none};
+    test::equal(format("{:>12}|", names), "   [a, none]|");
+    shapes::Point points[] = {{1, 2}, {3, 4}};
+    test::equal(format("{}", points), "[(1, 2), (3, 4)]");
+}};
+static_assert(!fmt::Formattable<shapes::Unknown[2]> && !fmt::Formattable<core::Span<shapes::Unknown>>);
+
+static test::Case width_arguments{"a width from an argument", [] {
+    test::equal(format("[{:{}}] [{:>{}}]", "a", 3, "b", core::u8(2)), "[a  ] [ b]");
+    test::equal(format("[{:*^{}}] [{:0{}}] {}", "a", 5, 7, 3, "x"), "[**a**] [007] x");
+    test::equal(format("[{:{}.1}]", 2.0, 5), "[  2.0]");
+    test::equal(format("[{:{}}]", "abc", -5), "[abc]");
+}};
+
+static test::Case byte_counts{"ByteCount", [] {
+    struct {
+        u64 count;
+        Str text;
+    } cases[] = {{0, "0 bytes"},          {1, "1 byte"},         {999, "999 bytes"},
+                 {1000, "1.0 KB"},        {1549, "1.5 KB"},      {999'949, "999.9 KB"},
+                 {999'950, "1.0 MB"},     {20'000'000, "20.0 MB"}, {core::max_of<u64>, "18.4 EB"}};
+    for (auto& [count, text] : cases)
+        test::equal(format("{}", fmt::ByteCount{count}), text);
+    test::equal(format("{:>8}", fmt::ByteCount{5000}), "  5.0 KB");
+}};

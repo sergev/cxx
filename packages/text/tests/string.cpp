@@ -104,3 +104,26 @@ static test::Case joining{"join and from_utf8_lossy", [] {
     test::equal(String::from_utf8_lossy(core::bytes_of("a\xff\xe2\x82" "b\u00e9")),
                 "a\ufffd\ufffd\ufffd" "b\u00e9");
 }};
+
+static test::Case changed{"repeat, letters and digits", [] {
+    test::equal(text::repeat("ab", 3), "ababab");
+    test::equal(text::repeat("ab", 0), "");
+    test::panics([] { (void)text::repeat("ab", core::max_of<core::usize>); }, "out of memory");
+    test::equal(text::to_ascii_lower("aZ@[`{\u00c4A"), "az@[`{\u00c4a");
+    test::equal(text::to_ascii_upper("aZ@[`{\u00e4z"), "AZ@[`{\u00e4Z");
+    test::check(text::is_same_ignoring_ascii_case("Content-Type", "content-type"));
+    test::check(!text::is_same_ignoring_ascii_case("a", "ab"));
+    test::check(!text::is_same_ignoring_ascii_case("@", "`"));
+
+    const core::u8 bytes[] = {0, 0x1f, 0xab, 0xff};
+    test::equal(text::to_hex(bytes), "001fabff");
+    core::u8 back[4] = {};
+    test::check(bool(text::parse_hex("001FabFf", back)));
+    test::equal(text::to_hex(back), "001fabff");
+    test::check(bool(text::parse_hex("", {})));
+    for (Str wrong : {Str(""), Str("001fabf"), Str("001fabff00"), Str("001fabfg"), Str("001fab+1")})
+        test::check(!text::parse_hex(wrong, back));
+
+    test::equal(*text::as_utf8(core::bytes_of("\u20ac")), "\u20ac");
+    test::check(!text::as_utf8(bytes));
+}};

@@ -38,6 +38,18 @@ core::Result<u128, ParseError> parse_digits(Str digits, u32 base) {
     return result;
 }
 
+core::Result<void, ParseError> parse_hex(Str text, core::Span<core::u8> bytes) {
+    if (text.size() / 2 != bytes.size() || text.size() % 2 != 0)
+        return ParseError{text.is_empty() ? ParseErrorKind::empty : ParseErrorKind::invalid};
+    for (usize i = 0; i < bytes.size(); i++) {
+        auto byte = parse_digits(text.slice(2 * i, 2 * i + 2), 16);
+        if (!byte)
+            return byte.error();
+        bytes[i] = static_cast<core::u8>(*byte);
+    }
+    return {};
+}
+
 }  // namespace text
 
 namespace {

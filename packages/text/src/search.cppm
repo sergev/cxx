@@ -25,6 +25,9 @@ inline bool ends_with(Str text, Str suffix) {
 Option<Str> strip_prefix(Str text, Str prefix);
 Option<Str> strip_suffix(Str text, Str suffix);
 
+// Whether the texts are the same if small and capital letters of ASCII count as equal.
+bool is_same_ignoring_ascii_case(Str a, Str b);
+
 // Removes spaces, tabs and line ends.
 Str trim(Str text);
 Str trim_start(Str text);

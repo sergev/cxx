@@ -121,3 +121,12 @@ static test::Case aliases{"Vec: adding its own elements", [] {
     test::equal(w.size(), 41u);
     test::equal(w[40], 1);
 }};
+
+static test::Case rest{"slice_from", [] {
+    Vec<int> numbers{1, 2, 3};
+    numbers.slice_from(1)[0] = 5;
+    const auto& same = numbers;
+    test::equal(same.slice_from(1), Vec<int>{5, 3}.slice_from(0));
+    test::check(numbers.slice_from(3).is_empty());
+    test::panics([&] { (void)numbers.slice_from(4); });
+}};

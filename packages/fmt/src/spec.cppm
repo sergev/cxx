@@ -28,6 +28,7 @@ struct ParsedSpec {
     fmt::Spec spec;
     core::usize end = 0;          // position after the closing brace
     const char* error = nullptr;
+    bool has_width_argument = false;  // the width is the next argument
 };
 
 // Parses the options from position `at`, after the opening brace.
@@ -81,7 +82,12 @@ constexpr ParsedSpec parse_spec(core::Str text, core::usize at, Category categor
             spec.zeros = true;
             at++;
         }
-        spec.width = number(too_large);
+        if (peek() == '{' && peek(1) == '}') {
+            result.has_width_argument = true;
+            at += 2;
+        } else {
+            spec.width = number(too_large);
+        }
         if (peek() == '.') {
             at++;
             if (!(peek() >= '0' && peek() <= '9'))

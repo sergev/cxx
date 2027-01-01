@@ -17,6 +17,9 @@ struct ParseError {
 };
 
 core::Result<u128, ParseError> parse_digits(Str digits, core::u32 base);
+// Reads hexadecimal digits, two for each byte, and fills `bytes` with them. The text must have exactly
+// so many digits.
+core::Result<void, ParseError> parse_hex(Str text, core::Span<core::u8> bytes);
 core::Result<f32, ParseError> parse_f32(Str text);
 core::Result<f64, ParseError> parse_f64(Str text);
 

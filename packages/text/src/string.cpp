@@ -105,4 +105,40 @@ void String::truncate(usize size, Location at) {
     size_ = size;
 }
 
+String repeat(Str text, usize count) {
+    usize size;
+    core::check(!__builtin_mul_overflow(text.size(), count, &size), "out of memory");
+    String result;
+    result.reserve(size);
+    for (usize i = 0; i < count; i++)
+        result.append(text);
+    return result;
+}
+
+// Changes the letters from `first` on, for 26 letters, into the other kind.
+static String change_case(Str text, char first) {
+    String result;
+    result.reserve(text.size());
+    for (char c : text) {
+        if (c >= first && c < first + 26)
+            c ^= 'a' ^ 'A';
+        result.append(Str(&c, 1));
+    }
+    return result;
+}
+
+String to_ascii_lower(Str text) { return change_case(text, 'A'); }
+String to_ascii_upper(Str text) { return change_case(text, 'a'); }
+
+String to_hex(core::Span<const u8> bytes) {
+    constexpr Str digits = "0123456789abcdef";
+    String result;
+    result.reserve(bytes.size() * 2);
+    for (u8 byte : bytes) {
+        result.push(digits[byte >> 4]);
+        result.push(digits[byte & 15]);
+    }
+    return result;
+}
+
 }  // namespace text

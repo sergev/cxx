@@ -179,4 +179,7 @@ private:
 // In the form of RFC 3339, such as "2026-12-31T18:30:05Z".
 void format_to(fmt::Formatter& out, const DateTime& time);
 
+// The date and the time of day in UTC, such as "2026-12-31T19:20:04.5Z".
+inline void format_to(fmt::Formatter& out, Timestamp time) { format_to(out, time.to_utc()); }
+
 }  // namespace time

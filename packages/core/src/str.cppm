@@ -21,6 +21,10 @@ public:
             panic(Str("the array is not a string literal", 33));
     }
 
+    // `condition ? "a" : "bcd"` has this type, because the literals have different ones.
+    template <class T> requires(Same<T, const char*> || Same<T, char*>)
+    constexpr Str(const T&) =
+        delete("write Str(\"...\") around one of the literals, or use Str::from_c for text from C");
     // From text that ends with a zero byte, as in C.
     static constexpr Str from_c(const char* text) { return {text, __builtin_strlen(text)}; }
 

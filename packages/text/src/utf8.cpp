@@ -41,6 +41,12 @@ core::Option<usize> position_of_invalid(core::Span<const u8> bytes) {
     return core::none;
 }
 
+core::Option<Str> as_utf8(core::Span<const u8> bytes) {
+    if (position_of_invalid(bytes))
+        return core::none;
+    return Str(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+}
+
 usize count_characters(Str text) {
     usize count = 0;
     for ([[maybe_unused]] char32_t c : characters(text))

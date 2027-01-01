@@ -87,3 +87,34 @@ static test::Case wrong_use{"wrong side of a Result", [] {
     test::panics([] { (void)half(3).value(); }, "has an error, not a value");
     test::panics([] { (void)half(4).error(); }, "has a value, not an error");
 }};
+
+namespace {
+// An error that owns something.
+struct Costly {
+    int code;
+    explicit Costly(int c) : code(c) {}
+    Costly(Costly&& other) = default;
+    Costly& operator=(Costly&& other) = default;
+    Costly clone() const { return Costly(code + 1); }
+};
+}  // namespace
+
+static test::Case passing_on{"an error that cannot be copied is cloned", [] {
+    auto inner = []() -> Result<int, Costly> { return Costly(1); };
+    auto outer = [&]() -> Result<long, Costly> {
+        auto r = inner();
+        if (!r)
+            return r.error();
+        return *r;
+    };
+    test::equal(outer().error().code, 2);
+    auto moving = [&]() -> Result<long, Costly> { return move(inner()).error(); };
+    test::equal(moving().error().code, 1);
+}};
+
+// Without a clone() there is no way to copy it by accident.
+static_assert(__is_constructible(Result<int, Costly>, const Costly&));
+static_assert(!__is_constructible(Result<int, Tracked>, const Tracked&));
+
+static_assert(Same<decltype(Option(5)), Option<int>> && Same<decltype(Option(Option(5))), Option<int>>);
+static_assert(ConvertibleTo<const char (&)[3], Str> && !ConvertibleTo<const char*, Str>);

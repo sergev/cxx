@@ -38,6 +38,16 @@ Option<Str> strip_suffix(Str text, Str suffix) {
     return text.slice(0, text.size() - suffix.size());
 }
 
+bool is_same_ignoring_ascii_case(Str a, Str b) {
+    auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+    if (a.size() != b.size())
+        return false;
+    for (usize i = 0; i < a.size(); i++)
+        if (lower(a.data()[i]) != lower(b.data()[i]))
+            return false;
+    return true;
+}
+
 static bool is_space(char c) {
     return c == ' ' || (c >= '\t' && c <= '\r');
 }

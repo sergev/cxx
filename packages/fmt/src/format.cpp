@@ -28,11 +28,27 @@ void format_arguments(fmt::Sink sink, Str format, Span<const Argument> arguments
         write_until(i - 1);
         const Argument& argument = arguments[next++];
         ParsedSpec parsed = parse_spec(format, i, argument.category);
+        if (parsed.has_width_argument) {
+            const Argument& width = arguments[next++];
+            parsed.spec.width = width.width(width.value);
+        }
         Formatter out(sink, parsed.spec);
         argument.write(out, argument.value);
         start = i = parsed.end;
     }
     write_until(format.size());
+}
+
+void fmt::format_to(Formatter& out, const ByteCount& bytes) {
+    if (bytes.count < 1000)
+        return out.print("{} {}", bytes.count, bytes.count == 1 ? Str("byte") : Str("bytes"));
+    f64 value = static_cast<f64>(bytes.count);
+    constexpr Str units[] = {"KB", "MB", "GB", "TB", "PB", "EB"};
+    usize unit = 0;
+    // Not "1000.0 KB", which is what 999.96 would become.
+    for (value /= 1000; value >= 999.95; value /= 1000)
+        unit++;
+    out.print("{:.1} {}", value, units[unit]);
 }
 
 void Formatter::fill(usize count) {

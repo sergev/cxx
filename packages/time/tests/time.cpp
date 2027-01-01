@@ -107,3 +107,7 @@ static test::Case date_times{"DateTime", [] {
     test::equal(fmt::format("{}", *TimeOfDay::make(7, 5, 9, 1000)), "07:05:09.000001");
     test::panics([] { DateTime(*Date::make(2000, 1, 1), TimeOfDay(), 1440); });
 }};
+
+static test::Case timestamp_text{"a Timestamp as text", [] {
+    test::equal(fmt::format("{}", time::Timestamp::from_unix_seconds(0)), "1970-01-01T00:00:00Z");
+}};
