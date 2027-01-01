@@ -37,7 +37,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `core`
 
-- [ ] **2.5** `Span` and `Str`, with bounds checks that panic.
 
 ### `sys`
 
