@@ -22,7 +22,6 @@ These are not the *bootstrap* stages 1 and 2 of the `cxx` tool, which are always
 
 ### Publishing
 
-- [ ] **6.8** Decide the package name policy, which is an open question in the README.
 - [ ] **6.9** Design accounts, tokens and package ownership. Write down the security model.
 - [ ] **6.10** Build the service: check identity, validate the package, store the archive,
       update the index.

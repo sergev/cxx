@@ -307,7 +307,8 @@ debug = false
 ```
 
 Names use lowercase letters, digits and underscores, because each is also a C++
-identifier. A package with `path` or `git` dependencies cannot be published.
+identifier. They do not include an owner: each name exists once in a repository
+([rules](docs/repository.md#names)). A package with `path` or `git` dependencies cannot be published.
 
 The features in `default` are always enabled. A dependency can ask for others with
 `text = { version = "0.1", features = ["unicode"] }`, and `--features` enables those of the
@@ -433,8 +434,6 @@ other directly, because of the file `packages/workspace.toml`.
   built-ins. When is that worthwhile?
 - **Asynchronous I/O.** Should it be a separate family of packages based on
   coroutines, or part of `io` and `net`?
-- **Package names.** Is the namespace flat, or do names include an owner? How are
-  abandoned names handled?
 - **C libraries.** How does a package wrap an existing C library when headers and
   build scripts are not available?
 - **Windows.** What must `sys` look like to allow a port?

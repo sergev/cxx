@@ -241,6 +241,22 @@ Paths from an archive are shown with control characters replaced, since they can
 
 `cxx publish` cannot add to a remote repository yet, and says so before it builds anything.
 
+## Names
+
+Names are flat: there is one `json`, and no `somebody/json`. The name of a package is also the name
+of its module and namespace, so two packages with the same name could not be in one program anyway.
+
+- Who publishes a name first owns it. The names of the library belong to its authors.
+- A name may not differ from another one only by underscores, such as `filesystem` and
+  `file_system`. That would invite mistakes, and packages that live on them.
+- A name is never freed, even if all its versions are yanked. Otherwise an update could bring the
+  code of a stranger.
+- This is also true for abandoned packages. Only the owner can give a name to somebody else. Who
+  wants to continue the work without the owner publishes it with another name.
+
+Flat names can be extended later: a name with an owner would need a character that names cannot
+contain now.
+
 ## Choosing versions
 
 A requirement has one to three numbers; missing ones are 0. It accepts a version that is not
