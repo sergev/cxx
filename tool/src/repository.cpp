@@ -213,10 +213,11 @@ Result<void> Repository::load_remote(const Vec<Wanted>& packages) {
                 known = loaded_.find(wanted.name);
             }
         }
-        bool is_enough =
-            known && (known->is_current || (wanted.locked && algo::any(known->index, [&](const IndexEntry& e) {
-                                                return e.version == *wanted.locked;
-                                            })));
+        bool has_locked =
+            known && wanted.locked && algo::any(known->index, [&](const IndexEntry& entry) {
+                return entry.version == *wanted.locked && entry.checksum == wanted.checksum;
+            });
+        bool is_enough = has_locked || (known && known->is_current);
         if (!is_enough && !algo::contains(names, wanted.name))
             names.push(wanted.name);
     }
@@ -275,7 +276,7 @@ Result<void> Repository::load_remote(const Vec<Wanted>& packages) {
 Result<Span<const IndexEntry>> Repository::index(Str name) {
     if (!loaded_.contains(name)) {
         Vec<Wanted> wanted;
-        wanted.push({String(name), core::none});
+        wanted.push({String(name), core::none, {}});
         if (auto r = load(wanted); !r)
             return r.error();
     }

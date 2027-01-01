@@ -4,7 +4,7 @@
 #   python3 server.py <directory>
 #
 # If there is a file `status`, every answer has the status in it. "cut" means that the connection
-# is lost after a half of the file.
+# is lost after a half of the file, and "once 503" that only the next answer has this status.
 import http.server
 import io
 import os
@@ -35,6 +35,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             file.write(self.path + "\n")
         path = sys.argv[1] + self.path
         status = open("status").read().strip() if os.path.exists("status") else ""
+        if status.startswith("once "):
+            os.remove("status")
+            status = status.removeprefix("once ")
         data = read(path)
         if status in ("", "cut"):
             code = 404 if data is None else 200

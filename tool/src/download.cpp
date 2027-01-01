@@ -84,9 +84,12 @@ static bool is_temporary(const os::Output& output) {
 static Result<DownloadResult> check_output(const os::Output& output, Str file, usize limit) {
     DownloadResult result{status_of(output.status, output.out), {}};
     if (output.status != 0) {
-        Str last = text::trim(output.err);
-        if (auto end = text::last_position_of(last, "\n"))
-            last = last.slice_from(*end + 1);
+        // The message can have an explanation after it.
+        Str last = output.err;
+        if (auto start = text::last_position_of(last, "curl: ("))
+            last = last.slice_from(*start);
+        if (auto lines = text::split_once(last, "\n"))
+            last = lines->before;
         result.reason = text::concat("curl says: ", last);
     } else if (result.status != DownloadStatus::ok) {
         result.reason = fmt::format("the server answered with status {}", output.out);

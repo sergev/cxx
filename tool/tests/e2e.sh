@@ -856,6 +856,71 @@ int main() { return util::value(); }' >examples/e.cpp
     contains "$err" "error: cannot download '$address/packages/util/0.1.0.zip'"
 }
 
+test_remote_failures() {
+    own_home
+    release low 0.1.0 1
+    release low 0.1.1 2
+    program low 0.1.1
+    serve
+    served=$PWD/server
+    cd app
+
+    # A problem that goes away
+    echo "once 503" >"$served/status"
+    expect 2 "$cxx" run
+    equal "$(requested)" "/index/low.toml /index/low.toml /packages/low/0.1.1.zip "
+    rm -r "$CXX_HOME/packages"
+    echo "once cut" >"$served/status"
+    expect 2 "$cxx" run
+    equal "$(requested)" "/packages/low/0.1.1.zip /packages/low/0.1.1.zip "
+
+    # What an interrupted attempt left
+    directory=$(echo "$CXX_HOME"/packages/low/*)
+    rm -r "$directory"
+    mkdir -p "$directory.tmp/src"
+    echo nonsense >"$directory.tmp/src/other.cpp"
+    echo nonsense >"$directory.zip.tmp"
+    expect 2 "$cxx" run
+    equal "$(ls "$CXX_HOME/packages/low")" "$(basename "$directory")"
+
+    # Two at the same time get it only once.
+    cp -R . ../app2
+    rm -r "$CXX_HOME/packages"
+    requested >/dev/null
+    "$cxx" build >../log1 2>&1 &
+    first=$!
+    (cd ../app2 && expect 0 "$cxx" build) || exit 1
+    wait $first || fail "$(cat ../log1)"
+    equal "$(requested)" "/packages/low/0.1.1.zip "
+
+    # The server has lost a version that is in cxx.lock.
+    rm -r "$CXX_HOME/index"
+    cp "$CXX_HOME/repo/index/low.toml" ../low.toml
+    sed '/^$/,$d' ../low.toml >"$CXX_HOME/repo/index/low.toml"
+    expect 1 "$cxx" run
+    contains "$err" "cxx.lock has 'low' 0.1.1, which is not in the repository"
+    contains "$err" "note: the repository '$address' has 0.1.0"
+    rm cxx.lock
+    expect 1 "$cxx" run
+    contains "$err" "no published version of 'low' satisfies 'app', which needs 0.1.1"
+    # A version was replaced.
+    sed 's/sha256:..../sha256:0000/' ../low.toml >"$CXX_HOME/repo/index/low.toml"
+    cp ../app2/cxx.lock .
+    expect 1 "$cxx" run
+    contains "$err" "'low' 0.1.1 in the repository is not the same as in cxx.lock"
+    cp ../low.toml "$CXX_HOME/repo/index/low.toml"
+    expect 2 "$cxx" run
+
+    # No curl
+    rm -r "$CXX_HOME/index"
+    mkdir ../bin
+    for program in clang++ ninja uname; do
+        ln -s "$(command -v $program)" ../bin/$program 2>/dev/null
+    done
+    expect 1 env PATH="$PWD/../bin" "$cxx" run
+    contains "$err" "packages come from '$address', but the program 'curl' is not found"
+}
+
 test_site() {
     own_home
     release low 0.1.0 1

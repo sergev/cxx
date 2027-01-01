@@ -31,7 +31,6 @@ Each has a suggested answer. The stage shows when it is needed.
 ### Downloading
 
 - [ ] **6.6** Put the files that `tool/make-site.py` makes on a web server.
-- [ ] **6.7** Test failures: lost connection, damaged archive, missing version.
 
 ### Publishing
 

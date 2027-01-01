@@ -53,6 +53,7 @@ public:
     struct Wanted {
         String name;
         Option<Version> locked;  // the version in cxx.lock, if that is the only one that matters
+        String checksum;         // and its checksum
     };
     // Loads the indexes of several packages. Does not ask the server if an older copy of an index
     // has the locked version, or if it was asked before.

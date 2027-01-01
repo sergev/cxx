@@ -76,11 +76,11 @@ Result<void> Selector::visit_all(Local local) {
                 return is_local.error();
             if (*is_local)
                 continue;
-            Option<Version> version;
+            Repository::Wanted one{requirement.name.clone(), core::none, {}};
             if (auto locked = locked_.find(requirement.name);
                 keep_ && locked && accepts(requirement.minimum, locked->version))
-                version = locked->version;
-            wanted.push({requirement.name.clone(), version});
+                one = {requirement.name.clone(), locked->version, locked->checksum.clone()};
+            wanted.push(core::move(one));
             level.push(core::move(requirement));
         }
         if (auto r = repository_.load(wanted); !r)

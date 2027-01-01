@@ -193,7 +193,7 @@ SHA-256 of the address without a `/` at the end. They can change, so there are t
 
 | Case | Index |
 |---|---|
-| The version comes from `cxx.lock`, and the cached index has it | The cached one; the server is not asked |
+| The version comes from `cxx.lock`, and the cached index has it with the same checksum | The cached one; the server is not asked |
 | Everything else: no `cxx.lock`, a changed requirement, or a version that is not in the cache | Downloaded again, but only once in each run of `cxx` |
 
 - So a project with a `cxx.lock` needs the network only for packages that are not in the cache. If
