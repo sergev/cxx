@@ -53,3 +53,22 @@ TEST(lines_of_imports) {
     CHECK(find_line(text, "import", "c") == 0);
     CHECK(find_line("import bb;\nimport b;", "import", "b") == 2);
 }
+
+TEST(sorted_units) {
+    Unit a{0, SourceKind::library, "a", {"a", {"a:x", "a:y"}}};
+    Unit m{0, SourceKind::program, "m", {"", {"a"}}};
+    Unit x{0, SourceKind::partition, "x", {"a:x", {"a:y"}}};
+    Unit y{0, SourceKind::partition, "y", {"a:y", {}}};
+    auto r = sort_units({a, m, x, y}, "/w");
+    CHECK(r);
+    std::string order;
+    for (const auto& unit : *r)
+        order += unit.path;
+    CHECK_EQUAL(order, "yxam");
+    CHECK((*r)[2].dependencies == std::vector<std::size_t>({1, 0}));
+
+    y.module.imports = {"a:x"};
+    auto cycle = sort_units({a, m, x, y}, "/w");
+    CHECK_EQUAL(cycle.error().message, "modules import each other: a:x -> a:y -> a:x");
+    CHECK_EQUAL(cycle.error().file, "/w/x");
+}

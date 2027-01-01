@@ -14,6 +14,8 @@ struct Unit {
     SourceKind kind;
     std::string path;     // relative to the main package, such as "../text/src/lib.cppm"
     ModuleInfo module{};  // set after the scan
+    // Indexes of the files that provide the imported modules, set by sort_units.
+    std::vector<std::size_t> dependencies{};
 };
 
 // Lists the files to compile: everything in the main package, which is the last one, and
@@ -23,6 +25,10 @@ std::vector<Unit> list_units(const std::vector<Package>& packages);
 // Checks that each file belongs to the right module, and imports only its own package and
 // the dependencies in its manifest.
 Result<void> check_modules(const std::vector<Package>& packages, const std::vector<Unit>& units);
+
+// Puts each file after those it imports, and sets `dependencies`. The order depends only on
+// the contents. `dir` is the main package, for messages.
+Result<std::vector<Unit>> sort_units(const std::vector<Unit>& units, const std::string& dir);
 
 // The line with the module declaration (`keyword` is "module") or the import of `name`.
 // Returns 0 if it is not found.

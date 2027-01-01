@@ -131,3 +131,61 @@ Result<void> check_modules(const std::vector<Package>& packages, const std::vect
     }
     return {};
 }
+
+namespace {
+
+class Sorter {
+public:
+    explicit Sorter(const std::vector<Unit>& units) : units_(units), position_(units.size(), none) {}
+    std::vector<Unit> sorted;
+
+    // Adds a file after everything it imports. Returns false if there is a cycle; then
+    // `active` ends with it.
+    bool visit(std::size_t index) {
+        if (position_[index] != none)
+            return true;
+        for (std::size_t i : active)
+            if (i == index) {
+                active.push_back(index);
+                return false;
+            }
+        active.push_back(index);
+        Unit unit = units_[index];
+        for (const auto& name : unit.module.imports)
+            for (std::size_t i = 0; i < units_.size(); i++)
+                if (units_[i].module.provides == name) {
+                    if (!visit(i))
+                        return false;
+                    unit.dependencies.push_back(position_[i]);
+                }
+        active.pop_back();
+        position_[index] = sorted.size();
+        sorted.push_back(std::move(unit));
+        return true;
+    }
+
+    std::vector<std::size_t> active;
+
+private:
+    static constexpr std::size_t none = -1;
+    const std::vector<Unit>& units_;
+    std::vector<std::size_t> position_;  // in `sorted`
+};
+
+}  // namespace
+
+Result<std::vector<Unit>> sort_units(const std::vector<Unit>& units, const std::string& dir) {
+    Sorter sorter(units);
+    for (std::size_t i = 0; i < units.size(); i++) {
+        if (sorter.visit(i))
+            continue;
+        std::size_t last = sorter.active.back(), start = 0;
+        while (sorter.active[start] != last)
+            start++;
+        std::string chain;
+        for (; start < sorter.active.size(); start++)
+            chain += (chain.empty() ? "" : " -> ") + units[sorter.active[start]].module.provides;
+        return Error{"modules import each other: " + chain, path::join(dir, units[last].path)};
+    }
+    return std::move(sorter.sorted);
+}
