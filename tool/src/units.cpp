@@ -119,9 +119,6 @@ Result<void> check_modules(const std::vector<Package>& packages, const std::vect
                     return error(part.empty() ? "this package has no library to import"
                                               : "module '" + own + "' has no partition '" + part + "'",
                                  "import", part.empty() ? name : part);
-            } else if (package.starts_with('<') || package.starts_with('"') ||
-                       package.find('/') != package.npos || package.find(".h") != package.npos) {
-                return error("headers cannot be imported", "import", "");
             } else if (!manifest.find_dependency(package)) {
                 return error("module '" + package + "' is imported, but is not in [dependencies]",
                              "import", package,

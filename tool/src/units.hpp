@@ -13,6 +13,7 @@ struct Unit {
     std::size_t package;  // index in the list of packages
     SourceKind kind;
     std::string path;     // relative to the main package, such as "../text/src/lib.cppm"
+    std::string hash{};   // SHA-256 of the contents
     ModuleInfo module{};  // set after the scan
     // Indexes of the files that provide the imported modules, set by sort_units.
     std::vector<std::size_t> dependencies{};

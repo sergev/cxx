@@ -1,0 +1,34 @@
+#include "ninja.hpp"
+#include "test.hpp"
+
+static bool contains(const std::string& text, const std::string& part) {
+    return text.find(part) != text.npos;
+}
+
+TEST(ninja_file) {
+    Toolchain toolchain{.clang = "/llvm/clang++", .scan_deps = "", .ninja = "", .version = "", .sdk = "/sdk"};
+    Unit b{0, SourceKind::library, "../b/src/lib.cppm", "", {"b", {}}};
+    Unit x{1, SourceKind::partition, "src/x y.cppm", "", {"a:x", {"b"}}, {0}};
+    Unit a{1, SourceKind::library, "src/lib.cppm", "", {"a", {"a:x"}}, {1}};
+    Unit m{1, SourceKind::program, "src/$m.cpp", "", {"", {"a"}}, {2}};
+    Plan plan{"build/debug", false, {b, x, a, m}, "build/debug/a"};
+    std::string text = generate_ninja(plan, toolchain);
+
+    CHECK(contains(text, "builddir = build/debug\n"));
+    std::string bo = object_path(plan, b), bm = module_path(plan, b), am = module_path(plan, a);
+    CHECK(contains(text, "build " + bo + " | " + bm + ": run ../b/src/lib.cppm\n"));
+    CHECK(contains(text, "src/x$ y.cppm | " + bm + "\n"));
+    CHECK(contains(text, "-c 'src/x y.cppm'"));
+    CHECK(contains(text, "-c 'src/$$m.cpp'"));
+    // main.cpp imports only `a`, but needs the modules behind it
+    CHECK(contains(text, "-fmodule-file=b=" + bm + " '-fmodule-file=a:x="));
+    CHECK(contains(text, "-fmodule-file=a=" + am + " -c 'src/$$m.cpp'"));
+    CHECK(contains(text, "build build/debug/a: run " + bo));
+    CHECK(contains(text, " -O0 -g "));
+
+    plan.program = "";
+    plan.release = true;
+    text = generate_ninja(plan, toolchain);
+    CHECK(!contains(text, "Linking"));
+    CHECK(contains(text, " -O3 "));
+}

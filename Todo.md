@@ -41,7 +41,6 @@ using the system's C++ library, in `tool/`.
 
 ### Building
 
-- [ ] **1.15** Generate `build.ninja` for debug and release, including linking.
 - [ ] **1.16** Implement `cxx build [--release]`. Scan again only when sources or manifests
       change.
 - [ ] **1.17** Store compiled modules under a hash of source, flags, compiler version and

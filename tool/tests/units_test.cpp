@@ -23,11 +23,11 @@ TEST(listed_units) {
 }
 
 TEST(module_checks) {
-    Unit b{0, SourceKind::library, "../b/src/lib.cppm", {"b", {}}};
-    Unit a{1, SourceKind::library, "src/lib.cppm", {"a", {"b", "a:x"}}};
-    Unit x{1, SourceKind::partition, "src/x.cppm", {"a:x", {}}};
-    Unit i{1, SourceKind::implementation, "src/i.cpp", {"", {"a", "b"}}};
-    Unit m{1, SourceKind::program, "src/main.cpp", {"", {"a", "b"}}};
+    Unit b{0, SourceKind::library, "../b/src/lib.cppm", "", {"b", {}}};
+    Unit a{1, SourceKind::library, "src/lib.cppm", "", {"a", {"b", "a:x"}}};
+    Unit x{1, SourceKind::partition, "src/x.cppm", "", {"a:x", {}}};
+    Unit i{1, SourceKind::implementation, "src/i.cpp", "", {"", {"a", "b"}}};
+    Unit m{1, SourceKind::program, "src/main.cpp", "", {"", {"a", "b"}}};
     CHECK_EQUAL(error({b, a, x, i, m}), "no error");
 
     CHECK_EQUAL(error({b, a}), "module 'a' has no partition ':x'");
@@ -55,10 +55,10 @@ TEST(lines_of_imports) {
 }
 
 TEST(sorted_units) {
-    Unit a{0, SourceKind::library, "a", {"a", {"a:x", "a:y"}}};
-    Unit m{0, SourceKind::program, "m", {"", {"a"}}};
-    Unit x{0, SourceKind::partition, "x", {"a:x", {"a:y"}}};
-    Unit y{0, SourceKind::partition, "y", {"a:y", {}}};
+    Unit a{0, SourceKind::library, "a", "", {"a", {"a:x", "a:y"}}};
+    Unit m{0, SourceKind::program, "m", "", {"", {"a"}}};
+    Unit x{0, SourceKind::partition, "x", "", {"a:x", {"a:y"}}};
+    Unit y{0, SourceKind::partition, "y", "", {"a:y", {}}};
     auto r = sort_units({a, m, x, y}, "/w");
     CHECK(r);
     std::string order;
