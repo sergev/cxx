@@ -70,6 +70,14 @@ Result<Vec<String>> package_files(Str directory) {
     return files;
 }
 
+bool has_license(const Vec<String>& files) {
+    return algo::any(files, [](Str file) {
+        String name = text::to_ascii_upper(file);
+        return text::starts_with(name, "LICENSE") || text::starts_with(name, "LICENCE") ||
+               text::starts_with(name, "COPYING");
+    });
+}
+
 // Calls a function for each file and its contents, and returns the checksum.
 static Result<String> visit_files(Str directory,
                                   core::FunctionRef<Result<void>(Str, Span<const u8>)> visit) {

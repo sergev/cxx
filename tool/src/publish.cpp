@@ -112,6 +112,14 @@ Result<String> publish_package(Str directory) {
                      "published versions never change; increase 'version' to publish again");
     }
 
+    auto files = package_files(directory);
+    if (!files)
+        return files.error();
+    if (!has_license(*files))
+        warn(fmt::format("{} has no LICENSE", title),
+             "users get only these files, and cannot know what they may do with them; add one to the "
+             "next version");
+
     String target = repository.package_directory(manifest->name, entry->version);
     String temporary = text::concat(target, ".tmp");
     if (auto r = os::make_directories(*fs::parent(target)); !r)

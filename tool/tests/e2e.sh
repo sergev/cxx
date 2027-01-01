@@ -656,10 +656,17 @@ test_publish() {
     rm cxx.toml.bak
     echo secret >.env
     expect 0 "$cxx" publish
+    contains "$err" "warning: low 0.1.1 has no LICENSE"
     equal "$(cd "$CXX_HOME/repo/packages/low/0.1.1" && ls -A | tr '\n' ' ')" "cxx.toml src "
     equal "$(grep -c '^version' "$CXX_HOME/repo/index/low.toml")" 2
 
     sed -i.bak 's/0.1.1/0.1.2/' cxx.toml
+    rm cxx.toml.bak
+    touch LICENSE
+    expect 0 "$cxx" publish
+    equal "$err" ""
+
+    sed -i.bak 's/0.1.2/0.1.3/' cxx.toml
     echo 'broken' >>src/lib.cppm
     expect 1 "$cxx" publish
     contains "$err" "error: the build failed"
@@ -1112,6 +1119,7 @@ test_published_library() {
     echo 'directories = ["empty"]' >workspace.toml
     expect 0 "$packages/publish.sh"
     contains "$out" "Published io 0.1.0"
+    equal "$err" ""  # all have a LICENSE
     expect 0 "$packages/publish.sh"
     contains "$out" "io 0.1.0 is already published"
     expect 0 "$cxx" new hello

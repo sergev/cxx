@@ -73,6 +73,7 @@ come first; this file adds the details.
 
 ## Files
 
+- Every package has its own `LICENSE`, because its archive is all that a user gets.
 - `src/lib.cppm` only re-exports partitions and describes the package in a comment.
 - One partition holds one type, or one group of functions that belong together.
 - Long function bodies go into implementation files. Editing those recompiles one file;

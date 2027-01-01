@@ -35,7 +35,8 @@ packages/<name>/<version>/        the files of one version
 ```
 
 Only `cxx publish` writes there. It builds the package first, and refuses one with a
-dependency that is not in the repository.
+dependency that is not in the repository. It warns if there is no licence: a file at the top whose
+name starts with `LICENSE`, `LICENCE` or `COPYING`.
 
 ### Index
 

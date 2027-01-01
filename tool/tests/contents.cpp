@@ -12,6 +12,14 @@ static void write(Str file, Str text) {
     *os::write_file(file, text);
 }
 
+static test::Case license{"has_license", [] {
+    for (Str name : std::initializer_list<Str>{"LICENSE", "license.txt", "LICENCE-MIT", "COPYING",
+                                               "LICENSES/MIT.txt"})
+        test::check(has_license(Vec<String>::of(String("cxx.toml"), String(name))));
+    test::check(!has_license(Vec<String>::of(String("cxx.toml"), String("src/LICENSE"))));
+    test::check(!has_license({}));
+}};
+
 static test::Case contents{"the files of a package", [] {
     auto temporary = *fs::TemporaryDirectory::create();
     String directory = temporary.join("p"), copy = temporary.join("copy");

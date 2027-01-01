@@ -14,6 +14,9 @@ Result<Vec<String>> package_files(Str directory);
 // can.
 Str check_published_path(Str path);
 
+// Whether a file at the top is a licence: LICENSE, LICENSE-MIT, COPYING.txt and so on.
+bool has_license(const Vec<String>& files);
+
 // "sha256:..."
 Result<String> package_checksum(Str directory);
 
