@@ -30,8 +30,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 ### Versions
 
-- [ ] **3.3** Compute the package checksum over sorted file names and contents. Specify
-      what is left out, such as `build/`, and how symbolic links are treated.
 
 ### Resolving and fetching
 

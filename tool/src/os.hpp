@@ -32,6 +32,18 @@ Result<void> write_file(const std::string& path, std::string_view data);
 Result<void> remove_file(const std::string& path);
 // All files below a directory, sorted, relative to it. Hidden ones are left out.
 Result<std::vector<std::string>> list_files(const std::string& dir);
+enum class EntryKind { file, directory, link, other };
+struct Entry {
+    std::string name;
+    EntryKind kind;
+};
+// Everything in one directory, sorted, including hidden names.
+Result<std::vector<Entry>> list_directory(const std::string& dir);
+// Removes a directory with everything in it. Does not follow symbolic links. Succeeds if there
+// is no such directory.
+Result<void> remove_tree(const std::string& dir);
+// Gives a file or directory another name on the same disk.
+Result<void> rename_path(const std::string& from, const std::string& to);
 // Creates missing parents too. Succeeds if the directory exists.
 Result<void> make_directories(const std::string& path);
 // Fails if anything with that name exists.

@@ -119,6 +119,51 @@ Result<std::vector<std::string>> list_files(const std::string& dir) {
     return files;
 }
 
+Result<std::vector<Entry>> list_directory(const std::string& dir) {
+    DIR* handle = opendir(dir.c_str());
+    if (!handle)
+        return failure("read directory", dir);
+    std::vector<Entry> entries;
+    while (dirent* item = readdir(handle)) {
+        std::string name = item->d_name;
+        if (name == "." || name == "..")
+            continue;
+        struct stat st;
+        if (lstat(path::join(dir, name).c_str(), &st) != 0)
+            continue;  // removed just now
+        entries.push_back({name, S_ISREG(st.st_mode)   ? EntryKind::file
+                                 : S_ISDIR(st.st_mode) ? EntryKind::directory
+                                 : S_ISLNK(st.st_mode) ? EntryKind::link
+                                                       : EntryKind::other});
+    }
+    closedir(handle);
+    std::ranges::sort(entries, {}, &Entry::name);
+    return entries;
+}
+
+Result<void> remove_tree(const std::string& dir) {
+    if (!exists(dir))
+        return {};
+    auto entries = list_directory(dir);
+    if (!entries)
+        return entries.error();
+    for (const auto& entry : *entries) {
+        std::string path = path::join(dir, entry.name);
+        auto r = entry.kind == EntryKind::directory ? remove_tree(path) : remove_file(path);
+        if (!r)
+            return r;
+    }
+    if (rmdir(dir.c_str()) != 0)
+        return failure("remove", dir);
+    return {};
+}
+
+Result<void> rename_path(const std::string& from, const std::string& to) {
+    if (rename(from.c_str(), to.c_str()) != 0)
+        return failure("create", to);
+    return {};
+}
+
 Result<void> make_directories(const std::string& path) {
     if (mkdir(path.c_str(), 0777) == 0)
         return {};
