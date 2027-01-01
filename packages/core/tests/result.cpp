@@ -1,0 +1,76 @@
+import core;
+import test;
+
+using namespace core;
+
+struct Failure {
+    int code;
+    bool operator==(const Failure&) const = default;
+};
+
+struct Tracked {
+    static inline int alive = 0;
+    int id;
+    explicit Tracked(int i) : id(i) { alive++; }
+    Tracked(Tracked&& other) : id(exchange(other.id, 0)) { alive++; }
+    Tracked& operator=(Tracked&& other) {
+        id = exchange(other.id, 0);
+        return *this;
+    }
+    ~Tracked() { alive--; }
+};
+
+static constexpr Result<int, Failure> half(int x) {
+    if (x % 2)
+        return Failure{x};
+    return x / 2;
+}
+
+static_assert(half(4) && *half(4) == 2 && !half(3) && half(3).error().code == 3);
+static_assert(half(3).value_or(9) == 9 && half(4).ok() == 2 && half(3).ok() == none);
+static_assert(*half(4).map([](int x) { return x + 1; }) == 3);
+static_assert(half(3).map_error([](Failure f) { return f.code * 2L; }).error() == 6);
+
+test::Case move_only{"Result of a type that cannot be copied", [] {
+    {
+        Result<Tracked, Failure> a = Tracked(7), b = Failure{1};
+        test::equal(Tracked::alive, 1);
+        b = move(a);
+        test::equal(b->id, 7);
+        a = Failure{2};
+        test::equal(a.error().code, 2);
+        Tracked inside = *move(b);
+        test::equal(inside.id, 7);
+    }
+    test::equal(Tracked::alive, 0);
+}};
+
+static Result<void, Failure> accept(int x) {
+    if (x < 0)
+        return Failure{x};
+    return {};
+}
+
+test::Case without_value{"Result without a value", [] {
+    test::check(bool(accept(1)));
+    test::equal(accept(-1).error().code, -1);
+    *accept(1);
+    Result<void, Failure> copy = accept(-2);
+    copy = accept(1);
+    test::check(bool(copy));
+}};
+
+test::Case references{"Result of a reference", [] {
+    int x = 1;
+    Result<int&, Failure> r = x;
+    *r = 4;
+    test::equal(x, 4);
+    Result<int&, Failure> copy = r;
+    test::equal(&*copy, &x);
+}};
+
+test::Case wrong_use{"wrong side of a Result", [] {
+    test::check(test::panics([] { (void)*half(3); }, "has an error, not a value"));
+    test::check(test::panics([] { (void)half(3).value(); }, "has an error, not a value"));
+    test::check(test::panics([] { (void)half(4).error(); }, "has a value, not an error"));
+}};

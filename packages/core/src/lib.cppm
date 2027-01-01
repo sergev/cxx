@@ -5,3 +5,5 @@ export import :language;
 export import :types;
 export import :panic;
 export import :str;
+export import :option;
+export import :result;
