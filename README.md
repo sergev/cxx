@@ -396,7 +396,8 @@ https://<host>/packages/io/0.1.0.zip
 
 Downloading needs only static files, so any web server or CDN can act as a mirror. A
 service is needed only for publishing: it checks the author's identity, validates the
-package and updates the index.
+package and updates the index. [docs/publishing.md](docs/publishing.md) has the
+design.
 
 - **Published versions never change.** A fix requires a new version.
 - **Versions are yanked, not deleted.** New builds avoid a yanked version, but
