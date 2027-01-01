@@ -6,3 +6,5 @@ export module text;
 
 export import :utf8;
 export import :string;
+export import :search;
+export import :number;

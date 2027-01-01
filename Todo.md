@@ -46,8 +46,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `text` and `fmt`
 
-- [ ] **2.14** Searching, splitting, trimming, and parsing of integers and
-      floating-point numbers.
 - [ ] **2.15** `fmt`: format strings checked at compile time, integers, text, width and
       alignment.
 - [ ] **2.16** `fmt`: floating-point output that reads back exactly, and formatting of
