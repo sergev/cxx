@@ -1,5 +1,5 @@
-#include <cstdio>
+#include "os.hpp"
 
 int main() {
-    std::puts("cxx 0.1.0");
+    os::print("cxx 0.1.0\n");
 }
