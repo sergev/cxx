@@ -198,6 +198,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | `math` | Elementary functions, constants, bit operations | `core` |
 | `random` | Random number generators, system entropy | `sys` |
 | `net` | Addresses, TCP, UDP | `io`, `time` |
+| `zlib` | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | `test` | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that

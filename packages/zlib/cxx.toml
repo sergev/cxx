@@ -1,0 +1,16 @@
+[package]
+name = "zlib"
+version = "0.1.0"
+description = "Compression in the formats deflate, zlib and gzip"
+license = "Zlib"
+
+[dependencies]
+core = "0.1"
+alloc = "0.1"
+collections = "0.1"
+
+[dev-dependencies]
+test = "0.1"
+fmt = "0.1"
+io = "0.1"
+text = "0.1"
