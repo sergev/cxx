@@ -255,6 +255,37 @@ int main() {
     fi
 }
 
+# Wrong format texts must not compile, and the message must say why.
+test_format_errors() {
+    package app
+    printf 'core = { path = "%s/core" }\nfmt = { path = "%s/fmt" }\nsys = { path = "%s/sys" }\n' \
+        "$packages" "$packages" "$packages" >>app/cxx.toml
+    echo 'import core;
+import fmt;
+struct Unknown {};
+int main() {
+    (void)fmt::format("{} {}", 1);
+    (void)fmt::format("{}", 1, 2);
+    (void)fmt::format("{", 1);
+    (void)fmt::format("}");
+    (void)fmt::format("{:q}", 1);
+    (void)fmt::format("{:x}", "text");
+    (void)fmt::format("{:.2}", 1);
+    (void)fmt::format("{:+}", true);
+    (void)fmt::format("{}", Unknown{});
+}' >app/src/main.cpp
+    cd app
+    expect 1 "$cxx" build
+    contains "$out" "there are more '{}' than arguments"
+    contains "$out" "there are more arguments than '{}'"
+    contains "$out" "'{' has no closing '}'"
+    contains "$out" "'}' has no opening '{'"
+    contains "$out" "this type is unknown, or does not fit the argument"
+    contains "$out" "decimals are only for floating-point numbers"
+    contains "$out" "'+' and '0' are only for numbers"
+    equal "$(echo "$out" | grep -c 'src/main.cpp:[0-9]*:[0-9]*: error:')" 9
+}
+
 # error <file> <text> <message>: write the file, and expect `cxx build` to fail
 error() {
     echo "$2" >"$1"

@@ -274,6 +274,9 @@ test::Case doubles{"parse and write f64", [] {
         test::equal(__builtin_bit_cast(u64, value), example.bits);
         test::check(is_shortest(example.text, text::shortest_decimal(value)));
     }
+    // 104162478681133.625 is halfway between two texts of the same size
+    auto halfway = text::shortest_decimal(104162478681133.625);
+    test::equal(Str(halfway.digits, halfway.size), "10416247868113362");
     for (const auto& example : hard)
         test::equal(__builtin_bit_cast(u64, *parse<f64>(example.text)), example.bits);
 }};

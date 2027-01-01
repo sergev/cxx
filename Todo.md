@@ -46,10 +46,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `text` and `fmt`
 
-- [ ] **2.15** `fmt`: format strings checked at compile time, integers, text, width and
-      alignment.
-- [ ] **2.16** `fmt`: floating-point output that reads back exactly, and formatting of
-      user-defined types.
 
 ### `io` and `test`
 

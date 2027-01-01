@@ -394,8 +394,10 @@ template <class T> text::Decimal shortest(T value) {
         bool can_stop_high = high > 0 || (high == 0 && f.is_even);
         if (can_stop_low || can_stop_high) {
             if (can_stop_low && can_stop_high) {
+                // Both are close enough, so take the closer one, or the even one.
                 f.numerator.shift_left(1);
-                can_stop_low = Big::compare(f.numerator, f.denominator) < 0;
+                int order = Big::compare(f.numerator, f.denominator);
+                can_stop_low = order < 0 || (order == 0 && digit % 2 == 0);
             }
             result.digits[result.size++] = static_cast<char>('0' + digit + !can_stop_low);
             return result;
