@@ -79,6 +79,8 @@ used through `os`, which adds what the user should read to errors.
 
 **Repositories** are an index (`index/<name>.toml`) and packages, in a local directory or on a web
 server. The default is <https://cxxpkgs.github.io>, made with `tool/make-site.py`.
+Each package has its own versions: see "Versions of the library" in docs/repository.md, and
+`tool/check-versions.py`.
 [docs/repository.md](docs/repository.md) specifies both, including the strict rules for archives;
 keep it and the code the same.
 

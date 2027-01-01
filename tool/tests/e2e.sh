@@ -1112,6 +1112,31 @@ test_examples() {
     contains "$err" "the package is a library"
 }
 
+test_check_versions() {
+    own_home
+    local check="$tests/../check-versions.py" repo=$CXX_HOME/repo
+    release low 0.1.0 1
+    release mid 0.1.0 1 low 0.1
+    mkdir mid/build
+    echo x >mid/build/x
+    echo x >mid/.hidden
+    expect 0 "$check" "$repo" low mid
+    equal "$out" "2 packages, 0 need another version"
+    echo '// changed' >>low/src/lib.cppm
+    expect 1 "$check" "$repo" low mid
+    equal "$err" "error: low has changed since 0.1.0 was published, and needs a new version"
+    sed -i.bak 's/0.1.0/0.2.0/' low/cxx.toml
+    sed -i.bak 's/0.1.0/0.1.1/; s/low = .*/low = "0.2"/' mid/cxx.toml
+    rm low/cxx.toml.bak mid/cxx.toml.bak
+    expect 1 "$check" "$repo" low mid
+    contains "$err" "error: mid 0.1.1 needs 'low' 0.2, which is incompatible with 0.1"
+    sed -i.bak 's/0.1.1/0.2.0/' mid/cxx.toml
+    rm mid/cxx.toml.bak
+    expect 0 "$check" "$repo" low mid
+    expect 1 "$check" nothing low
+    contains "$err" "error: there is no directory 'nothing'"
+}
+
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
     own_home

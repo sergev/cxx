@@ -340,6 +340,27 @@ after an update of this repository, `packages/publish.sh` can find another 0.1.0
 repository and refuse to replace it. Then delete that repository and publish again, unless it also
 contains packages of your own.
 
-From the first release on, every change needs a new version, and each release gets a Git tag such
-as `io-0.1.0`. `packages/` has only the newest version of each package. Until there is a remote
-repository, older ones can be published from their tags.
+From the first release on, a published version never changes, and each package has its own versions:
+
+- **A package gets a new version when any of its published files has changed**, also tests and comments,
+  because the checksum covers all. Other packages keep theirs.
+- **The first change after a release raises the version.** Later ones only raise it again if they are
+  incompatible and the first was not.
+- **A change that can break a program raises the second number**, from 0.1.3 to 0.2.0: something is
+  removed, renamed, or does something else. Everything else raises the third one, also additions. Any
+  package can make an incompatible change at any time.
+- **A requirement for an incompatible version is an incompatible change too.** A build contains only one
+  version of each package. So if `io` 0.1.3 needed `core` 0.1, and now needs `core` 0.2, it becomes
+  0.2.0: otherwise it would break programs that use `core` 0.1. For a package such as `core` this goes on
+  through nearly the whole library, so collect such changes.
+- **At a release, a package requires the present versions of the library packages that it uses.** The
+  lowest acceptable version is the one that users get, and it must have everything that the package
+  calls. Tests in the workspace do not notice if it does not, because they use the newest code.
+- The tool `cxx` is not in the repository, and its version has nothing to do with those of the library.
+
+`tool/check-versions.py` compares all packages with the published ones, and finds those that need a
+higher version by the first or the fourth rule. Whether a change can break a program is for people to
+decide.
+
+Each release gets a Git tag such as `io-0.1.0`, or `cxx-0.1.0` for the tool. `packages/` has only the
+newest version of each package.
