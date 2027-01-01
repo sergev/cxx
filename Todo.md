@@ -32,8 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.3** Run `clang-scan-deps -format=p1689` on it and save the output as a sample
-      for the parser tests.
 - [ ] **0.4** Define `std::initializer_list`, the comparison types and the coroutine
       types in a module as `extern "C++"`. Check that braced lists, `<=>` and a
       coroutine compile in a file that imports it.

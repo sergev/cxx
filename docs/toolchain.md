@@ -70,3 +70,22 @@ clang++ -nostdlib++ greet-parse.o greet.o main.o -o hello
   `-D` options. `cxx` must track this itself.
 - **Clang does notice a different `-std`,** and refuses to load the module.
 - **The output is repeatable.** Compiling the same file twice gives identical `.pcm` files.
+
+## Scanning dependencies
+
+```
+clang-scan-deps -format=p1689 -compilation-database compile_commands.json
+```
+
+This scans all files in one run. The JSON it prints is saved as a sample in
+[tool/tests/data/p1689.json](../tool/tests/data/p1689.json). To scan one file, put its
+compile command after `--` instead.
+
+- `primary-output` is the object file, and identifies the source file in the result.
+- `provides` and `requires` are left out when empty.
+- `source-path` in `requires` appears only if the providing file was part of the same scan.
+- `is-interface` is false for an internal partition (`module greet:detail;`). An
+  implementation file (`module greet;`) provides nothing and requires `greet`.
+- Syntax errors are ignored: the scan succeeds and the compiler reports them later.
+- An `#include` that is not found makes the scan fail with status 1. Since `-nostdinc` is
+  always used, this is where a stray `#include <...>` is caught.
