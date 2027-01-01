@@ -1,0 +1,57 @@
+# TLS: where it comes from, and what to watch
+
+For people who work on `crypto`, `x509` and `tls`.
+
+> **Nobody has audited this code.** The algorithms come from libraries that were reviewed, but they
+> were rewritten, and some parts are new. A mistake can mean that somebody else can read or change
+> what a program downloads.
+
+## Sources
+
+| Package | From | New here |
+|---|---|---|
+| `crypto` | BearSSL 0.6 | SHA-2, HMAC, HKDF, how the parts are combined |
+| `x509` | Mbed TLS 4.3.0, commit `597f393055` | The search for another chain, name constraints |
+| `tls` | Mbed TLS 4.3.0, commit `597f393055` | The structure: one function for each version, which expects one message after the other |
+
+`x509` and `tls` have the Apache License 2.0. A program that contains them must come with its text.
+
+## Decisions
+
+- **The server must always prove who it is.** No option turns this off.
+- **Only what is needed.** There are no old ciphers, no renegotiation, no earlier sessions and no
+  compression. Most of the known attacks on TLS used one of these.
+- **Secrets take the same time.** Code that handles them has no jumps and no indexes that depend on
+  them. `hide` in `crypto/src/bits.cppm` stops the compiler from adding a jump.
+- **The end must be announced.** If a connection is just cut, reading fails.
+- **The authorities** come from the system; see `x509::Roots::load_system`. On macOS, those that the
+  user has added to the keychain are not seen. `SSL_CERT_FILE` can name a file with others.
+- **Not checked:** whether a certificate was withdrawn (OCSP and CRL).
+
+## Following the originals
+
+Mbed TLS publishes its security problems in `ChangeLog`. Look at each new one that concerns clients or
+certificates. These were known when the code was written:
+
+| Problem in Mbed TLS | Here |
+|---|---|
+| CVE-2026-115490: version 1.3 in the old field skips the exchange of keys | `interop.py`: "legacy version 1.3" |
+| CVE-2026-73096: plain data is used after the key has changed | "message across the key", "after finished" |
+| CVE-2026-25832: a request to start again with a group that was not offered | "retry with an unknown group" |
+| CVE-2026-25834: TLS 1.2 accepts a signature of a kind that was not offered | "unknown scheme" |
+| CVE-2026-90471: a curve that is not allowed | `make-certificates.py`: "with-p521" |
+| CVE-2026-49300: a limit for the path makes an authority | "only-limit", "wide-sequence" |
+| CVE-2026-90470: an address with `https://` fits to a `*` | hosts in the case "many" |
+| A very short record is read past its end | "short data" |
+| CVE-2025-27809: no check if the program gives no name | The name is a parameter that must be there |
+| CVE-2025-27810, CVE-2026-50581: errors while calculating a hash are ignored | Such functions cannot fail |
+
+## Tests
+
+| What | Where |
+|---|---|
+| Known results, and signatures of OpenSSL | `packages/crypto/tests` |
+| 300 chains of certificates, good and bad | `packages/x509/tests` |
+| Connections to OpenSSL, and to a server that breaks the rules | `packages/tls/tests/interop.py` |
+
+When you add a check, also add a test that fails without it.

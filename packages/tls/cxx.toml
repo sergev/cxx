@@ -1,0 +1,22 @@
+[package]
+name = "tls"
+version = "0.1.0"
+description = "Connections to servers that nobody else can read or change"
+license = "Apache-2.0"
+
+[dependencies]
+core = "0.1"
+sys = "0.1"
+alloc = "0.1"
+crypto = "0.1"
+collections = "0.1"
+text = "0.1"
+time = "0.1"
+io = "0.1"
+x509 = "0.1"
+
+[dev-dependencies]
+env = "0.1"
+net = "0.1"
+random = "0.1"
+test = "0.1"

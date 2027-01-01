@@ -12,6 +12,15 @@ enum class CipherKind : u8 {
     chacha20_poly1305,  // RFC 8439; several times as fast as the others here
 };
 
+constexpr Str name(CipherKind kind) {
+    switch (kind) {
+    case CipherKind::aes_128_gcm: return "AES-128-GCM";
+    case CipherKind::aes_256_gcm: return "AES-256-GCM";
+    case CipherKind::chacha20_poly1305: return "ChaCha20-Poly1305";
+    }
+    return "";
+}
+
 // The size of the key in bytes: 16 or 32.
 constexpr usize key_size(CipherKind kind) { return kind == CipherKind::aes_128_gcm ? 16 : 32; }
 inline constexpr usize nonce_size = 12;

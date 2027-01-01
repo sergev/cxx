@@ -37,6 +37,7 @@ test: all
 	tool/tests/e2e.sh
 	packages/test.sh
 	packages/test.sh --release
+	packages/tls/tests/interop.py
 
 check:
 	tool/bootstrap/bootstrap.sh check

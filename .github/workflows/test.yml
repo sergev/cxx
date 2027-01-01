@@ -35,3 +35,5 @@ jobs:
         run: tool/tests/e2e.sh
       - name: Test the library packages and the parts of the tool
         run: packages/test.sh && packages/test.sh --release
+      - name: Test TLS with OpenSSL
+        run: packages/tls/tests/interop.py

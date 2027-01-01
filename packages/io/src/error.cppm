@@ -15,6 +15,7 @@ public:
     constexpr Error(sys::Error error) : system_(error) {}
     static constexpr Error unexpected_end() { return Error(Reason::unexpected_end); }
     static constexpr Error invalid_text() { return Error(Reason::invalid_text); }
+    static constexpr Error invalid_data() { return Error(Reason::invalid_data); }
 
     // Whether it is this error of the system.
     constexpr bool is(ErrorKind kind) const {
@@ -24,6 +25,8 @@ public:
     constexpr bool is_unexpected_end() const { return reason_ == Reason::unexpected_end; }
     // The data should be text, but is not valid UTF-8.
     constexpr bool is_invalid_text() const { return reason_ == Reason::invalid_text; }
+    // The data break the rules of their format. Whoever reads the format knows more about it.
+    constexpr bool is_invalid_data() const { return reason_ == Reason::invalid_data; }
 
     // A few words, such as "file not found".
     inline Str message() const {
@@ -31,12 +34,13 @@ public:
         case Reason::system: return system_.message();
         case Reason::unexpected_end: return "unexpected end of the data";
         case Reason::invalid_text: return "the text is not valid UTF-8";
+        case Reason::invalid_data: return "the data are not valid";
         }
         return "unknown error";
     }
 
 private:
-    enum class Reason : u8 { system, unexpected_end, invalid_text };
+    enum class Reason : u8 { system, unexpected_end, invalid_text, invalid_data };
     constexpr explicit Error(Reason reason) : system_(ErrorKind::other), reason_(reason) {}
 
     sys::Error system_;
