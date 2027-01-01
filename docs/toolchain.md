@@ -239,3 +239,14 @@ Two flags avoid further calls:
   on macOS.
 - `-mno-outline-atomics`, on `aarch64` Linux only, keeps atomic operations inline. Clang may
   otherwise call helpers from libgcc, depending on what is installed.
+
+## How `cxx` finds the compiler
+
+`cxx` uses the first directory that has Clang 23 or later with `clang-scan-deps` (and, on
+Linux, `ld.lld`) next to it:
+
+1. the directory in the environment variable `CXX_LLVM`; if it is set, no other is tried
+2. the directory of `clang++-23`, then of `clang++`, in `PATH`
+3. the usual places for Homebrew and for the packages from apt.llvm.org
+
+Ninja is taken from `PATH`. On macOS the SDK comes from `SDKROOT` or `xcrun`.

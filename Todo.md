@@ -41,8 +41,6 @@ using the system's C++ library, in `tool/`.
 
 ### Building
 
-- [ ] **1.11** Locate Clang, `clang-scan-deps` and Ninja. Check versions and explain what
-      to install if something is missing.
 - [ ] **1.12** Write a JSON parser, run the scanner and read its output.
 - [ ] **1.13** Check module names against the package name, and imports against the
       manifest. Report a missing dependency by name.
