@@ -38,7 +38,6 @@ using the system's C++ library, in `tool/`.
 
 ### Reading a package
 
-- [ ] **1.9** Find the source files: `src/lib.cppm`, `src/main.cpp`, partitions.
 - [ ] **1.10** Load `path` dependencies recursively. Report cycles, and two different
       packages with the same name.
 
