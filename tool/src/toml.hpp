@@ -46,7 +46,4 @@ const char* name(Kind kind);
 // Returns the top-level table. Errors give `file` and the line.
 Result<Value> parse(std::string_view text, const std::string& file);
 
-// Writes a string with quotes and escapes.
-std::string quote(std::string_view text);
-
 }  // namespace toml

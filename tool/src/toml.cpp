@@ -1,5 +1,7 @@
 #include "toml.hpp"
 
+#include "text.hpp"
+
 namespace toml {
 
 const Value* Value::find(std::string_view key) const {
@@ -23,24 +25,6 @@ const char* name(Kind kind) {
 static bool is_digit(char c) { return c >= '0' && c <= '9'; }
 static bool is_bare(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || is_digit(c) || c == '_' || c == '-';
-}
-
-static void append_utf8(std::string& out, unsigned long c) {
-    if (c < 0x80) {
-        out += char(c);
-    } else if (c < 0x800) {
-        out += char(0xc0 | c >> 6);
-        out += char(0x80 | (c & 63));
-    } else if (c < 0x10000) {
-        out += char(0xe0 | c >> 12);
-        out += char(0x80 | (c >> 6 & 63));
-        out += char(0x80 | (c & 63));
-    } else {
-        out += char(0xf0 | c >> 18);
-        out += char(0x80 | (c >> 12 & 63));
-        out += char(0x80 | (c >> 6 & 63));
-        out += char(0x80 | (c & 63));
-    }
 }
 
 class Parser {
@@ -286,19 +270,10 @@ private:
             case '\\': result += '\\'; break;
             case 'u':
             case 'U': {
-                unsigned long code = 0;
-                for (int i = 0; i < (escape == 'u' ? 4 : 8); i++) {
-                    char h = peek();
-                    int digit = is_digit(h)              ? h - '0'
-                                : h >= 'a' && h <= 'f' ? h - 'a' + 10
-                                : h >= 'A' && h <= 'F' ? h - 'A' + 10
-                                                       : -1;
-                    if (digit < 0)
-                        return error("wrong character code in the string");
-                    code = code * 16 + digit;
-                    pos_++;
-                }
-                if (code > 0x10ffff || (code >= 0xd800 && code < 0xe000))
+                int count = escape == 'u' ? 4 : 8;
+                long code = parse_hex(text_.substr(pos_), count);
+                pos_ += count;
+                if (code < 0 || code > 0x10ffff || (code >= 0xd800 && code < 0xe000))
                     return error("wrong character code in the string");
                 append_utf8(result, code);
                 break;
@@ -311,26 +286,6 @@ private:
 
 Result<Value> parse(std::string_view text, const std::string& file) {
     return Parser(text, file).document();
-}
-
-std::string quote(std::string_view text) {
-    std::string result = "\"";
-    for (char c : text) {
-        if (c == '"' || c == '\\')
-            (result += '\\') += c;
-        else if (c == '\n')
-            result += "\\n";
-        else if (c == '\t')
-            result += "\\t";
-        else if (static_cast<unsigned char>(c) < 0x20 || c == 0x7f) {
-            const char* hex = "0123456789abcdef";
-            result += "\\u00";
-            result += hex[c >> 4 & 15];
-            result += hex[c & 15];
-        } else
-            result += c;
-    }
-    return result + "\"";
 }
 
 }  // namespace toml

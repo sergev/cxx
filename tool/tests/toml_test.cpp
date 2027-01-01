@@ -1,4 +1,5 @@
 #include "test.hpp"
+#include "text.hpp"
 #include "toml.hpp"
 
 static std::string error(std::string_view text) {
@@ -73,6 +74,6 @@ TEST(toml_errors) {
     CHECK_EQUAL(error("a = " + std::string(50, '[')), "1: too many nested values");
 }
 
-TEST(toml_quote) {
-    CHECK_EQUAL(toml::quote("a\"\\\n\x01"), "\"a\\\"\\\\\\n\\u0001\"");
+TEST(quoted_strings) {
+    CHECK_EQUAL(quote("a\"\\\n\x01"), "\"a\\\"\\\\\\n\\u0001\"");
 }

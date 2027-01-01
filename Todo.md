@@ -41,7 +41,6 @@ using the system's C++ library, in `tool/`.
 
 ### Building
 
-- [ ] **1.12** Write a JSON parser, run the scanner and read its output.
 - [ ] **1.13** Check module names against the package name, and imports against the
       manifest. Report a missing dependency by name.
 - [ ] **1.14** Sort files by dependency and report import cycles.
