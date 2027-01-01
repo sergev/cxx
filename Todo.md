@@ -32,8 +32,6 @@ Each has a suggested answer. The stage shows when it is needed.
 
 Small throwaway experiments. Record the results in `docs/toolchain.md`.
 
-- [ ] **0.2** Build a two-module program by hand with the README's base flags. Record
-      the exact commands for compiling an interface, a partition and an object file.
 - [ ] **0.3** Run `clang-scan-deps -format=p1689` on it and save the output as a sample
       for the parser tests.
 - [ ] **0.4** Define `std::initializer_list`, the comparison types and the coroutine

@@ -41,3 +41,32 @@ sudo apt install clang-tools-23 ninja-build
 
 `clang-scan-deps` is in `clang-tools-23`. The programs have a version suffix, such as
 `clang++-23`. These steps have not been tried yet.
+
+## Compiling modules
+
+A library `greet` has an interface `lib.cppm` and a partition `parse.cppm`, and `main.cpp`
+imports it. `$FLAGS` stands for the base flags in the README.
+
+```
+# partition: writes the compiled module (.pcm) and the object file together
+clang++ $FLAGS -fmodule-output=greet-parse.pcm -c parse.cppm -o greet-parse.o
+
+# interface: needs the partition
+clang++ $FLAGS -fmodule-file=greet:parse=greet-parse.pcm \
+        -fmodule-output=greet.pcm -c lib.cppm -o greet.o
+
+# ordinary source file
+clang++ $FLAGS -fmodule-file=greet=greet.pcm -fmodule-file=greet:parse=greet-parse.pcm \
+        -c main.cpp -o main.o
+
+# link every object file, including those of the modules
+clang++ -nostdlib++ greet-parse.o greet.o main.o -o hello
+```
+
+- **List indirect imports too.** Each command needs a `-fmodule-file` for every module it
+  reaches, including partitions and modules imported only by other modules.
+- **Clang does not notice outdated modules.** It gives no error if a source file changed
+  after its `.pcm` was made, or if the `.pcm` was built with another `-O` level or other
+  `-D` options. `cxx` must track this itself.
+- **Clang does notice a different `-std`,** and refuses to load the module.
+- **The output is repeatable.** Compiling the same file twice gives identical `.pcm` files.
