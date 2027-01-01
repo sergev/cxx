@@ -43,8 +43,6 @@ minimal check program and get proper tests in task 2.21.
 
 ### `alloc`
 
-- [ ] **2.11** Allocator interface and a general-purpose heap built on `sys` memory. Decide
-      what happens when memory runs out.
 - [ ] **2.12** Global `operator new` and `delete`, `Box`, `Rc`.
 
 ### `text` and `fmt`

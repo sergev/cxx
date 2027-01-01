@@ -1,0 +1,9 @@
+[package]
+name = "alloc"
+version = "0.1.0"
+description = "The heap, and types that own objects on it"
+license = "MIT"
+
+[dependencies]
+core = { path = "../core" }
+sys = { path = "../sys" }
