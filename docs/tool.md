@@ -50,13 +50,40 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 
 ## Code
 
-- The tool must compile with any C++23 compiler, without exceptions or RTTI.
+The tool is a package like any other, called `cxx`. Everything except `src/main.cpp` is in its
+library, so that the tests can use it. `tool/workspace.toml` connects it with the packages in
+`packages/` and `extra/`, so it is always built with the library of the same commit.
+
+- [style.md](style.md) applies here too, except that `Error` can be copied.
 - A function that can fail returns `Result<T>`. Check it and pass the error on.
-- Only `os.cpp` may use system headers.
-- Tests must not touch the real `~/.cxx`. They set `CXX_HOME` to a temporary directory.
+- Files and other programs are used through the partition `os`, which adds to the errors what the
+  user should read.
+- If the library lacks something, add it there and not here.
+- Tests must not change the real `~/.cxx`.
+
+## Bootstrap
+
+The tool needs itself to be built. `tool/bootstrap.sh` solves this on a new machine, in three
+stages and about 15 seconds:
+
+| Stage | What | Built by |
+|---|---|---|
+| 0 | An older version that uses the C++ library of the system, in `tool/stage0/` | any C++23 compiler, from `CXX` or `c++` |
+| 1 | The present tool | stage 0 |
+| 2 | The present tool, which becomes `tool/build/cxx` | stage 1 |
+
+Stage 2 can differ from stage 1, because the tool may build programs in another way than stage 0.
+But from there on nothing may change: `tool/bootstrap.sh check` also builds stage 3 with stage 2,
+here and in a copy of the sources in another directory. All three programs must be identical, byte
+for byte.
+
+[tool/stage0/README.md](../tool/stage0/README.md) says what stage 0 must be able to do.
+
+To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The result is
+`build/debug/cxx`; set `CXX_TOOL` to its absolute path to run the end-to-end tests with it. Keep a
+working `build/cxx` until the new one passes them.
 
 ## Tests
 
-`tool/bootstrap.sh test` builds the tool and runs the unit tests in `tool/tests/`.
-`tool/tests/e2e.sh` runs the finished program in temporary directories. `packages/test.sh`
-runs `cxx test` in all library packages.
+`packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
+finished program in temporary directories.

@@ -4,7 +4,8 @@ A package manager and build tool for C++23, a new standard library to go with it
 and a source package format that ties the two together.
 
 > **Status: early development.** All commands work, with a local repository. All packages of the
-> standard library exist, and are in `packages/`. There is no remote repository yet.
+> standard library exist, and the tool is written with them and builds itself. There is no remote
+> repository yet.
 > [Todo.md](Todo.md) has the plan. Commands, package names and file formats may change.
 
 ## Overview
@@ -149,12 +150,15 @@ control.
 
 ### Bootstrapping
 
-The tool is written in C++23 and will eventually be built by itself:
+The tool is written in C++23 with the standard library below, and is built by itself. A new
+machine has neither, so `tool/bootstrap.sh` starts with something else:
 
-- **Stage 0** uses the system's C++ library and is built by a small script.
-- **Stage 1** is the same tool ported to the new library and built by stage 0.
-- **Stage 2** is stage 1 built by itself. From then on, stage 0 is needed only to
-  bootstrap a new machine.
+- **Stage 0** is an older version that uses the system's C++ library. A small script builds it.
+- **Stage 1** is the present tool, built by stage 0.
+- **Stage 2** is the same, built by stage 1. This is the finished tool. If it builds itself once
+  more, the result is identical.
+
+[docs/tool.md](docs/tool.md) has the details.
 
 ## The standard library
 

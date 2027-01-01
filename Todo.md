@@ -4,12 +4,19 @@ Work plan for the design in [README.md](README.md). Do the tasks in order: each 
 relies only on those before it. A stage is finished when its **Done when** check passes
 on both macOS and Linux.
 
-The stages match the README roadmap. Finished ones are removed from this file: stage 0,
-which tested the toolchain ([docs/toolchain.md](docs/toolchain.md)); stage 1, the bootstrap
-tool ([docs/tool.md](docs/tool.md)); stage 2, the first library packages
-([docs/style.md](docs/style.md)); stage 3, the local repository
-([docs/repository.md](docs/repository.md)); and stage 4, the rest of the library. These are not the *bootstrap* stages 0, 1 and 2
-of the `cxx` tool, which are always called "bootstrap stage N" here.
+The stages match the README roadmap. Finished ones are removed from this file:
+
+| Stage | Result | Described in |
+|---|---|---|
+| 0 | Tests of the toolchain | [docs/toolchain.md](docs/toolchain.md) |
+| 1 | The bootstrap tool | [docs/tool.md](docs/tool.md) |
+| 2 | The first library packages | [docs/style.md](docs/style.md) |
+| 3 | The local repository | [docs/repository.md](docs/repository.md) |
+| 4 | The rest of the library | `packages/*/src/lib.cppm` |
+| 5 | The tool builds itself | [docs/tool.md](docs/tool.md) |
+
+These are not the *bootstrap* stages 0, 1 and 2 of the `cxx` tool, which are always called
+"bootstrap stage N" here.
 
 ## Decisions to make
 
@@ -18,21 +25,6 @@ Each has a suggested answer. The stage shows when it is needed.
 | Stage | Question | Suggestion |
 |---|---|---|
 | 6 | How does the self-hosted tool use HTTPS without a TLS package? | Run the system's `curl` and `tar`; replace them later |
-
-## Stage 5: Self-hosting
-
-- [ ] **5.5** Keep a copy of the old sources as bootstrap stage 0. Decide which features it
-      must keep supporting.
-- [ ] **5.6** Build bootstrap stage 1 with stage 0, then stage 2 with stage 1.
-- [ ] **5.7** Build once more with stage 2 and compare: the two programs should be
-      identical. Remove sources of difference such as absolute paths.
-- [ ] **5.8** Run the full end-to-end tests with the self-built tool, and compare its speed
-      with bootstrap stage 0.
-- [ ] **5.9** Run the whole bootstrap in continuous integration, and document it for a new
-      machine.
-
-**Done when** the tool builds itself on both systems, the result is repeatable, and all
-end-to-end tests pass.
 
 ## Stage 6: Remote repository
 

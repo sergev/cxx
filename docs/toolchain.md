@@ -207,6 +207,10 @@ The result is a static program with no libraries. It was cross-compiled on macOS
 Such a program loads at a fixed address. A position-independent one (`-static-pie`) would
 have to relocate itself in `_start`; that has not been tried.
 
+On macOS, `cxx` also links with `-Wl,-no_exported_symbols`. The package `alloc` defines `operator
+new`. If a program exports it, the system replaces every use of `operator new` in its own libraries
+when the program starts, and each start takes three times as long.
+
 ## Functions the compiler calls by itself
 
 Clang emits calls to these even when the source does not mention them. "Supply" means that

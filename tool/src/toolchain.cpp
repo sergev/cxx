@@ -148,7 +148,10 @@ Vec<String> Toolchain::compile_flags(const Profile& profile) const {
 
 Vec<String> Toolchain::link_flags(bool has_startup) const {
     if (os::is_macos)
-        return strings({"--no-default-config", "-isysroot", sdk, "-nostdlib++"});
+        // If a program exports its `operator new`, the system replaces that of its own libraries
+        // at every start, which takes longer than the rest of the start.
+        return strings({"--no-default-config", "-isysroot", sdk, "-nostdlib++",
+                        "-Wl,-no_exported_symbols"});
     if (has_startup)
         return strings({"--no-default-config", "-fuse-ld=lld", "-static", "-nostdlib"});
     return strings({"--no-default-config", "-fuse-ld=lld", "-nostdlib++"});
