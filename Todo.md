@@ -26,6 +26,7 @@ Each needs a short written answer before any code. None of them blocks a stage.
 - **C libraries.** How does a package wrap one, without headers and build scripts? Many users will
   ask for this first.
 - **Asynchronous I/O.** Own packages with coroutines, or part of `io` and `net`? Decide before E7.
+  [docs/async.md](docs/async.md) proposes an answer: threads for now.
 - **Windows.** What must change in `sys`? Its interface has no system types, so the rest should
   carry over.
 - **GCC.** It needs a second module format, other flags and other built-ins. Is it worth that?
