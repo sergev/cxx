@@ -61,6 +61,14 @@ bool is_terminal(Handle file) {
     return isatty(file.number) == 1;
 }
 
+core::Option<TerminalSize> terminal_size(Handle file) {
+    constexpr unsigned long get_size = 0x4008'7468;
+    u16 size[4] = {};
+    if (ioctl(file.number, get_size, size) == -1 || size[0] == 0 || size[1] == 0)
+        return core::none;
+    return TerminalSize{size[1], size[0]};
+}
+
 static FileKind kind_of(u32 mode) {
     switch (mode & 0170000) {
     case 0100000: return FileKind::file;

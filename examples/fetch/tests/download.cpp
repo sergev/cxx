@@ -4,7 +4,9 @@ import fmt;
 import fs;
 import io;
 import net;
+import process;
 import sync;
+import sys;
 import test;
 import text;
 import thread;
@@ -42,6 +44,12 @@ struct Server {
             if (text::contains(request, "/stop"))
                 return;
             while (reader.read_line(line).value_or(false) && !line.is_empty()) {
+            }
+            if (text::contains(request, "/silent")) {
+                // Now the program would wait for a long time.
+                *sys::stop({sys::process_id()}, sys::StopRequest::ask);
+                (void)reader.read_line(line);
+                continue;
             }
             bool is_first = requests.add(1) == 0;
             Str status = "200 OK", body = "hello";
@@ -97,4 +105,19 @@ static test::Case bad{"nothing is left after an error", [] {
     test::equal(fetch::download_all(options_for(directory, server.address("/cut"))).failures, 1u);
     test::equal(fs::list(directory.path())->size(), 0u);
     test::equal(server.requests.load(), 4u);
+}};
+
+static test::Case stopped{"a signal ends it", [] {
+    Server server;
+    auto directory = *fs::TemporaryDirectory::create();
+    auto options = options_for(directory, server.address("/silent"));
+    options.threads = 1;
+    options.jobs.push({server.address("/x"), String("next"), String()});
+    auto signals = *process::Signals::create({process::Signal::terminate});
+    auto start = time::Instant::now();
+    auto summary = fetch::download_all(options, core::move(signals));
+    test::check(summary.stopped_by == process::Signal::terminate);
+    test::check(start.elapsed() < time::seconds(4));
+    test::equal(summary.files + summary.failures, 0u);
+    test::equal(fs::list(directory.path())->size(), 0u);
 }};

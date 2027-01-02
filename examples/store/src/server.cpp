@@ -167,12 +167,7 @@ void Server::serve(net::TcpStream& client) {
 
 void Server::stop() {
     is_stopping_.store(true);
-    // `accept` cannot be interrupted, so connect to ourselves.
-    if (auto address = listener_.local_address()) {
-        if (address->ip.is_any())
-            address->ip = address->ip.is_ipv4() ? net::IpAddress::local_v4() : net::IpAddress::local_v6();
-        (void)net::TcpStream::connect(*address, time::seconds(1));
-    }
+    listener_.shut_down();
 }
 
 io::Result<void> Server::run() {

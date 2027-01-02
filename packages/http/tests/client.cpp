@@ -5,6 +5,7 @@ import fmt;
 import http;
 import io;
 import net;
+import sync;
 import test;
 import text;
 import thread;
@@ -142,6 +143,26 @@ static test::Case answers{"answers", [] {
                      "5\r\nhello\r\n0006;x=y\r\n world\r\n0\r\nA: b\r\n\r\n"}), "200 hello world");
     test::equal(get({"HTTP/1.1 100 Continue\r\nA: b\r\n\r\nHTTP/1.1 103 Early\r\n\r\n"
                      "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"}), "200 x");
+}};
+
+// The server says nothing more, and the client would wait for a long time.
+static test::Case stop{"stop", [] {
+    for (Str answer : {Str("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhelloWAIT"), Str("WAIT")}) {
+        Server server({answer});
+        sync::Atomic<bool> stop;
+        http::Client client({.progress_timeout = time::seconds(60), .stop = &stop});
+        auto other = thread::spawn([&] {
+            time::sleep(time::milliseconds(30));
+            stop.store(true);
+        });
+        auto start = time::Instant::now();
+        String file;
+        io::StringWriter writer(file);
+        test::check(client.get(server.address("/a"), writer).error().kind == ErrorKind::canceled);
+        test::check(start.elapsed() < time::seconds(4));
+        server.finish();
+        test::check(client.get("http://127.0.0.1:1/", writer).error().kind == ErrorKind::canceled);
+    }
 }};
 
 static test::Case wrong{"wrong answers", [] {

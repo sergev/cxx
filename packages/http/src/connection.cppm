@@ -5,6 +5,7 @@ import core;
 import alloc;
 import io;
 import net;
+import sync;
 import text;
 import time;
 import tls;
@@ -20,6 +21,9 @@ struct Limits {
     Duration connecting;  // for everything until the first request can be sent
     Duration patience;    // after so much time,
     u64 bytes;            // so much must have arrived
+    const sync::Atomic<bool>* stop;  // if it is true, give up at once; or null
+
+    bool is_stopped() const { return stop && stop->load(); }
 };
 
 // A TcpStream that gives up if it takes too long.
@@ -37,6 +41,7 @@ public:
     bool is_idle();
     // Whether the last error came from here.
     bool is_slow() const { return is_slow_; }
+    bool is_stopped() const { return limits_.is_stopped(); }
 
 private:
     template <class F> io::Result<usize> run(F&& function);

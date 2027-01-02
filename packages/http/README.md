@@ -124,6 +124,7 @@ that need none, separated by commas.
 | `connect_timeout` | 10 s | For reaching the server, until the request can be sent |
 | `progress_timeout`, `progress_bytes` | 30 s, 30 KiB | Gives up if fewer bytes arrive in this time |
 | `user_agent` | `cxx-http/0.1` | |
+| `stop` | none | An `Atomic<bool>`. When another thread sets it to true, requests fail with `canceled` |
 | `compression` | `false` | Asks servers to compress files with gzip, and decompresses them |
 
 ```cpp
@@ -202,6 +203,7 @@ Has a `kind`, a `description`, a `message()` and `clone()`. `Result<T>` is
 | `ErrorKind` | |
 |---|---|
 | `invalid_url`, `invalid_header`, `invalid_method` | The request is wrong, or not supported |
+| `canceled` | By `stop` |
 | `no_connection`, `connection_lost`, `timed_out` | The server cannot be reached, or is gone, or too slow |
 | `certificate` | The server has not proved who it is |
 | `insecure` | No secure connection is possible for another reason |

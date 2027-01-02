@@ -53,11 +53,23 @@ namespace sys {
 // Starts to connect a socket that does not wait. Then `take_socket_error` tells the result.
 Result<void> start_connecting(Handle socket, const SocketAddress& address);
 Result<void> take_socket_error(Handle socket);
+
+// For catch_signal. The first two are called while a signal interrupts a thread.
+void note_signal(i32 number);
+void write_byte_in_handler(int file);
+Result<bool> install_handler(int number);
+void restore_handler(int number);
 }  // namespace sys
 
 struct ThreadAttributes {
     long signature;
     char rest[56];
+};
+
+struct SignalAction {
+    void (*handler)(int);
+    u32 mask;
+    int flags;
 };
 
 struct PollEntry {
@@ -83,6 +95,7 @@ isize read(int file, void* buffer, usize size);
 isize write(int file, const void* data, usize size);
 i64 lseek(int file, i64 offset, int from);
 int isatty(int file);
+int ioctl(int file, unsigned long request, ...);
 int fstat(int file, Stat* result);
 int stat(const char* path, Stat* result);
 int lstat(const char* path, Stat* result);
@@ -121,6 +134,7 @@ int posix_spawn_file_actions_destroy(void** actions);
 int execve(const char* path, const char* const* arguments, const char* const* environment);
 int waitpid(int process, int* status, int options);
 int kill(int process, int signal);
+int sigaction(int signal, const SignalAction* action, SignalAction* old);
 int getpid();
 int pthread_attr_init(ThreadAttributes* attributes);
 int pthread_attr_setstacksize(ThreadAttributes* attributes, usize size);

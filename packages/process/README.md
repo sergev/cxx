@@ -1,7 +1,7 @@
 # process
 
-Starting and controlling other programs. There is no shell in between, so arguments may contain any
-characters without quotes.
+Starting and controlling other programs, and signals such as Ctrl-C. There is no shell in between,
+so arguments may contain any characters without quotes.
 
 ```toml
 [dependencies]
@@ -37,6 +37,7 @@ a  b $HOME
 | [`Output`](#output) | What it wrote, and how it ended |
 | [`Child`](#child) | A program that is still running |
 | [`PipeReader`, `PipeWriter`](#pipereader-and-pipewriter) | Talking to it |
+| [`Signals`](#signals) | Waits for Ctrl-C and other wishes that this program should end |
 | `find_program(name)` | Looks for a program in `PATH`: an `Option` with its path |
 
 ## `Command`
@@ -139,6 +140,54 @@ One is an `io::Reader` with `read`, the other an `io::Writer` with `write`, so e
 [`io`](../io/README.md) works with them. The other program sees the end when the `PipeWriter` is
 destroyed. Writing fails with "broken pipe" if nobody reads any more. Both have a `handle()` for
 functions of `sys`.
+
+## `Signals`
+
+Normally Ctrl-C ends a program at once. With an object of this type, the program decides itself what
+to do: save the work, remove temporary files, or tell its clients.
+
+| Call | Result |
+|---|---|
+| `Signals::create(list)` | From now on, these signals do not end the program. An `io::Result` |
+| `s.wait()` | Waits for the next one, also if it came before. An `Option` with the `Signal` |
+| `s.wait_for(limit)` | At most so long. Returns nothing then |
+| `s.try_wait()` | Does not wait |
+| `s.shut_down()` | `wait` returns nothing from now on. For another thread |
+| `shell_code(signal)` | What the program should return if it ends because of the signal, such as 130 |
+
+| `Signal` | When it comes |
+|---|---|
+| `interrupt` | Ctrl-C |
+| `terminate` | Another program asks this one to end, for example with `Child::terminate` or `kill` |
+| `hang_up` | The window of the terminal was closed |
+| `resize` | The window has another size now: see [`io::terminal_size`](../io/README.md#the-terminal) |
+
+A server waits in a thread of its own, and then tells the others:
+
+```cpp
+using process::Signal;
+auto signals = *process::Signals::create({Signal::interrupt, Signal::terminate});
+sync::Atomic<bool> stop;
+auto watcher = thread::spawn([&] {
+    if (signals.wait())
+        stop.store(true);
+});
+// Work until the end, or until `stop` is true.
+signals.shut_down();                              // so that the watcher ends
+watcher.join();
+io::println("stopped by a signal: {}", stop.load());
+```
+
+```text
+stopped by a signal: false
+```
+
+- The destructor makes the signals do again what they did before. Do this after the first Ctrl-C if
+  ending can take long: then a second one ends the program at once.
+- Each signal can be in only one object at a time. Otherwise `create` panics.
+- A signal that comes several times before `wait` counts once.
+- If a signal is ignored when the program starts, as with `nohup`, it stays ignored and never comes.
+- Programs that this one starts do not inherit any of this. Ctrl-C reaches them too, and ends them.
 
 ## See also
 

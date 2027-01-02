@@ -2,8 +2,10 @@ import core;
 import cli;
 import io;
 import net;
+import process;
 import store;
 import text;
+import thread;
 
 static int fail(core::Str message) {
     io::eprintln("store: {}", message);
@@ -38,8 +40,22 @@ int main() {
     store::Server server(*core::move(listener), core::move(table), core::move(journal), limits);
     io::println("listening at {}", *server.address());
     (void)io::stdout().flush();
-    if (auto r = server.run(); !r) {
-        io::eprintln("store: {}", r.error());
+    // Ctrl-C and `kill` let the clients finish what they are doing.
+    using process::Signal;
+    auto signals =
+        process::Signals::create({Signal::interrupt, Signal::terminate, Signal::hang_up});
+    if (!signals) {
+        io::eprintln("store: cannot wait for signals: {}", signals.error());
+        return 1;
+    }
+    auto watcher = thread::spawn([&] {
+        if (signals->wait())
+            server.stop();
+    });
+    auto result = server.run();
+    signals->shut_down();
+    if (!result) {
+        io::eprintln("store: {}", result.error());
         return 1;
     }
     return 0;

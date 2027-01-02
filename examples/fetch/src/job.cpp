@@ -124,4 +124,13 @@ String format_size(u64 size) {
     return fmt::format("{:.1} TB", value / 1000);
 }
 
+String shorten(Str name, usize width) {
+    usize count = text::count_characters(name);
+    if (count <= width)
+        return String(name);
+    for (; count >= core::max(width, 1); count--)
+        name = name.slice_from(text::decode(name).size);
+    return text::concat("…", name);
+}
+
 }  // namespace fetch

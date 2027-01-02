@@ -41,6 +41,13 @@ BufferedWriter& stdout() {
     return stream.value;
 }
 
+core::Option<TerminalSize> terminal_size() {
+    for (sys::Handle file : {sys::standard_output, sys::standard_error, sys::standard_input})
+        if (auto size = sys::terminal_size(file))
+            return size;
+    return core::none;
+}
+
 // A lock that remembers its thread: a function that formats a value for `println` may print
 // something itself.
 static constinit sys::Lock output_lock;

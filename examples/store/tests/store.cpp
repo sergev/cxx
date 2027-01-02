@@ -118,3 +118,12 @@ static test::Case network{"many clients", [] {
     test::equal(ask(last, "SHUTDOWN"), "OK");
     thread.join();
 }};
+
+static test::Case stopping{"stop", [] {
+    store::Server server = make_server();
+    auto thread = thread::spawn([&] { (void)server.run(); });
+    auto idle = *net::TcpStream::connect(*server.address());
+    test::equal(ask(idle, "PING"), "OK");
+    server.stop();
+    thread.join();
+}};

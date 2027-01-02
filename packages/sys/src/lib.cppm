@@ -10,6 +10,7 @@ export import :file;
 export import :memory;
 export import :process;
 export import :program;
+export import :signal;
 export import :socket;
 export import :target;
 export import :thread;

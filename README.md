@@ -263,7 +263,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`fs`](packages/fs/README.md) | Files, directories, paths | `io`, `env` |
 | [`env`](packages/env/README.md) | Arguments, environment variables | `sys`, `text` |
 | [`cli`](packages/cli/README.md) | Options and commands of programs, with help text | `io`, `env` |
-| [`process`](packages/process/README.md) | Starting and controlling other programs | `io`, `env` |
+| [`process`](packages/process/README.md) | Starting and controlling other programs, and signals such as Ctrl-C | `io`, `env` |
 | [`time`](packages/time/README.md) | Durations, clocks, dates, time zones | `sys`, `env`, `collections` |
 | [`sync`](packages/sync/README.md) | `Atomic`, `Mutex`, `SharedMutex`, `Channel`, `Condition`, `Arc` | `collections`, `time` |
 | [`thread`](packages/thread/README.md) | Starting threads and waiting for them, and a pool of threads | `sync`, `time` |

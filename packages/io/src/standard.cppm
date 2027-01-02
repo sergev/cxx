@@ -3,6 +3,7 @@ export module io:standard;
 
 import core;
 import fmt;
+import sys;
 import text;
 import :error;
 import :stream;
@@ -21,6 +22,11 @@ BufferedReader& stdin();
 BufferedWriter& stdout();
 // Standard error, without a buffer.
 Writer& stderr();
+
+using sys::TerminalSize;
+// How many `columns` and `rows` the window of the terminal has. Nothing if neither standard output
+// nor standard error or standard input is a terminal. A person can change it at any time.
+core::Option<TerminalSize> terminal_size();
 
 // As long as this exists, only the current thread can print to standard output. So several lines
 // stay together. A thread may have more than one.

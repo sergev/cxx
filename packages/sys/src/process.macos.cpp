@@ -140,10 +140,15 @@ Result<bool> poll(Span<PollItem> items, i64 timeout) {
         entries[i] = {item.file.number,
                       static_cast<short>(item.want_read * readable | item.want_write * writable), 0};
     }
-    // The system counts in milliseconds. Round up, so as not to return too early.
-    i64 milliseconds = timeout < 0 ? -1 : timeout / 1'000'000 + (timeout % 1'000'000 != 0);
-    int limit = static_cast<int>(core::min(milliseconds, core::max_of<i32>));
-    auto count = call([&] { return ::poll(entries, static_cast<u32>(items.size()), limit); });
+    // After a signal, only the rest of the time is left.
+    const i64 start = timeout > 0 ? steady_clock() : 0;
+    auto count = call([&] {
+        i64 rest = timeout > 0 ? core::max(timeout - (steady_clock() - start), 0) : timeout;
+        // The system counts in milliseconds. Round up, so as not to return too early.
+        i64 milliseconds = rest < 0 ? -1 : rest / 1'000'000 + (rest % 1'000'000 != 0);
+        int limit = static_cast<int>(core::min(milliseconds, core::max_of<i32>));
+        return ::poll(entries, static_cast<u32>(items.size()), limit);
+    });
     if (!count)
         return count.error();
     for (usize i = 0; i < items.size(); i++) {

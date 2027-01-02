@@ -18,8 +18,8 @@ net = "0.1.1"
 x509 = "0.1.1"
 tls = "0.1.1"
 zlib = "0.1.1"
+sync = "0.1.1"
 
 [dev-dependencies]
-sync = "0.1"
 test = "0.1"
 thread = "0.1"

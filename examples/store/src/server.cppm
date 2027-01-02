@@ -27,6 +27,8 @@ public:
 
     // Serves clients until one of them asks for the end.
     io::Result<void> run();
+    // Ends `run`. Any thread may call this.
+    void stop();
     io::Result<net::SocketAddress> address() const { return listener_.local_address(); }
 
     // The answer to one request, without the end of the line.
@@ -39,7 +41,6 @@ private:
     };
     void serve(net::TcpStream& client);
     String change(Str command, Str key, Str rest);
-    void stop();
 
     net::TcpListener listener_;
     sync::SharedMutex<Data> data_;  // most requests only read

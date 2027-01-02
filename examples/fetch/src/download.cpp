@@ -8,6 +8,7 @@ import fmt;
 import fs;
 import http;
 import io;
+import process;
 import sync;
 import sys;
 import text;
@@ -97,13 +98,20 @@ static void show(const Options& options, const Vec<alloc::Box<Progress>>& all, t
     u64 bytes = 0;
     usize done = 0;
     String lines;
+    // Lines that do not fit would spoil the display: the cursor could not go back to its start.
+    auto terminal = io::terminal_size().value_or({.columns = 80, .rows = 24});
+    usize width = static_cast<usize>(core::max(terminal.columns - 15, 1));
+    usize space = static_cast<usize>(core::max(terminal.rows - 2, 0));
     for (usize i = 0; i < all.size(); i++) {
         State state = all[i]->state.load();
         u64 count = all[i]->bytes.load();
         bytes += count;
         done += state == State::done || state == State::failed;
-        if (state == State::active)
-            lines.append(fmt::format("\x1b[K  {:>10}  {}\n", format_size(count), options.jobs[i].file));
+        if (state == State::active && space > 0) {
+            space--;
+            lines.append(fmt::format("\x1b[K  {:>10}  {}\n", format_size(count),
+                                     shorten(options.jobs[i].file, width)));
+        }
     }
     auto seconds = start.elapsed().to_seconds_f64();
     auto speed = static_cast<u64>(static_cast<core::f64>(bytes) / core::max(seconds, 0.001));
@@ -117,7 +125,7 @@ static void show(const Options& options, const Vec<alloc::Box<Progress>>& all, t
 
 // Tries several times, if that can help.
 static core::Result<u64, Failure> get(http::Client& client, const Job& job, const Options& options,
-                                      Progress& progress) {
+                                      Progress& progress, const sync::Atomic<bool>& stop) {
     String target = fs::join(options.directory, job.file);
     if (!options.replace && fs::exists(target))
         return Failure{fmt::format("'{}' exists; use -f to replace it", target)};
@@ -125,25 +133,32 @@ static core::Result<u64, Failure> get(http::Client& client, const Job& job, cons
         auto result = try_once(client, job, target, progress);
         if (result || !result.error().is_temporary || attempt == options.attempts)
             return result;
-        time::sleep(time::milliseconds(500) * static_cast<core::i64>(attempt * attempt));
+        for (usize i = 0; i < 5 * attempt * attempt; i++) {
+            if (stop.load())
+                return result;
+            time::sleep(time::milliseconds(100));
+        }
     }
 }
 
-Summary download_all(const Options& options) {
+Summary download_all(const Options& options, Option<process::Signals> signals) {
     // An Atomic cannot move, so a Vec cannot contain it directly.
     Vec<alloc::Box<Progress>> progress;
     for (usize i = 0; i < options.jobs.size(); i++)
         progress.push(alloc::Box<Progress>::make());
 
     sync::Channel<Report> reports;
+    sync::Atomic<bool> stop;
     auto downloads = thread::spawn([&] {
         sync::Atomic<usize> next;
         thread::parallel(core::min(options.threads, options.jobs.size()), [&](usize) {
             // Each thread keeps its connections for the next file.
-            http::Client client({.size_limit = options.limit});
-            for (usize i; (i = next.add(1)) < options.jobs.size();) {
+            http::Client client({.size_limit = options.limit, .stop = &stop});
+            for (usize i; !stop.load() && (i = next.add(1)) < options.jobs.size();) {
                 progress[i]->state.store(State::active);
-                auto result = get(client, options.jobs[i], options, *progress[i]);
+                auto result = get(client, options.jobs[i], options, *progress[i], stop);
+                if (!result && stop.load())
+                    break;
                 progress[i]->state.store(result ? State::done : State::failed);
                 reports.send({i, core::move(result)});
             }
@@ -156,6 +171,13 @@ Summary download_all(const Options& options) {
     auto start = time::Instant::now();
     usize drawn = 0;
     while (!reports.is_finished()) {
+        if (signals && !summary.stopped_by) {
+            summary.stopped_by = signals->try_wait();
+            if (summary.stopped_by) {
+                stop.store(true);
+                signals = core::none;
+            }
+        }
         if (auto report = reports.receive_for(time::milliseconds(100))) {
             if (drawn)
                 io::eprint("\x1b[{}A\x1b[J", core::exchange(drawn, 0));

@@ -40,5 +40,7 @@ String to_hex(Span<const u8> bytes);
 
 // "1.5 MB"
 String format_size(u64 size);
+// At most so many characters, without the start of a longer name: "…/file.zip"
+String shorten(Str name, usize width);
 
 }  // namespace fetch

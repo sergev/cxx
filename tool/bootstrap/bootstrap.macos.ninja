@@ -2,6 +2,7 @@
 
 build $o/sys-file.macos.cpp.o: object ../packages/sys/src/file.macos.cpp | $o/core.pcm $o/sys.pcm $o/sys-path.pcm $o/sys-system.pcm
 build $o/sys-process.macos.cpp.o: object ../packages/sys/src/process.macos.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
+build $o/sys-signal.macos.cpp.o: object ../packages/sys/src/signal.macos.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
 build $o/sys-socket.macos.cpp.o: object ../packages/sys/src/socket.macos.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
 build $o/sys-system.macos.cpp.o: object ../packages/sys/src/system.macos.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
 build $o/sys-system.o | $o/sys-system.pcm: module ../packages/sys/src/system.macos.cppm | $o/core.pcm $o/sys-error.pcm $o/sys-file.pcm $o/sys-socket.pcm
@@ -32,6 +33,8 @@ build $o/cxx: link $
     $o/sys-program.cpp.o $
     $o/sys-program.o $
     $o/sys-runtime.cpp.o $
+    $o/sys-signal.cpp.o $
+    $o/sys-signal.o $
     $o/sys-socket.cpp.o $
     $o/sys-socket.o $
     $o/sys-thread.cpp.o $
@@ -39,6 +42,7 @@ build $o/cxx: link $
     $o/sys-time.o $
     $o/sys-file.macos.cpp.o $
     $o/sys-process.macos.cpp.o $
+    $o/sys-signal.macos.cpp.o $
     $o/sys-socket.macos.cpp.o $
     $o/sys-system.macos.cpp.o $
     $o/sys-system.o $
@@ -106,6 +110,8 @@ build $o/cxx: link $
     $o/process-command.o $
     $o/process.o $
     $o/process-pipe.o $
+    $o/process-signals.cpp.o $
+    $o/process-signals.o $
     $o/process-status.o $
     $o/crypto-bits.o $
     $o/crypto-cipher.cpp.o $
@@ -172,6 +178,13 @@ build $o/cxx: link $
     $o/zlib-inflate.cpp.o $
     $o/zlib-inflate.o $
     $o/zlib.o $
+    $o/sync-arc.o $
+    $o/sync-atomic.o $
+    $o/sync-channel.o $
+    $o/sync.o $
+    $o/sync-mutex.o $
+    $o/sync-shared.cpp.o $
+    $o/sync-shared.o $
     $o/http-body.cpp.o $
     $o/http-body.o $
     $o/http-client.cpp.o $
@@ -186,13 +199,6 @@ build $o/cxx: link $
     $o/http-url.o $
     $o/json-json.cpp.o $
     $o/json.o $
-    $o/sync-arc.o $
-    $o/sync-atomic.o $
-    $o/sync-channel.o $
-    $o/sync.o $
-    $o/sync-mutex.o $
-    $o/sync-shared.cpp.o $
-    $o/sync-shared.o $
     $o/thread.o $
     $o/thread-pool.cpp.o $
     $o/thread-pool.o $

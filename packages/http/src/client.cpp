@@ -80,7 +80,7 @@ Result<Client::Head> Client::ask(const Url& url, const Message& message) {
         if (!is_old) {
             connection_ = core::none;
             const Limits limits{options_.connect_timeout, options_.progress_timeout,
-                                options_.progress_bytes};
+                                options_.progress_bytes, options_.stop};
             auto opened = Connection::open(url, *proxy,
                                            options_.roots ? options_.roots : own_roots_ ? &*own_roots_ : nullptr,
                                            limits);

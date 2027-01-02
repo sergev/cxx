@@ -3,6 +3,7 @@ import cli;
 import fetch;
 import fs;
 import io;
+import process;
 import time;
 
 static int fail(core::Str message) {
@@ -36,9 +37,20 @@ int main() {
         return 2;
     }
     auto start = time::Instant::now();
-    auto summary = fetch::download_all(options);
+    using process::Signal;
+    auto signals =
+        process::Signals::create({Signal::interrupt, Signal::terminate, Signal::hang_up});
+    if (!signals) {
+        io::eprintln("fetch: cannot wait for signals: {}", signals.error());
+        return 2;
+    }
+    auto summary = fetch::download_all(options, *core::move(signals));
     if (!options.quiet)
         io::eprintln("{} files, {}, in {:.1} s", summary.files, fetch::format_size(summary.bytes),
                      start.elapsed().to_seconds_f64());
+    if (summary.stopped_by) {
+        io::eprintln("stopped; {} files are missing", options.jobs.size() - summary.files);
+        return process::shell_code(*summary.stopped_by);
+    }
     return summary.failures > 0 ? 1 : 0;
 }

@@ -9,7 +9,7 @@ buffered, nothing uses the heap, and nothing is released by itself.
 |---|---|
 | Files and streams | [`fs`](../fs/README.md), [`io`](../io/README.md) |
 | Arguments and variables | [`env`](../env/README.md) |
-| Programs and pipes | [`process`](../process/README.md) |
+| Programs, pipes and signals | [`process`](../process/README.md) |
 | Threads and locks | [`thread`](../thread/README.md), [`sync`](../sync/README.md) |
 | Sockets | [`net`](../net/README.md) |
 | Clocks, random bytes | [`time`](../time/README.md), [`random`](../random/README.md) |
@@ -41,6 +41,7 @@ Hello
 | [Files](#files) | `open`, `read`, `write`, `metadata`, `rename` |
 | [Directories](#directories) | `open_directory`, `make_directory` |
 | [Programs](#programs) | `start_program`, `wait_for`, `make_pipe`, `poll` |
+| [Signals](#signals) | `catch_signal`, `release_signal` |
 | [Sockets](#sockets) | `open_socket`, `connect`, `accept`, `lookup_host` |
 | [Threads](#threads) | `start_thread`, `wait_on`, `Lock` |
 | [Memory, clocks and the program](#memory-clocks-and-the-program) | `map_memory`, `steady_clock`, `exit` |
@@ -79,6 +80,7 @@ file. `standard_input`, `standard_output` and `standard_error` are always open.
 | `write(file, data)` | How many bytes were written, at least one |
 | `seek(file, offset, from)` | Moves the place for both. Returns the distance from the start |
 | `is_terminal(file)` | Whether a person sits in front of it |
+| `terminal_size(file)` | An `Option` with its `TerminalSize`: the `columns` and `rows` |
 | `set_size(file, size)` | Cuts the file, or adds zeros |
 | `sync(file)` | Waits until the contents are on the disk |
 | `lock(file)` | Keeps other programs away that call this too, until the file is closed |
@@ -153,6 +155,27 @@ An `ExitStatus` has the `code` of the program, and the `signal` that killed it, 
 
 A `PollItem` has a `file`, says with `want_read` and `want_write` what to wait for, and gets the
 answers in `can_read` and `can_write`.
+
+## Signals
+
+| Call | Result |
+|---|---|
+| `catch_signal(signal)` | It no longer ends the program. An `Option` with a file to wait for |
+| `release_signal(signal)` | It does again what it did at the start |
+| `signal_number(signal)` | The number that the system uses, as in an `ExitStatus` |
+
+| `Signal` | When it comes |
+|---|---|
+| `interrupt` | Ctrl-C |
+| `terminate` | Another program asks this one to end, or the computer is shut down |
+| `hang_up` | The window of the terminal was closed |
+| `resize` | The window of the terminal has another size now |
+
+The file can be read whenever the signal came. Wait for it with `poll`, and read all its bytes,
+which mean nothing. Do not close it.
+
+`catch_signal` returns nothing if whoever started the program wants the signal to be ignored, as
+`nohup` does. It panics if the signal is caught already.
 
 ## Sockets
 

@@ -5,6 +5,7 @@ import core;
 import alloc;
 import collections;
 import io;
+import sync;
 import text;
 import time;
 import x509;
@@ -37,6 +38,10 @@ struct Options {
     // and `size_limit` is for the decompressed one. Set it: a small answer can become a very large
     // file.
     bool compression = false;
+    // As soon as another thread sets this to true, requests fail with `canceled`, within a tenth
+    // of a second. Only finding and reaching a server can take longer. It must exist as long as
+    // the client.
+    const sync::Atomic<bool>* stop = nullptr;
 };
 
 struct Request {

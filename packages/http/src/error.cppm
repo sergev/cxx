@@ -22,6 +22,7 @@ enum class ErrorKind : u8 {
     redirection,      // there are too many, or one that is not allowed
     proxy,            // the proxy refuses to help
     too_large,        // the file is larger than the limit
+    canceled,         // by `Options::stop`
     output,           // the data could not be written to where they should go
 };
 

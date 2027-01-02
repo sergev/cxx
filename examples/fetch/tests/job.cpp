@@ -40,6 +40,13 @@ static test::Case sizes{"sizes", [] {
     test::equal(fetch::format_size(5'000'000'000'000), "5.0 TB");
 }};
 
+static test::Case widths{"shorten", [] {
+    test::equal(fetch::shorten("größe", 5), "größe");
+    test::equal(fetch::shorten("größe", 4), "…öße");
+    test::equal(fetch::shorten("größe", 1), "…");
+    test::equal(fetch::shorten("", 1), "");
+}};
+
 // Reads a command line. Returns what is wrong with it, or "".
 static text::String parse(fetch::Options& options, std::initializer_list<Str> arguments) {
     cli::Parser parser("fetch");

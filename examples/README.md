@@ -6,7 +6,7 @@ packages work together, and how a project with several files and tests can look.
 | Program | What it does | Look here for |
 |---|---|---|
 | [`search`](#search) | Finds lines in files, as `grep` does | `regex`, a pool of threads, colors on a terminal |
-| [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, a channel between threads, temporary files, retries, a display of progress |
+| [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, a channel between threads, temporary files, retries, a display of progress, Ctrl-C |
 | [`store`](#store) | A server that keeps values for other programs | `net`, a thread for each client, values that many threads read, data that survive a restart |
 
 Small examples for a single package are in `packages/<name>/examples/`.
@@ -25,7 +25,8 @@ cd examples/search
 The file [`workspace.toml`](workspace.toml) lets them use the packages in `packages/`, as they are
 here. For a project of your own, copy one of the directories to another place. There, `cxx`
 downloads the published packages instead. This will work after the next release: `cli` and `regex`
-are not published yet, nor is the pool of threads.
+are not published yet, nor are the pool of threads and
+the signals.
 
 `packages/test.sh` tests these programs too.
 
@@ -67,6 +68,8 @@ downloads/fs.toml  589 bytes
 - A file appears under its name only when it is complete and right. Until then it is a temporary
   file.
 - It tries again if the server has a problem, but not if the file does not exist.
+- After Ctrl-C it removes its temporary files, and tells how many files are missing. A second Ctrl-C
+  ends it at once.
 
 ## store
 
@@ -89,6 +92,7 @@ OK
 ```
 
 - [`src/lib.cppm`](store/src/lib.cppm) lists all requests.
+- `SHUTDOWN`, Ctrl-C and `kill` let it finish the present requests first.
 - With `--file`, each change is written to a file before the answer. After a restart, the values are
   there again. The file is made shorter when most of it is out of date.
 - **There is no password and no encryption.** So it listens only to programs on the same computer,

@@ -18,6 +18,8 @@ using http::Error, http::ErrorKind, http::Url;
 template <class F>
 io::Result<usize> Watched::run(F&& function) {
     for (;;) {
+        if (is_stopped())
+            return io::Error(sys::Error(io::ErrorKind::canceled));
         const Instant now = Instant::now();
         Duration rest;
         if (deadline_) {
@@ -34,7 +36,8 @@ io::Result<usize> Watched::run(F&& function) {
             is_slow_ = true;
             return io::Error(sys::Error(io::ErrorKind::timed_out));
         }
-        stream_.set_timeout(rest);
+        // Nobody can wake this thread, so it looks from time to time.
+        stream_.set_timeout(limits_.stop ? core::min(rest, time::milliseconds(100)) : rest);
         auto result = function();
         if (result)
             count_ += *result;
@@ -65,7 +68,11 @@ bool Watched::is_idle() {
 
 // Connection
 
+static Error canceled() { return {ErrorKind::canceled, String("the request was canceled")}; }
+
 http::Error Connection::error_of(io::Error error) {
+    if (stream_.is_stopped())
+        return canceled();
     if (stream_.is_slow())
         return {ErrorKind::timed_out, String("the server is too slow")};
     if (secure_)
@@ -78,14 +85,15 @@ http::Error Connection::error_of(io::Error error) {
 }
 
 // Tries the addresses of a host one after the other.
-static io::Result<net::TcpStream> connect(Str host, u16 port, Instant deadline) {
+static io::Result<net::TcpStream> connect(Str host, u16 port, Instant deadline,
+                                         const Limits& limits) {
     auto addresses = net::lookup(host);
     if (!addresses)
         return addresses.error();
     io::Error last = sys::Error(io::ErrorKind::host_not_found);
     for (usize i = 0; i < addresses->size(); i++) {
         Duration rest = deadline - Instant::now();
-        if (rest <= Duration())
+        if (rest <= Duration() || limits.is_stopped())
             return io::Error(sys::Error(io::ErrorKind::timed_out));
         // One that does not answer must not use up all of the time. This happens with IPv6.
         if (i + 1 < addresses->size())
@@ -103,7 +111,11 @@ http::Result<alloc::Box<Connection>> Connection::open(const Url& url, const Opti
                                                       const Limits& limits) {
     const Instant deadline = Instant::now() + limits.connecting;
     Str host = proxy ? Str(proxy->host) : Str(url.host);
-    auto stream = connect(host, proxy ? proxy->port : url.port, deadline);
+    if (limits.is_stopped())
+        return canceled();
+    auto stream = connect(host, proxy ? proxy->port : url.port, deadline, limits);
+    if (limits.is_stopped())
+        return canceled();
     if (!stream)
         return Error{ErrorKind::no_connection,
                      fmt::format("no connection to {}'{}': {}", proxy ? Str("the proxy ") : Str(),
@@ -122,6 +134,8 @@ http::Result<alloc::Box<Connection>> Connection::open(const Url& url, const Opti
         result->secure_.emplace(*core::move(secure));
         return result;
     }
+    if (limits.is_stopped())
+        return canceled();
     const tls::Error& error = secure.error();
     if (result->stream_.is_slow())
         return Error{ErrorKind::timed_out, fmt::format("'{}' does not answer in time", url.host)};

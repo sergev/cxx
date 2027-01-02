@@ -10,8 +10,8 @@ At first, `search` had 810 lines, because it also had its own regular expression
 | Program | What it does | Lines |
 |---|---|---|
 | `search` | A `grep`, which searches files in parallel | 330 |
-| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 520 |
-| `store` | A server over TCP that keeps values for other programs, and a file with all changes | 600 |
+| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 570 |
+| `store` | A server over TCP that keeps values for other programs, and a file with all changes | 610 |
 
 `search` finds the same lines as the `grep` of macOS. `store` answered 20000 requests of 20 clients
 in 0.4 seconds.
@@ -20,15 +20,8 @@ What worked well: the packages fit together, errors as values are easy to pass o
 were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::spawn` and
 `io::Writer` did just what was needed.
 
-## Still missing
-
-Everything else on the list was added or decided. These are larger, and are tasks of stage E in
-[Todo.md](../Todo.md):
-
-| What | Where it was needed | Package |
-|---|---|---|
-| Going on after Ctrl-C, to end properly | `fetch`, `store` | `sys` |
-| The width of the terminal | `fetch`: long names spoil the display | `io` |
+Everything on the list was added or decided. The last ones were the pool of threads, the channel
+between threads, Ctrl-C and the width of the terminal.
 
 ## Decided
 

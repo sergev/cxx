@@ -49,6 +49,14 @@ Result<u64> seek(Handle file, i64 offset, SeekFrom from);
 // Whether the file is a terminal with a person in front of it.
 bool is_terminal(Handle file);
 
+// In characters.
+struct TerminalSize {
+    core::i32 columns, rows;
+    friend constexpr bool operator==(TerminalSize, TerminalSize) = default;
+};
+// Nothing if the file is not a terminal, or its size is not known.
+core::Option<TerminalSize> terminal_size(Handle file);
+
 enum class FileKind : u8 { file, directory, link, other };
 
 struct Metadata {

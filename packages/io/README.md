@@ -26,6 +26,7 @@ Hello, world!
 |---|---|
 | [`println`, `print`, `eprintln`](#printing) | Messages |
 | [`stdin`, `stdout`, `stderr`](#standard-streams) | The standard streams |
+| [`terminal_size`](#the-terminal) | The size of the window |
 | [`Reader`](#reader), [`Writer`](#writer) | Where bytes come from and go to |
 | [`BufferedReader`](#bufferedreader), [`BufferedWriter`](#bufferedwriter) | Lines, and many small pieces |
 | [`MemoryReader`, `StringWriter`](#other-readers-and-writers) | Text in memory as a stream, for example in tests |
@@ -87,6 +88,24 @@ int main() {
     io::println("{}", sum);
     return 0;
 }
+```
+
+## The terminal
+
+`terminal_size()` returns an `Option` with a `TerminalSize`: how many `columns` and `rows` the
+window has. There is nothing if no standard stream is a terminal. A person can change the size at
+any time, so ask again before drawing. [`process::Signals`](../process/README.md#signals) can tell
+when it changes.
+
+```cpp
+int width = 80;
+if (auto size = io::terminal_size())
+    width = size->columns;
+io::println("{}", width > 0);
+```
+
+```text
+true
 ```
 
 ## `Reader`

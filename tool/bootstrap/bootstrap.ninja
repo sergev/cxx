@@ -37,7 +37,7 @@ build $o/sys-error.o | $o/sys-error.pcm: module ../packages/sys/src/error.cppm |
   pcm = $o/sys-error.pcm
 build $o/sys-file.o | $o/sys-file.pcm: module ../packages/sys/src/file.cppm | $o/core.pcm $o/sys-error.pcm
   pcm = $o/sys-file.pcm
-build $o/sys.o | $o/sys.pcm: module ../packages/sys/src/lib.cppm | $o/sys-error.pcm $o/sys-file.pcm $o/sys-memory.pcm $o/sys-process.pcm $o/sys-program.pcm $o/sys-socket.pcm $o/sys-target.pcm $o/sys-thread.pcm $o/sys-time.pcm
+build $o/sys.o | $o/sys.pcm: module ../packages/sys/src/lib.cppm | $o/sys-error.pcm $o/sys-file.pcm $o/sys-memory.pcm $o/sys-process.pcm $o/sys-program.pcm $o/sys-signal.pcm $o/sys-socket.pcm $o/sys-target.pcm $o/sys-thread.pcm $o/sys-time.pcm
   pcm = $o/sys.pcm
 build $o/sys-memory.o | $o/sys-memory.pcm: module ../packages/sys/src/memory.cppm | $o/core.pcm $o/sys-error.pcm
   pcm = $o/sys-memory.pcm
@@ -49,6 +49,9 @@ build $o/sys-program.cpp.o: object ../packages/sys/src/program.cpp | $o/core.pcm
 build $o/sys-program.o | $o/sys-program.pcm: module ../packages/sys/src/program.cppm | $o/core.pcm
   pcm = $o/sys-program.pcm
 build $o/sys-runtime.cpp.o: object ../packages/sys/src/runtime.cpp | $o/core.pcm $o/sys.pcm
+build $o/sys-signal.cpp.o: object ../packages/sys/src/signal.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
+build $o/sys-signal.o | $o/sys-signal.pcm: module ../packages/sys/src/signal.cppm | $o/core.pcm $o/sys-error.pcm $o/sys-file.pcm
+  pcm = $o/sys-signal.pcm
 build $o/sys-socket.cpp.o: object ../packages/sys/src/socket.cpp | $o/core.pcm $o/sys.pcm $o/sys-system.pcm
 build $o/sys-socket.o | $o/sys-socket.pcm: module ../packages/sys/src/socket.cppm | $o/core.pcm $o/sys-error.pcm $o/sys-file.pcm
   pcm = $o/sys-socket.pcm
@@ -123,7 +126,7 @@ build $o/io-error.o | $o/io-error.pcm: module ../packages/io/src/error.cppm | $o
 build $o/io.o | $o/io.pcm: module ../packages/io/src/lib.cppm | $o/io-buffered.pcm $o/io-error.pcm $o/io-standard.pcm $o/io-stream.pcm
   pcm = $o/io.pcm
 build $o/io-standard.cpp.o: object ../packages/io/src/standard.cpp | $o/core.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
-build $o/io-standard.o | $o/io-standard.pcm: module ../packages/io/src/standard.cppm | $o/core.pcm $o/fmt.pcm $o/io-buffered.pcm $o/io-error.pcm $o/io-stream.pcm $o/text.pcm
+build $o/io-standard.o | $o/io-standard.pcm: module ../packages/io/src/standard.cppm | $o/core.pcm $o/fmt.pcm $o/io-buffered.pcm $o/io-error.pcm $o/io-stream.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/io-standard.pcm
 build $o/io-stream.cpp.o: object ../packages/io/src/stream.cpp | $o/core.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
 build $o/io-stream.o | $o/io-stream.pcm: module ../packages/io/src/stream.cppm | $o/core.pcm $o/fmt.pcm $o/io-error.pcm $o/sys.pcm $o/text.pcm
@@ -158,10 +161,13 @@ build $o/fs-temporary.o | $o/fs-temporary.pcm: module ../packages/fs/src/tempora
 build $o/process-command.cpp.o: object ../packages/process/src/command.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/io.pcm $o/process.pcm $o/sys.pcm $o/text.pcm
 build $o/process-command.o | $o/process-command.pcm: module ../packages/process/src/command.cppm | $o/collections.pcm $o/core.pcm $o/io.pcm $o/process-pipe.pcm $o/process-status.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/process-command.pcm
-build $o/process.o | $o/process.pcm: module ../packages/process/src/lib.cppm | $o/process-command.pcm $o/process-pipe.pcm $o/process-status.pcm
+build $o/process.o | $o/process.pcm: module ../packages/process/src/lib.cppm | $o/process-command.pcm $o/process-pipe.pcm $o/process-signals.pcm $o/process-status.pcm
   pcm = $o/process.pcm
 build $o/process-pipe.o | $o/process-pipe.pcm: module ../packages/process/src/pipe.cppm | $o/core.pcm $o/io.pcm $o/sys.pcm
   pcm = $o/process-pipe.pcm
+build $o/process-signals.cpp.o: object ../packages/process/src/signals.cpp | $o/core.pcm $o/io.pcm $o/process.pcm $o/sys.pcm $o/time.pcm
+build $o/process-signals.o | $o/process-signals.pcm: module ../packages/process/src/signals.cppm | $o/core.pcm $o/io.pcm $o/sys.pcm $o/time.pcm
+  pcm = $o/process-signals.pcm
 build $o/process-status.o | $o/process-status.pcm: module ../packages/process/src/status.cppm | $o/core.pcm $o/fmt.pcm $o/sys.pcm
   pcm = $o/process-status.pcm
 build $o/crypto-bits.o | $o/crypto-bits.pcm: module ../packages/crypto/src/bits.cppm | $o/core.pcm
@@ -267,14 +273,27 @@ build $o/zlib-inflate.o | $o/zlib-inflate.pcm: module ../packages/zlib/src/infla
   pcm = $o/zlib-inflate.pcm
 build $o/zlib.o | $o/zlib.pcm: module ../packages/zlib/src/lib.cppm | $o/zlib-checksum.pcm $o/zlib-deflate.pcm $o/zlib-format.pcm $o/zlib-inflate.pcm
   pcm = $o/zlib.pcm
+build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o/alloc.pcm $o/core.pcm $o/sync-atomic.pcm
+  pcm = $o/sync-arc.pcm
+build $o/sync-atomic.o | $o/sync-atomic.pcm: module ../packages/sync/src/atomic.cppm | $o/core.pcm $o/sys.pcm $o/time.pcm
+  pcm = $o/sync-atomic.pcm
+build $o/sync-channel.o | $o/sync-channel.pcm: module ../packages/sync/src/channel.cppm | $o/collections.pcm $o/core.pcm $o/sync-mutex.pcm $o/time.pcm
+  pcm = $o/sync-channel.pcm
+build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-channel.pcm $o/sync-mutex.pcm $o/sync-shared.pcm
+  pcm = $o/sync.pcm
+build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
+  pcm = $o/sync-mutex.pcm
+build $o/sync-shared.cpp.o: object ../packages/sync/src/shared.cpp | $o/core.pcm $o/sync.pcm $o/sys.pcm
+build $o/sync-shared.o | $o/sync-shared.pcm: module ../packages/sync/src/shared.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm
+  pcm = $o/sync-shared.pcm
 build $o/http-body.cpp.o: object ../packages/http/src/body.cpp | $o/alloc.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/io.pcm $o/text.pcm $o/zlib.pcm
 build $o/http-body.o | $o/http-body.pcm: module ../packages/http/src/body.cppm | $o/alloc.pcm $o/core.pcm $o/http-error.pcm $o/io.pcm $o/zlib.pcm
   pcm = $o/http-body.pcm
 build $o/http-client.cpp.o: object ../packages/http/src/client.cpp | $o/alloc.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/io.pcm $o/text.pcm $o/x509.pcm
-build $o/http-client.o | $o/http-client.pcm: module ../packages/http/src/client.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/io.pcm $o/text.pcm $o/time.pcm $o/x509.pcm
+build $o/http-client.o | $o/http-client.pcm: module ../packages/http/src/client.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/io.pcm $o/sync.pcm $o/text.pcm $o/time.pcm $o/x509.pcm
   pcm = $o/http-client.pcm
 build $o/http-connection.cpp.o: object ../packages/http/src/connection.cpp | $o/alloc.pcm $o/core.pcm $o/fmt.pcm $o/http.pcm $o/io.pcm $o/net.pcm $o/sys.pcm $o/text.pcm $o/time.pcm $o/tls.pcm $o/x509.pcm
-build $o/http-connection.o | $o/http-connection.pcm: module ../packages/http/src/connection.cppm | $o/alloc.pcm $o/core.pcm $o/http-error.pcm $o/http-proxy.pcm $o/http-url.pcm $o/io.pcm $o/net.pcm $o/text.pcm $o/time.pcm $o/tls.pcm $o/x509.pcm
+build $o/http-connection.o | $o/http-connection.pcm: module ../packages/http/src/connection.cppm | $o/alloc.pcm $o/core.pcm $o/http-error.pcm $o/http-proxy.pcm $o/http-url.pcm $o/io.pcm $o/net.pcm $o/sync.pcm $o/text.pcm $o/time.pcm $o/tls.pcm $o/x509.pcm
   pcm = $o/http-connection.pcm
 build $o/http-error.o | $o/http-error.pcm: module ../packages/http/src/error.cppm | $o/core.pcm $o/text.pcm
   pcm = $o/http-error.pcm
@@ -289,19 +308,6 @@ build $o/http-url.o | $o/http-url.pcm: module ../packages/http/src/url.cppm | $o
 build $o/json-json.cpp.o: object ../packages/json/src/json.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/json.pcm $o/text.pcm
 build $o/json.o | $o/json.pcm: module ../packages/json/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/text.pcm
   pcm = $o/json.pcm
-build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o/alloc.pcm $o/core.pcm $o/sync-atomic.pcm
-  pcm = $o/sync-arc.pcm
-build $o/sync-atomic.o | $o/sync-atomic.pcm: module ../packages/sync/src/atomic.cppm | $o/core.pcm $o/sys.pcm $o/time.pcm
-  pcm = $o/sync-atomic.pcm
-build $o/sync-channel.o | $o/sync-channel.pcm: module ../packages/sync/src/channel.cppm | $o/collections.pcm $o/core.pcm $o/sync-mutex.pcm $o/time.pcm
-  pcm = $o/sync-channel.pcm
-build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-channel.pcm $o/sync-mutex.pcm $o/sync-shared.pcm
-  pcm = $o/sync.pcm
-build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
-  pcm = $o/sync-mutex.pcm
-build $o/sync-shared.cpp.o: object ../packages/sync/src/shared.cpp | $o/core.pcm $o/sync.pcm $o/sys.pcm
-build $o/sync-shared.o | $o/sync-shared.pcm: module ../packages/sync/src/shared.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm
-  pcm = $o/sync-shared.pcm
 build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/thread-pool.pcm $o/thread-start.pcm
   pcm = $o/thread.pcm
 build $o/thread-pool.cpp.o: object ../packages/thread/src/pool.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/sync.pcm $o/thread.pcm
