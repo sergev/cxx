@@ -12,12 +12,9 @@ release that others can try, then what they need every day, then packages by oth
 
 ## Stage A: First release
 
-After this, published versions never change. So everything that is hard to change comes first.
+The library is published, and its versions never change. What is missing is a tool to download, and
+a text to start with.
 
-- [ ] **A5** Publish the library to `cxxpkgs.github.io` for good, set the Git tags, and remove the
-      word "trial" there and in the documents. The trial versions 0.1.0 are replaced, for the last time.
-      Delete `index/` and `packages/` in the clone of the website first, then follow the steps of
-      "Releases" in [docs/repository.md](docs/repository.md). Then let CI run `tool/release.py check`.
 - [ ] **A7** Let CI make programs `cxx` for macOS and for Linux on x86-64 and arm64, and attach them
       to a release on GitHub, with checksums. Nobody should need to build the tool to try it.
 - [ ] **A8** Write `docs/start.md`: from an empty machine to a program with a dependency and a test.

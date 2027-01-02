@@ -5,9 +5,9 @@ and a source package format that ties the two together.
 
 > **Status: early development**, but usable on macOS and Linux. The tool builds itself, and is
 > written with the standard library, which has 25 packages. They can be downloaded from
-> <https://cxxpkgs.github.io>. This is a trial: until the first release, packages can change there
-> without a new version, and so can commands and file formats. Only the authors of this project can
-> publish there so far. [Todo.md](Todo.md) has the plan.
+> <https://cxxpkgs.github.io>, where published versions never change. Commands and file formats
+> still can. Only the authors of this project can publish there so far. [Todo.md](Todo.md) has the
+> plan.
 
 ## Overview
 
@@ -422,7 +422,7 @@ Only static files are needed, so any web server or CDN can act as a mirror.
 [tool/make-site.py](tool/make-site.py) makes them from a local repository. `cxx publish` cannot add
 to a remote repository yet; [docs/publishing.md](docs/publishing.md) has a design for that.
 
-- **Published versions never change**, from the first release on. A fix requires a new version.
+- **Published versions never change.** A fix requires a new version.
 - **Versions are yanked, not deleted.** New builds avoid a yanked version, but
   projects that already have it in `cxx.lock` continue to work.
 
@@ -451,6 +451,6 @@ These parts are finished:
 4. The tool is written with the library and builds itself.
 5. Downloads from a remote repository.
 
-Next come a first release, commands for daily work, and packages by other authors.
+Next come released programs of the tool, commands for daily work, and packages by other authors.
 [Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
 and GCC.

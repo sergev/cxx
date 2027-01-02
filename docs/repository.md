@@ -163,8 +163,7 @@ The library is at <https://cxxpkgs.github.io>, which GitHub Pages serves from th
 [cxxpkgs.github.io](https://github.com/cxxpkgs/cxxpkgs.github.io). To add packages,
 follow the steps in [Releases](#releases). All files of a commit
 appear at once, though copies in caches can be 10 minutes old. The file `.nojekyll` must
-stay, so that GitHub serves the files as they are. It is a trial: until the first release, packages
-can change there without a new version.
+stay, so that GitHub serves the files as they are.
 
 ### Downloading
 
@@ -339,12 +338,7 @@ While a build uses a member, `cxx.lock` is not changed.
 
 ## Versions of the library
 
-All library packages have the version 0.1.0 until their first release, and may still change. So
-after an update of this repository, `packages/publish.sh` can find another 0.1.0 in the local
-repository and refuse to replace it. Then delete that repository and publish again, unless it also
-contains packages of your own.
-
-From the first release on, a published version never changes, and each package has its own versions:
+A published version never changes, and each package has its own versions:
 
 - **A package gets a new version when any of its published files has changed**, also tests, comments and
   the manual, because the checksum covers all. Other packages keep theirs.
@@ -368,6 +362,11 @@ decide.
 
 Each release gets a Git tag such as `io-0.1.0`, or `cxx-0.1.0` for the tool. `packages/` has only the
 newest version of each package.
+
+Between releases, a package can change several times under the same new version. So after an update
+of this repository, `packages/publish.sh` can find other files with that version in the local
+repository, and refuse to replace them. Then delete that repository and publish again, unless it
+also contains packages of your own.
 
 ### Releases
 
