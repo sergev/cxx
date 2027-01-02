@@ -153,3 +153,13 @@ static test::Case temporary{"temporary files and directories", [] {
     test::check(fs::is_directory(kept));
     *fs::remove_tree(kept);
 }};
+
+static test::Case locks{"only one File has the lock", [] {
+    auto directory = fs::TemporaryDirectory::create();
+    String path = fs::join(directory->path(), "lock");
+    auto first = *fs::File::create(path), second = *fs::File::open(path);
+    test::check(*first.try_lock());
+    test::check(!*second.try_lock());
+    *first.close();
+    test::check(*second.try_lock());
+}};

@@ -1253,14 +1253,14 @@ test_published_library() {
     echo 'directories = ["empty"]' >workspace.toml
     expect 0 "$packages/publish.sh"
     contains "$out" "Published io 0.1.0"
-    equal "$err" ""  # all have a LICENSE
+    equal "$(grep -v "^Waiting for another cxx" <<<"$err")" ""  # all have a LICENSE
     expect 0 "$packages/publish.sh"
     contains "$out" "io 0.1.0 is already published"
     expect 0 "$cxx" new hello
     cd hello
     expect 0 "$cxx" run
     equal "$out" "Hello, world!"
-    equal "$(locked)" "alloc 0.1.1 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.0 text 0.1.0 "
+    equal "$(locked)" "alloc 0.1.1 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.1 text 0.1.0 "
     # a panic in the library names the package, and not its place in ~/.cxx
     sed -i.bak 's/^io = .*/io = "0.1"\ncore = "0.1"/' cxx.toml
     printf 'import core;\nimport io;\nint main() { core::Option<int> x; return *x; }\n' >src/main.cpp
@@ -1584,6 +1584,61 @@ EOF
     contains "$err" "AddressSanitizer: heap-use-after-free"
     contains "$err" "main.cpp:15"
     expect 0 "$cxx" run --release --sanitize thread -- fine
+}
+
+test_builds_at_once() {
+    own_home
+    package app
+    printf 'io = "0.1"\n\n[dev-dependencies]\ntest = "0.1"\n' >>app/cxx.toml
+    printf 'export module app;\nexport namespace app { int one() { return 1; } }\n' >app/src/lib.cppm
+    printf 'import app;\nimport io;\nint main() { io::println("{}", app::one()); }\n' >app/src/main.cpp
+    mkdir app/tests
+    printf 'import app;\nimport test;\nstatic test::Case one{"one", [] { test::equal(app::one(), 1); }};\n' >app/tests/one.cpp
+    cd app
+    local i pids=
+    for i in 1 2 3 4; do
+        "$cxx" run >../run$i 2>&1 &
+        pids="$pids $!"
+        "$cxx" test >../test$i 2>&1 &
+        pids="$pids $!"
+    done
+    for i in $pids; do
+        wait "$i" || fail "$(cat ../run? ../test?)"
+    done
+    for i in 1 2 3 4; do
+        equal "$(tail -1 ../run$i)" "1"
+        equal "$(tail -1 ../test$i)" "1 passed, 0 failed"
+    done
+    # None has lost what the other wrote for editors.
+    contains "$(cat build/compile_commands.json)" '"file": "tests/one.cpp"'
+    contains "$(cat build/compile_commands.json)" '"file": "src/main.cpp"'
+
+    # Somebody else builds.
+    python3 -c 'import fcntl, os, time
+file = open("build/debug/.lock")
+fcntl.flock(file, fcntl.LOCK_EX)
+open("../locked", "w")
+for i in range(600):
+    if os.path.exists("../end"):
+        break
+    time.sleep(0.05)' &
+    for i in $(seq 200); do [ -e ../locked ] || sleep 0.05; done
+    "$cxx" build >../waiting 2>&1 &
+    pids=$!
+    for i in $(seq 200); do [ -s ../waiting ] || sleep 0.05; done
+    equal "$(cat ../waiting)" "Waiting for another cxx, which uses 'build/debug'"
+    # Another directory is free.
+    expect 0 "$cxx" test
+    touch ../end
+    wait "$pids" || fail "$(cat ../waiting)"
+    contains "$(cat ../waiting)" "no work to do"
+
+    # What clean removes, others make again.
+    "$cxx" build >../one 2>&1 &
+    pids=$!
+    expect 0 "$cxx" clean
+    wait "$pids" || fail "$(cat ../one)"
+    expect 0 "$cxx" run
 }
 
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file

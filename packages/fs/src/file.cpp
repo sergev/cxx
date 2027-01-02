@@ -66,6 +66,7 @@ Result<u64> File::seek(i64 offset, SeekFrom from) {
 }
 Result<Metadata> File::metadata() const { return convert_metadata(sys::metadata(checked())); }
 Result<void> File::lock() { return convert(sys::lock(checked())); }
+Result<bool> File::try_lock() { return convert(sys::try_lock(checked())); }
 Result<void> File::set_size(u64 size) { return convert(sys::set_size(checked(), size)); }
 Result<void> File::sync() { return convert(sys::sync(checked())); }
 Result<void> File::close() {

@@ -138,6 +138,9 @@ static Vec<String> path_flags(const Vec<Package>& packages) {
 
 // For editors. One file for all kinds of builds, where clangd looks for it.
 static Result<void> write_database(Str directory, const Plan& plan, const Toolchain& toolchain) {
+    auto lock = os::lock_file(fs::join(directory, "build/.lock"));
+    if (!lock)
+        return lock.error();
     String file = fs::join(directory, "build/compile_commands.json");
     auto old = os::read_text(file);
     Str old_text = old ? old->as_str() : Str();
@@ -194,6 +197,10 @@ Result<String> build(Str directory, const BuildOptions& options) {
               .profile = options.release ? manifest.release_profile : manifest.debug_profile};
     if (auto r = os::make_directories(fs::join(directory, plan.directory)); !r)
         return r.error();
+    // Until the end of this function. Whoever started another build gets the same results later.
+    auto lock = os::lock_file(fs::join(fs::join(directory, plan.directory), ".lock"), plan.directory);
+    if (!lock)
+        return lock.error();
     if (options.goal.check)
         plan.only_checks = true;
     else if (!options.goal.example.is_empty())
@@ -251,6 +258,26 @@ Result<String> build(Str directory, const BuildOptions& options) {
     if (*status != 0)
         return Error(options.goal.check ? Str("the check failed") : Str("the build failed"));
     return plan.program.is_empty() ? String() : fs::join(directory, plan.program);
+}
+
+Result<void> clean(Str directory) {
+    String results = fs::join(directory, "build");
+    if (!fs::is_directory(results))
+        return {};
+    auto entries = os::list_directory(results);
+    if (!entries)
+        return entries.error();
+    Vec<fs::File> locks;
+    for (const fs::Entry& entry : *entries) {
+        String file = fs::join(fs::join(results, entry.name), ".lock");
+        if (!fs::exists(file))
+            continue;
+        auto lock = os::lock_file(file, fs::join("build", entry.name));
+        if (!lock)
+            return lock.error();
+        locks.push(*core::move(lock));
+    }
+    return os::remove_tree(results);
 }
 
 }  // namespace cxx

@@ -54,6 +54,8 @@ public:
     // Waits until no other program has locked the file, and locks it until it is closed. Only
     // programs that also call this are kept away.
     Result<void> lock();
+    // The same, but does not wait. Returns whether the file is locked now.
+    Result<bool> try_lock();
     // Cuts the file to this size, or adds zeros at its end. The place for reading and writing stays.
     Result<void> set_size(u64 size);
     // Waits until the contents are on the disk, so that they survive a power failure.

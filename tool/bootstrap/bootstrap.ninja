@@ -324,7 +324,7 @@ build $o/cxx.o | $o/cxx.pcm: module src/lib.cppm | $o/cxx-archive.pcm $o/cxx-bui
 build $o/cxx-lock.cpp.o: object src/lock.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm $o/toml.pcm
 build $o/cxx-lock.o | $o/cxx-lock.pcm: module src/lock.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-version.pcm
   pcm = $o/cxx-lock.pcm
-build $o/cxx-main.cpp.o: object src/main.cpp | $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/env.pcm $o/fmt.pcm $o/fs.pcm $o/io.pcm
+build $o/cxx-main.cpp.o: object src/main.cpp | $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/env.pcm $o/fmt.pcm $o/io.pcm
 build $o/cxx-manifest.cpp.o: object src/manifest.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm $o/toml.pcm
 build $o/cxx-manifest.o | $o/cxx-manifest.pcm: module src/manifest.cppm | $o/core.pcm $o/cxx-error.pcm $o/toml.pcm
   pcm = $o/cxx-manifest.pcm

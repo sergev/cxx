@@ -13,13 +13,10 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B10** Before the next release of the tool, release `alloc` 0.1.1 and `time` 0.1.1. Without
-      `alloc`, `--sanitize address` does not find mistakes with memory from the heap. Then raise the
-      requirements of the packages that use them, so that everybody gets them.
-- [ ] **B8** Lock `build/<profile>` during a build. Two at the same time, for example of an editor and
-      in a terminal, disturb each other.
-- [ ] **B9** `cxx doc`: make pages from the exported declarations and the comments above them, for
-      packages without a manual. Those of the library are written by hand.
+- [ ] **B10** Before the next release of the tool, release the packages with new versions: `alloc`,
+      `fs`, `sys` and `time`. Without `alloc` 0.1.1, `--sanitize address` does not find mistakes with
+      memory from the heap. Then raise the requirements of the packages that use them, so that
+      everybody gets them.
 
 **Done when** the tool itself is developed with an editor that completes names and shows errors, and
 no ordinary change of dependencies needs an editor.

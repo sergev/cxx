@@ -70,6 +70,8 @@ Result<void> set_executable(Str path, bool executable);
 // Waits until no other program has locked the file, and locks it until it is closed. Only
 // programs that also call this are kept away.
 Result<void> lock(Handle file);
+// The same, but does not wait. Returns whether the file is locked now.
+Result<bool> try_lock(Handle file);
 // Cuts the file to this size, or adds zeros. The place for reading and writing stays.
 Result<void> set_size(Handle file, u64 size);
 // Waits until the contents of the file are on the disk, so that they survive a power failure.

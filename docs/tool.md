@@ -43,6 +43,8 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
   `-release` added for `--release`. For `cxx check` it is `check`: this has only the compiled
   modules, and an empty `.o` for each other file without errors. With `--sanitize`, the names of the
   [sanitizers](sanitizers.md) follow.
+- `.lock` keeps two builds from using the same directory at once. The second one waits, and says so.
+  `cxx clean` waits too. Programs run without the lock.
 - The hash covers the source file, the compiler version, all flags, and the hashes of the
   imported modules. Ninja compiles a file when no result with that name exists.
 - Editing an implementation file compiles only that file. Editing a module interface or a

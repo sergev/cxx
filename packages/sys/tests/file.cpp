@@ -132,6 +132,7 @@ static test::Case links{"links, permissions and the current directory", [] {
 
     auto file = *sys::open(path, OpenMode::create_new);
     *sys::lock(file);
+    test::check(*sys::try_lock(file));  // it has the lock already
     *sys::write(file, bytes_of("x"));
     *sys::sync(file);
     *sys::close(file);

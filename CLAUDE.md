@@ -43,8 +43,6 @@ To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The 
   `tool/bootstrap/*.ninja` by hand.
 - Do not run `packages/test.sh` and `packages/test.sh --release` at the same time: the tests of
   `sys` share temporary files.
-- Two builds must not use the same `build/<profile>` at the same time, so do not run `interop.py`
-  together with `packages/test.sh --release`.
 - After changing what a package exports, change its manual `packages/<name>/README.md` too.
 - Experiments must not touch the real `~/.cxx`. Set `CXX_HOME` to a temporary directory.
 - There is no formatter or linter.

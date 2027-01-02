@@ -73,6 +73,7 @@ functions work too, such as `print`, `write_text` and `read_text`.
 | `f.metadata()` | See [below](#files-by-name) |
 | `f.set_size(size)` | Cuts the file, or adds zeros |
 | `f.lock()` | Keeps other programs away that call this too, until the file is closed |
+| `f.try_lock()` | The same without waiting: a `Result` with false if another one has the lock |
 | `f.sync()` | Waits until the contents are on the disk |
 | `f.close()` | Closes it now, and reports errors that the destructor must ignore |
 | `f.handle()` | For functions of `sys` and `process`. Still belongs to the `File` |

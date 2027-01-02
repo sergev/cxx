@@ -88,13 +88,26 @@ Result<void> make_new_directory(Str path) {
 }
 Result<String> real_path(Str path) { return explain(fs::real_path(path), "open", path); }
 
-Result<fs::File> lock_file(Str path) {
-    auto file = fs::File::open_append(path);
-    if (!file)
-        return failure("open", path, file.error());
-    if (auto r = file->lock(); !r)
-        return failure("lock", path, r.error());
-    return *core::move(file);
+Result<fs::File> lock_file(Str path, Str what) {
+    while (true) {
+        auto file = fs::File::open_append(path);
+        if (!file)
+            return failure("open", path, file.error());
+        auto locked = file->try_lock();
+        if (!locked)
+            return failure("lock", path, locked.error());
+        if (!*locked) {
+            if (!what.is_empty())
+                io::eprintln("Waiting for another cxx, which uses '{}'", what);
+            if (auto r = file->lock(); !r)
+                return failure("lock", path, r.error());
+        }
+        // The other one may have removed it.
+        if (fs::exists(path))
+            return *core::move(file);
+        if (auto r = make_directories(*fs::parent(path)); !r)
+            return r.error();
+    }
 }
 
 static process::Command command(Str program, const Vec<String>& arguments, Str directory) {

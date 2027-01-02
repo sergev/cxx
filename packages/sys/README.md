@@ -82,6 +82,7 @@ file. `standard_input`, `standard_output` and `standard_error` are always open.
 | `set_size(file, size)` | Cuts the file, or adds zeros |
 | `sync(file)` | Waits until the contents are on the disk |
 | `lock(file)` | Keeps other programs away that call this too, until the file is closed |
+| `try_lock(file)` | The same without waiting: false if another one has the lock |
 
 | `OpenMode` | |
 |---|---|

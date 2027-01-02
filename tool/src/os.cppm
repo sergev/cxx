@@ -38,8 +38,9 @@ Result<void> make_directories(Str path);
 Result<void> make_new_directory(Str path);
 // Absolute, without symbolic links, "." or "..".
 Result<String> real_path(Str path);
-// Waits until no other process has the lock, and keeps it until the result is destroyed.
-Result<fs::File> lock_file(Str path);
+// Waits until no other process has the lock, and keeps it until the result is destroyed. If it has
+// to wait, it tells the user that another cxx uses `what`, unless this is "".
+Result<fs::File> lock_file(Str path, Str what = "");
 
 // Programs. The status of one that was killed by a signal is 128 plus the number of the signal,
 // as in a shell.

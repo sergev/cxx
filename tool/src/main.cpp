@@ -3,7 +3,6 @@ import collections;
 import cxx;
 import env;
 import fmt;
-import fs;
 import io;
 
 using namespace cxx;
@@ -51,7 +50,7 @@ static Result<int> execute(const Options& options) {
         auto directory = find_package_root(current_directory());
         if (!directory)
             return directory.error();
-        if (auto r = os::remove_tree(fs::join(*directory, "build")); !r)
+        if (auto r = clean(*directory); !r)
             return r.error();
         return exit_success;
     }

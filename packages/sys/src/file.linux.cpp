@@ -148,6 +148,16 @@ Result<void> lock(Handle file) {
     return without_value(call(Call::flock, file.number, exclusive));
 }
 
+Result<bool> try_lock(Handle file) {
+    constexpr int exclusive = 2, without_waiting = 4;
+    auto locked = call(Call::flock, file.number, exclusive | without_waiting);
+    if (locked)
+        return true;
+    if (locked.error() == ErrorKind::would_block)
+        return false;
+    return locked.error();
+}
+
 Result<void> set_size(Handle file, u64 size) {
     if (size > u64(core::max_of<i64>))
         return Error(ErrorKind::invalid_input);

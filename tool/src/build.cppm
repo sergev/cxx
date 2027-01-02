@@ -19,4 +19,7 @@ struct BuildOptions {
 // or "" if the package is only a library.
 Result<String> build(Str directory, const BuildOptions& options);
 
+// Removes the results of all builds of the package. Waits for those that are running.
+Result<void> clean(Str directory);
+
 }  // namespace cxx
