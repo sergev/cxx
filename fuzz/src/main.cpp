@@ -91,6 +91,45 @@ static void try_url(Str text) {
     }
 }
 
+// The first 8 bytes are a moment, whose lowest bit chooses between a file and a rule.
+static void try_zone(Span<const u8> data) {
+    if (data.size() < 8)
+        return;
+    core::u64 bits = 0;
+    for (u8 byte : data.slice(0, 8))
+        bits = bits << 8 | byte;
+    data = data.slice_from(8);
+    time::Zone zone;
+    if (bits % 2 == 0) {
+        auto file = time::Zone::from_tzif(data);
+        if (!file)
+            return;
+        zone = *core::move(file);
+    } else {
+        auto text = text::as_utf8(data);
+        if (!text)
+            return;
+        auto rule = time::Zone::parse(*text);
+        if (!rule)
+            return;
+        zone = *core::move(rule);
+    }
+    auto moment = time::Timestamp::from_unix_nanoseconds(static_cast<core::i64>(bits));
+    for (int i = 0; i < 5; i++) {
+        const auto local = zone.at(moment);
+        check(local.to_timestamp() == moment, "the local time is another moment");
+        if (auto moments = zone.moments_of(local.date(), local.time())) {
+            check(moments->kind != time::LocalMoments::Kind::skipped, "a time that exists is skipped");
+            check(moments->earlier <= moment && moment <= moments->later, "the moment is not found again");
+        }
+        auto next = zone.next_change(moment);
+        if (!next)
+            break;
+        check(*next > moment, "the next change is not later");
+        moment = *next;
+    }
+}
+
 static void try_http(Span<const u8> data) {
     const x509::Roots roots;
     http::Options options;
@@ -342,7 +381,8 @@ int main(int argc, char** argv) {
     };
     const Target targets[] = {
         {"json", with_text<try_json>},      {"toml", with_text<try_toml>},
-        {"url", with_text<try_url>},        {"http", with_bytes<try_http>},
+        {"zone", with_bytes<try_zone>},     {"url", with_text<try_url>},
+        {"http", with_bytes<try_http>},
         {"zlib", with_bytes<try_zlib>},     {"x509", with_bytes<try_x509>},
         {"crypto", with_bytes<try_crypto>}, {"tls", with_bytes<try_tls>},
         {"archive", with_bytes<try_archive>},

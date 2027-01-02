@@ -15,7 +15,6 @@ therefore a wider library. Packages by others come last.
 
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
-- [ ] **E2** `time`: the local time, and the rules for summer time.
 - [ ] **E3** A package for command-line options, with help text.
 - [ ] **E4** A package for regular expressions, whose time grows only linearly with the text.
 - [ ] **E5** `thread` and `sync`: a pool of threads, channels, and read-write locks.

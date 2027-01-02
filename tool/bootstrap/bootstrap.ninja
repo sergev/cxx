@@ -136,8 +136,11 @@ build $o/time-date.o | $o/time-date.pcm: module ../packages/time/src/date.cppm |
 build $o/time-duration.cpp.o: object ../packages/time/src/duration.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
 build $o/time-duration.o | $o/time-duration.pcm: module ../packages/time/src/duration.cppm | $o/core.pcm $o/fmt.pcm
   pcm = $o/time-duration.pcm
-build $o/time.o | $o/time.pcm: module ../packages/time/src/lib.cppm | $o/time-clock.pcm $o/time-date.pcm $o/time-duration.pcm
+build $o/time.o | $o/time.pcm: module ../packages/time/src/lib.cppm | $o/time-clock.pcm $o/time-date.pcm $o/time-duration.pcm $o/time-zone.pcm
   pcm = $o/time.pcm
+build $o/time-zone.cpp.o: object ../packages/time/src/zone.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/sys.pcm $o/text.pcm $o/time.pcm
+build $o/time-zone.o | $o/time-zone.pcm: module ../packages/time/src/zone.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm $o/time-clock.pcm $o/time-date.pcm $o/time-duration.pcm
+  pcm = $o/time-zone.pcm
 build $o/fs-directory.cpp.o: object ../packages/fs/src/directory.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/fs.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
 build $o/fs-directory.o | $o/fs-directory.pcm: module ../packages/fs/src/directory.cppm | $o/collections.pcm $o/core.pcm $o/fs-file.pcm $o/fs-path.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/fs-directory.pcm

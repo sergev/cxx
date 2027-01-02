@@ -51,6 +51,9 @@ public:
     // east of Greenwich.
     DateTime to_utc() const;
     DateTime with_offset(core::i32 minutes) const;
+    // The same by the clock of the user, or in UTC if nobody knows it. Finds the time zone only
+    // once. For more, see `Zone::local`.
+    DateTime to_local() const;
 
     friend constexpr Duration operator-(Timestamp a, Timestamp b) {
         return nanoseconds(a.time_) - nanoseconds(b.time_);

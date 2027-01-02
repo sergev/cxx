@@ -8,10 +8,14 @@
 // There are three kinds of points in time. An `Instant` is good for measuring, a `Timestamp`
 // for storing when something happened, and a `DateTime` for people.
 //
-// Days have 86400 seconds here, as in nearly all computers: leap seconds do not exist. The rules
-// of time zones are not part of this package, only fixed differences from UTC.
+// Days have 86400 seconds here, as in nearly all computers: leap seconds do not exist. The
+// system knows the rules of time zones, and `Zone` reads them:
+//
+//     auto zone = time::Zone::find("Europe/Berlin");
+//     io::println("{}", zone->at(time::Timestamp::now()));
 export module time;
 
 export import :duration;
 export import :clock;
 export import :date;
+export import :zone;

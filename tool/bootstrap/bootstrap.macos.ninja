@@ -91,6 +91,8 @@ build $o/cxx: link $
     $o/time-duration.cpp.o $
     $o/time-duration.o $
     $o/time.o $
+    $o/time-zone.cpp.o $
+    $o/time-zone.o $
     $o/fs-directory.cpp.o $
     $o/fs-directory.o $
     $o/fs-file.cpp.o $

@@ -20,7 +20,7 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 build = here / "build"
 tree = build / "tree"  # a copy of the sources, with some changes
-targets = ["json", "toml", "url", "http", "zlib", "x509", "crypto", "tls", "archive", "tool"]
+targets = ["json", "toml", "zone", "url", "http", "zlib", "x509", "crypto", "tls", "archive", "tool"]
 
 
 # The copy
@@ -192,6 +192,12 @@ def seeds():
             b"HTTP/1.1 302 Found\r\nLocation: /b?c\r\nContent-Length: 4\r\n\r\ngoneHTTP/1.1 308 Moved\r\nLocation: http://x/../d\r\n\r\n\xffHTTP/1.1 200 OK\r\nConnection: close\r\n\r\nx",
             b"HTTP/1.1 100 Continue\r\nA: b\r\n\r\nHTTP/1.1 103 Early\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"]):
         yield "http", str(number), text
+    times = b"\x80\0\0\0" + b"\0\0\0\0", b"\xff" * 7 + b"\0" + b"\0" * 8
+    for number, rule in enumerate([b"CET-1CEST,M3.5.0,M10.5.0/3", b"<-02>2<-01>,M3.5.0/-1,M10.5.0/0", b"XXX3EDT4,0/0,J365/23", b"EST5EDT", b""]):
+        file = b"".join(b"TZif2" + bytes(15) + b"".join(n.to_bytes(4, "big") for n in (0, 0, 0, 2, 2, 8)) + time + b"\1\0" +
+                        b"\0\0\x0c\x88\0\0" + b"\0\0\x1c\x20\1\4" + b"LMT\0SUM\0" for time in times)
+        yield "zone", f"file-{number}", b"\0" * 8 + file + b"\n" + rule + b"\n"
+        yield "zone", f"rule-{number}", b"\1" * 8 + rule
     packer = zlib.compressobj(9, zlib.DEFLATED, 31)
     packed = packer.compress(b"hello " * 50) + packer.flush()
     for number, (size, body) in enumerate([(b"Content-Length: %d" % len(packed), packed),
@@ -232,6 +238,7 @@ def seeds():
 
 
 words = {
+    "zone": ["TZif2", "M3.5.0", ",M10.5.0/3", ",J60", "<+03>-3", "/-1", ":30"],
     "json": ['{"', '":', "[]", "{}", "null", "true", "\\\\u", "\\\\ud800", "1e5"],
     "toml": ["[[", "]]", '\\"\\"\\"', "'''", "0x", "1979-05-27T07:32:00Z", "inf", " = ", "\\\\\\x0a", "\\\\U", "{", "\\x0d\\x0a"],
     "http": ["HTTP/1.1 200 OK\\x0d\\x0a", "Content-Length: ", "Transfer-Encoding: chunked\\x0d\\x0a", "Location: ", "\\x0d\\x0a\\x0d\\x0a", "Connection: close", "Content-Encoding: gzip\\x0d\\x0a"],
