@@ -1,4 +1,5 @@
-// Package `http`: getting files from web servers, with HTTP/1.1 (RFC 9112) and with or without TLS.
+// Package `http`: getting files from web servers, and sending requests to them, with HTTP/1.1
+// (RFC 9112) and with or without TLS.
 //
 //     http::Client client;
 //     text::String page;
@@ -14,13 +15,18 @@
 //     http::Request request{.url = address, .headers = headers};
 //     client.get(request, writer, [](const http::Response& r) { return r.status == 200; });
 //
+// `send` is for all other methods:
+//
+//     client.send({.url = address, .method = "PUT", .body = core::bytes_of(text)}, writer);
+//
 // Follows redirections, but never from https:// to http://. Uses a proxy if the usual environment
-// variables name one; see `Client`. Other methods than GET, compression, cookies and HTTP/2 are not
-// supported.
+// variables name one; see `Client`. Cookies and HTTP/2 are not supported, and a request is in memory
+// as a whole.
 export module http;
 
 export import :error;
 export import :url;
 import :proxy;
 import :connection;
+import :body;
 export import :client;

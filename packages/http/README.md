@@ -1,6 +1,7 @@
 # http
 
-Getting files from web servers, with HTTP/1.1, and with or without TLS.
+Getting files from web servers, and sending requests to them, with HTTP/1.1, and with or
+without TLS.
 
 ```toml
 [dependencies]
@@ -34,16 +35,16 @@ int show_page() {
 
 | Name | What it is |
 |---|---|
-| [`Client`](#client) | Gets files, and keeps its connection for the next one |
-| [`Options`](#options) | Limits for size and time |
-| [`Request`](#request) | An address with headers |
+| [`Client`](#client) | Gets files, sends requests, and keeps its connection for the next one |
+| [`Options`](#options) | Limits for size and time, and compression |
+| [`Request`](#request) | An address with headers, a method and a body |
 | [`Response`](#response) | What the server says |
 | [`Url`](#url) | An address in its parts |
 | [`Error`](#error) | Why there is no answer |
 
 - Certificates are checked, and nothing can turn this off.
 - Redirections are followed, but never from `https://` to `http://`.
-- **Not supported:** other methods than GET, compression, cookies and HTTP/2.
+- **Not supported:** cookies, HTTP/2, and requests that are too large for the memory.
 
 ## `Client`
 
@@ -51,11 +52,12 @@ int show_page() {
 |---|---|
 | `Client()`, `Client(options)` | |
 | `c.get(url, output)` | Writes the file to an `io::Writer`, and returns a `Result` with the `Response` |
-| `c.get(request, output)` | The same with headers |
-| `c.get(request, output, accept)` | First shows the response to the function. If that returns false, nothing is written |
+| `c.send(request, output)` | The same with headers, any method, and a body |
+| `c.send(request, output, accept)` | First shows the response to the function. If that returns false, nothing is written |
+| `c.get(request, output)`, `c.get(request, output, accept)` | The same as `send`. Panic if the method is not `GET`, or if there is a body |
 
 **Every status is a success here**, also 404. Then the output gets what the server says about it.
-After an error, the output can have a part of the file.
+After an error, the output can have a part of the file. At the end, the output is flushed.
 
 Use one `Client` for several files from the same server, and another one for each thread. This
 writes a file only if the server has it:
@@ -79,6 +81,33 @@ bool download(http::Client& client, core::Str url, core::Str path) {
 }
 ```
 
+### Sending
+
+```cpp
+import core;
+import http;
+import io;
+import text;
+
+bool add_note(http::Client& client, core::Str note) {
+    const http::Request::Header headers[] = {{"Content-Type", "text/plain; charset=utf-8"}};
+    text::String answer;
+    io::StringWriter writer(answer);
+    auto response = client.send({.url = "https://example.com/notes",
+                                 .headers = headers,
+                                 .method = "POST",
+                                 .body = core::bytes_of(note)}, writer);
+    return response && response->status == 201;
+}
+```
+
+- **After a redirection** with status 303, and for `POST` also with 301 and 302, the client asks the
+  next address with `GET` and without the body. Otherwise it sends the same again.
+- **If the connection is lost**, the server may have done what it was asked for, or not. The client
+  tries again by itself only if the connection was an old one, and the method is `GET`, `HEAD`,
+  `PUT`, `DELETE`, `OPTIONS` or `TRACE`, where twice is the same as once.
+- The answer to `HEAD` has no file. `expected_size` tells how large it would be.
+
 ### Proxies
 
 The environment can name a proxy, as for `curl`: `https_proxy` and `http_proxy`, or `all_proxy` for
@@ -95,23 +124,37 @@ that need none, separated by commas.
 | `connect_timeout` | 10 s | For reaching the server, until the request can be sent |
 | `progress_timeout`, `progress_bytes` | 30 s, 30 KiB | Gives up if fewer bytes arrive in this time |
 | `user_agent` | `cxx-http/0.1` | |
+| `compression` | `false` | Asks servers to compress files with gzip, and decompresses them |
 
 ```cpp
 http::Client client({.size_limit = 10'000'000, .connect_timeout = time::seconds(3)});
 ```
 
+With `compression`:
+
+- `size_limit` is for the decompressed file. Set one, because a small answer can become a very large
+  file.
+- `expected_size` is not known if the file was compressed.
+- A request with its own `Accept-Encoding` or `Range` gets the file as the server sends it.
+
 ## `Request`
 
-Has a `url` and a list of `headers`. Each `Header` has a `name` and a `value`:
+| Member | Default | |
+|---|---|---|
+| `url` | | |
+| `headers` | None | A list of `Header`, each with a `name` and a `value` |
+| `method` | `"GET"` | Any, in capital letters, except `CONNECT` |
+| `body` | Empty | The bytes to send. `core::bytes_of(text)` makes them from text |
+
 
 ```cpp
 const http::Request::Header headers[] = {{"Range", "bytes=1000-"}};
 http::Request request{.url = "https://example.com/file", .headers = headers};
 ```
 
-They replace the usual `User-Agent` and `Accept`. Headers that belong to the connection, such as
-`Host`, are an error. `Authorization` and `Cookie` are not sent to another server after a
-redirection.
+The headers replace the usual `User-Agent` and `Accept`. Those that belong to the connection, such
+as `Host` and `Content-Length`, are an error. `Authorization` and `Cookie` are not
+sent to another server after a redirection.
 
 ## `Response`
 
@@ -122,7 +165,7 @@ redirection.
 | `r.size` | How many bytes were written |
 | `r.expected_size` | An `Option` with the size of the file, if the server says it before |
 | `r.header(name)` | An `Option` with the value of a header. Small and large letters are the same |
-| `r.headers` | All of them, as a `Vec` of `Header` with a `name` and a `value` |
+| `r.headers` | All of them as they were sent, as a `Vec` of `Header` with a `name` and a `value` |
 
 ## `Url`
 
@@ -158,7 +201,7 @@ Has a `kind`, a `description`, a `message()` and `clone()`. `Result<T>` is
 
 | `ErrorKind` | |
 |---|---|
-| `invalid_url`, `invalid_header` | The request is wrong, or not supported |
+| `invalid_url`, `invalid_header`, `invalid_method` | The request is wrong, or not supported |
 | `no_connection`, `connection_lost`, `timed_out` | The server cannot be reached, or is gone, or too slow |
 | `certificate` | The server has not proved who it is |
 | `insecure` | No secure connection is possible for another reason |

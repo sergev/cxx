@@ -275,7 +275,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`json`](packages/json/README.md) | Reading and writing JSON | `collections`, `fmt` |
 | [`toml`](packages/toml/README.md) | Reading configuration files in TOML | `collections`, `time` |
 | [`tls`](packages/tls/README.md) | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
-| [`http`](packages/http/README.md) | Getting files from web servers | `tls`, `net` |
+| [`http`](packages/http/README.md) | Getting files from web servers, and sending requests to them | `tls`, `net`, `zlib` |
 | [`test`](packages/test/README.md) | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that

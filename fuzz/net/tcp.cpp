@@ -23,6 +23,8 @@ Result<TcpStream> TcpStream::connect(const SocketAddress&, Option<Duration>) {
 
 // The sizes of the pieces change, but are always the same for the same data.
 Result<usize> TcpStream::read(Span<u8> buffer) {
+    if (!waits_ && !rest_.is_empty())  // it arrives only when it is needed
+        return io::Error(sys::Error(io::ErrorKind::timed_out));
     const usize wanted = rest_.size() % 3 == 0 ? rest_.size() : 1 + rest_.size() % 50;
     const usize size = core::min(core::min(wanted, buffer.size()), rest_.size());
     __builtin_memcpy(buffer.data(), rest_.data(), size);

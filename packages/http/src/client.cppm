@@ -1,4 +1,4 @@
-// Getting files.
+// Getting files, and sending requests.
 export module http:client;
 
 import core;
@@ -16,6 +16,7 @@ class Connection;
 export namespace http {
 
 using collections::Vec;
+using core::Location;
 
 struct Options {
     // Who may say that a server is the right one. Several clients can share them. Without this, the
@@ -31,6 +32,10 @@ struct Options {
     time::Duration progress_timeout = time::seconds(30);
     u64 progress_bytes = 30 * 1024;
     Str user_agent = "cxx-http/0.1";
+    // Asks servers to compress files with gzip, and decompresses them. Not for requests that have
+    // "Accept-Encoding" or "Range" themselves. The size of a compressed file is not known before, and
+    // `size_limit` is for the decompressed one. Set it: a small answer can become a very large file.
+    bool compression = false;
 };
 
 struct Request {
@@ -42,6 +47,11 @@ struct Request {
     // belong to the connection, such as "Host", are an error. "Authorization" and "Cookie" are not sent
     // to another server if this one redirects to it.
     Span<const Header> headers{};
+    // Such as "POST", "PUT", "DELETE" or "HEAD", in capital letters. Everything except "CONNECT" is
+    // possible.
+    Str method = "GET";
+    // What is sent to the server. The header "Content-Type" should say what it is.
+    Span<const u8> body{};
 };
 
 struct Response {
@@ -52,7 +62,7 @@ struct Response {
     String url;      // where it was found, after all redirections
     u64 size = 0;    // of what was written
     Option<u64> expected_size{};  // of the file, if the server says it before
-    Vec<Header> headers{};
+    Vec<Header> headers{};        // as they were sent, also if the file was decompressed
 
     // The value of the first header with this name. Small and large letters are the same.
     Option<Str> header(Str name) const;
@@ -75,20 +85,36 @@ public:
     Client& operator=(Client&& other);
     ~Client();
 
-    // Writes the file to `output`. Any status is a success here; then the output gets what the server
-    // says about it. After an error the output can have a part of the file.
-    Result<Response> get(Str url, io::Writer& output) { return get(Request{url}, output); }
-    Result<Response> get(const Request& request, io::Writer& output);
-    // The same, but first shows the response, whose `size` is still 0. If the function returns false,
-    // nothing is written, and the result is the response as it was. Redirections are not shown.
+    // Writes the file to `output`, and flushes it. Any status is a success here; then the output gets
+    // what the server says about it. After an error the output can have a part of the file.
+    Result<Response> get(Str url, io::Writer& output) { return send({.url = url}, output); }
+    // The same as `send`. Panics if the request has another method, or a body.
     Result<Response> get(const Request& request, io::Writer& output,
-                         core::FunctionRef<bool(const Response&)> accept);
+                         Location at = Location::here());
+    Result<Response> get(const Request& request, io::Writer& output,
+                         core::FunctionRef<bool(const Response&)> accept,
+                         Location at = Location::here());
+
+    // Sends a request with any method, and writes the answer to `output` in the same way.
+    //
+    // A redirection with status 303, and for "POST" also 301 and 302, is followed with "GET" and
+    // without the body. With the others, the next server gets the same method and body.
+    //
+    // If the connection is lost, the server may have done what it was asked for. Only requests
+    // that can be repeated without harm are sent again, and only if the connection was an old one.
+    Result<Response> send(const Request& request, io::Writer& output);
+    // First shows the response, whose `size` is still 0. If the function returns false, nothing is
+    // written, and the result is the response as it was. Redirections are not shown.
+    Result<Response> send(const Request& request, io::Writer& output,
+                          core::FunctionRef<bool(const Response&)> accept);
 
 private:
     struct Head;
-    Result<Response> get_one(const Url& url, Str headers, io::Writer& output,
-                             core::FunctionRef<bool(const Response&)> accept, String& location);
-    Result<Head> ask(const Url& url, Str headers);
+    struct Message;
+    Result<Message> make_message(const Request& request, bool has_secrets, bool has_body) const;
+    Result<Response> send_one(const Url& url, const Message& message, io::Writer& output,
+                              core::FunctionRef<bool(const Response&)> accept, String& location);
+    Result<Head> ask(const Url& url, const Message& message);
     Result<u64> read_body(const Head& head, io::Writer& output, u64 limit);
 
     Options options_;

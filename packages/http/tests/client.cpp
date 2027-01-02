@@ -9,9 +9,10 @@ import test;
 import text;
 import thread;
 import time;
+import zlib;
 
 using collections::Vec;
-using core::Str, core::u8, core::usize;
+using core::Option, core::Span, core::Str, core::u8, core::usize;
 using http::ErrorKind;
 using text::String;
 
@@ -58,6 +59,12 @@ private:
                 }
                 if (request.is_empty())
                     break;
+                if (auto size = text::split_once(request, "\nContent-Length: ")) {
+                    Str number = text::split_once(size->after, "\n")->before;
+                    Vec<u8> body = Vec<u8>::filled(*text::parse<usize>(number), 0);
+                    (void)reader.read_exact(body);
+                    request.append(String::from_utf8_lossy(body));
+                }
                 requests.push(core::move(request));
                 Str answer = answers_[next++];
                 bool closes = false;
@@ -320,4 +327,251 @@ static test::Case failures{"no connection", [] {
     Server server{"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"};
     Full full;
     test::check(client.get(server.address("/"), full).error().kind == ErrorKind::output);
+}};
+
+static test::Case methods{"methods and bodies", [] {
+    Str empty = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+    Server server{"HTTP/1.1 201 Created\r\nContent-Length: 2\r\n\r\nok",
+                  "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n",
+                  "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n", empty, empty, empty, empty};
+    http::Client client(options());
+    String file, address = server.address("/a");
+    io::StringWriter writer(file);
+    const http::Request::Header list[] = {{"Content-Type", "text/plain"}};
+    auto response = client.send(
+        {.url = address, .headers = list, .method = "POST", .body = core::bytes_of("a\n\nb")}, writer);
+    test::equal(response->status, 201);
+    test::equal(file, "ok");
+    // The size is that of the file, which does not come, so that it can be over the limit.
+    response = client.send({.url = address, .method = "HEAD"}, writer);
+    test::check(response->expected_size == 1000u && response->size == 0);
+    // The connection is still good, also if nobody wants the answer.
+    response = client.send({.url = address, .method = "HEAD"}, writer,
+                           [](const http::Response&) { return false; });
+    test::check(!response->expected_size);
+    for (Str method : std::initializer_list<Str>{"PUT", "DELETE", "x-Own"})
+        test::equal(client.send({.url = address, .method = method}, writer)->status, 200);
+    const String large = repeat("0123456789", 300000);
+    test::equal(client.send({.url = address, .method = "PATCH", .body = core::bytes_of(large)},
+                            writer)->status, 200);
+    const auto& requests = server.finish();
+    test::equal(server.connections, 1);
+    test::check(text::starts_with(requests[0], "POST /a HTTP/1.1\n"));
+    test::check(text::ends_with(requests[0], "\nContent-Type: text/plain\nUser-Agent: cxx-http/0.1\n"
+                                             "Accept: */*\nContent-Length: 4\na\n\nb"));
+    test::check(text::starts_with(requests[1], "HEAD /a HTTP/1.1\n"));
+    test::check(text::contains(requests[3], "\nContent-Length: 0\n"));
+    test::check(text::starts_with(requests[4], "DELETE "));
+    test::check(!text::contains(requests[4], "Content-Length"));
+    test::check(text::starts_with(requests[5], "x-Own "));
+    test::check(text::ends_with(requests[6], text::concat("\nContent-Length: 3000000\n", large)));
+
+    for (Str method : std::initializer_list<Str>{"", "A B", "GET\r\n", "CONNECT", "connect"}) {
+        auto r = client.send({.url = address, .method = method}, writer);
+        test::check(!r && r.error().kind == ErrorKind::invalid_method);
+    }
+    test::panics([&] { (void)client.get({.url = address, .method = "PUT"}, writer); });
+    test::panics([&] { (void)client.get({.url = address, .body = core::bytes_of("x")}, writer); });
+}};
+
+static test::Case redirected{"redirections of other methods", [] {
+    struct {
+        int status;
+        Str method, next;
+        bool has_body;
+    } cases[] = {
+        {301, "POST", "GET", false}, {302, "POST", "GET", false},  {303, "POST", "GET", false},
+        {307, "POST", "POST", true}, {308, "POST", "POST", true},  {301, "PUT", "PUT", true},
+        {302, "PUT", "PUT", true},   {303, "PUT", "GET", false},   {303, "HEAD", "HEAD", true},
+        {302, "HEAD", "HEAD", true}, {302, "PATCH", "PATCH", true},
+    };
+    for (auto& [status, method, next, has_body] : cases) {
+        String moved = fmt::format("HTTP/1.1 {} Moved\r\nLocation: /b\r\nContent-Length: 0\r\n\r\n", status);
+        Server server{moved, moved, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"};
+        http::Client client;
+        String file;
+        io::StringWriter writer(file);
+        const http::Request::Header list[] = {{"content-type", "a/b"}, {"A", "b"}};
+        test::equal(client.send({.url = server.address("/a"), .headers = list, .method = method,
+                                 .body = core::bytes_of("body")}, writer)->status, 200);
+        const auto& requests = server.finish();
+        for (usize i : {1, 2}) {
+            test::check(text::starts_with(requests[i], text::concat(next, " /b ")));
+            test::check(text::contains(requests[i], "\nA: b\n"));
+            test::equal(text::ends_with(requests[i], "\nContent-Length: 4\nbody"), has_body);
+            test::equal(text::contains(requests[i], "ontent-"), has_body);
+            test::equal(text::contains(requests[i], "content-type"), has_body);
+        }
+    }
+}};
+
+static test::Case repeating{"what is sent again", [] {
+    Str answer = "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx";
+    Str last = "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nxCLOSE";
+    // The server has ended the connection before the request, so a new one is made at once.
+    {
+        Server server{last, answer};
+        http::Client client;
+        String file;
+        io::StringWriter writer(file);
+        for (int i = 0; i < 2; i++) {
+            test::check(bool(client.send({.url = server.address("/"), .method = "POST"}, writer)));
+            time::sleep(time::milliseconds(20));
+        }
+        test::equal(server.finish().size(), 2u);
+        test::equal(server.connections, 2);
+    }
+    // It ends the connection after the request. Who knows what it has done?
+    for (bool is_repeatable : {false, true}) {
+        Server server{answer, "CLOSE", answer};
+        http::Client client;
+        String file;
+        io::StringWriter writer(file);
+        const String address = server.address("/");
+        test::check(bool(client.get(address, writer)));
+        auto response = client.send({.url = address, .method = is_repeatable ? Str("PUT") : Str("POST")}, writer);
+        test::equal(bool(response), is_repeatable);
+        if (!response) {
+            test::check(response.error().kind == ErrorKind::connection_lost);
+            test::check(bool(client.get(address, writer)));
+        }
+        test::equal(server.finish().size(), 3u);
+    }
+}};
+
+// An answer with a body of any bytes.
+static Vec<u8> answer_with(Str headers, Span<const u8> body, bool is_chunked = false) {
+    Vec<u8> result;
+    auto add = [&](Span<const u8> data) {
+        for (u8 byte : data)
+            result.push(byte);
+    };
+    add(core::bytes_of(Str("HTTP/1.1 200 OK\r\n")));
+    add(core::bytes_of(headers));
+    if (is_chunked) {  // one byte in each part
+        add(core::bytes_of(Str("Transfer-Encoding: chunked\r\n\r\n")));
+        for (u8 byte : body) {
+            add(core::bytes_of(Str("1\r\n")));
+            result.push(byte);
+            add(core::bytes_of(Str("\r\n")));
+        }
+        add(core::bytes_of(Str("0\r\n\r\n")));
+    } else {
+        add(core::bytes_of(fmt::format("Content-Length: {}\r\n\r\n", body.size())));
+        add(body);
+    }
+    return result;
+}
+
+static Str as_text(const Vec<u8>& bytes) {
+    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+}
+
+static Vec<u8> gzip(Str text) {
+    return zlib::compress(core::bytes_of(text), {.format = zlib::Format::gzip});
+}
+
+static test::Case compression{"compressed answers", [] {
+    const String text = repeat("h\u00e9llo \U0001f600 ", 5000);
+    const Vec<u8> packed = gzip(text), empty = gzip("");
+    Vec<u8> twice = packed.clone();
+    for (u8 byte : packed)
+        twice.push(byte);
+    struct {
+        Vec<u8> answer;
+        String file;
+    } cases[] = {
+        {answer_with("Content-Encoding: gzip\r\n", packed), text.clone()},
+        {answer_with("content-encoding: X-GZIP\r\n", packed, true), text.clone()},
+        {answer_with("Content-Encoding: gzip\r\n", twice), repeat(text, 2)},
+        {answer_with("Content-Encoding: gzip\r\n", empty), String()},
+        {answer_with("Content-Encoding: gzip\r\n", {}), String()},
+        {answer_with("Content-Encoding: gzip\r\n", {}, true), String()},
+        {answer_with("Content-Encoding: identity\r\n", core::bytes_of(text)), text.clone()},
+        {answer_with("", core::bytes_of(text)), text.clone()},
+    };
+    for (auto& [answer, expected] : cases) {
+        Server server{as_text(answer), as_text(answer)};
+        http::Client client({.compression = true});
+        for (int i = 0; i < 2; i++) {  // the connection stays good
+            String file;
+            io::StringWriter writer(file);
+            auto response = client.get(server.address("/"), writer);
+            test::check(bool(response));
+            test::check(file == expected && response->size == expected.size());
+            const auto coding = response->header("Content-Encoding");
+            if (coding && *coding != "identity")
+                test::check(!response->expected_size);
+        }
+        test::check(text::ends_with(server.finish()[0], "\nAccept: */*\nAccept-Encoding: gzip\n"));
+        test::equal(server.connections, 1);
+    }
+}};
+
+static test::Case raw{"compression that nobody has asked for", [] {
+    const Vec<u8> answer = answer_with("Content-Encoding: gzip\r\n", core::bytes_of("raw"));
+    for (bool is_on : {false, true}) {
+        for (Str name : std::initializer_list<Str>{"Range", "accept-encoding"}) {
+            Server server{as_text(answer)};
+            http::Client client({.compression = is_on});
+            String file;
+            io::StringWriter writer(file);
+            const http::Request::Header list[] = {{name, "x"}};
+            auto response = client.get({.url = server.address("/"), .headers = {list, is_on ? 1u : 0u}}, writer);
+            test::equal(file, "raw");
+            test::check(response->expected_size == 3u);
+            test::check(!text::contains(server.finish()[0], "gzip"));
+        }
+    }
+}};
+
+static test::Case damaged{"damaged and too large compressed answers", [] {
+    const Vec<u8> packed = gzip(repeat("x", 100)), large = gzip(repeat("x", 101)), huge = gzip(repeat("x", 5'000'000));
+    Vec<u8> wrong = packed.clone(), rest = packed.clone();
+    wrong[packed.size() - 5] ^= 1;  // the checksum
+    rest.push('x');
+    // Parts that are stored and have nothing in them, without an end.
+    Vec<u8> nothing;
+    for (u8 byte : packed.slice(0, 10))
+        nothing.push(byte);
+    for (int i = 0; i < 1000; i++)
+        for (u8 byte : {0, 0, 0, 0xff, 0xff})
+            nothing.push(byte);
+    Str gzip_header = "Content-Encoding: gzip\r\n";
+    struct {
+        Vec<u8> answer;
+        Option<ErrorKind> kind;
+    } cases[] = {
+        {answer_with(gzip_header, packed), core::none},
+        {answer_with(gzip_header, large), ErrorKind::too_large},
+        {answer_with(gzip_header, huge, true), ErrorKind::too_large},
+        {answer_with(gzip_header, nothing), ErrorKind::too_large},
+        {answer_with(gzip_header, nothing, true), ErrorKind::too_large},
+        {answer_with(gzip_header, wrong), ErrorKind::protocol},
+        {answer_with(gzip_header, rest), ErrorKind::connection_lost},
+        {answer_with(gzip_header, packed.slice(0, packed.size() - 1)), ErrorKind::connection_lost},
+        {answer_with(gzip_header, core::bytes_of("plain text")), ErrorKind::protocol},
+        {answer_with("Content-Encoding: br\r\n", packed), ErrorKind::protocol},
+        {answer_with("Content-Encoding: gzip, gzip\r\n", packed), ErrorKind::protocol},
+        {answer_with("Content-Encoding: gzip\r\nContent-Encoding: gzip\r\n", packed), ErrorKind::protocol},
+    };
+    for (auto& [answer, kind] : cases) {
+        Server server{as_text(answer)};
+        http::Options with = options();
+        with.compression = true;
+        String file;
+        io::StringWriter writer(file);
+        auto response = http::Client(with).get(server.address("/"), writer);
+        test::check(response ? !kind : kind == response.error().kind);
+        test::check(file.size() <= 100);
+        server.finish();
+    }
+}};
+
+static test::Case incomplete{"a text that ends within a character", [] {
+    Server server{"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\na\xc3"};
+    http::Client client;
+    String file;
+    io::StringWriter writer(file);
+    test::check(client.get(server.address("/"), writer).error().kind == ErrorKind::output);
 }};

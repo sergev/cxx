@@ -96,12 +96,14 @@ static void try_http(Span<const u8> data) {
     http::Options options;
     options.roots = &roots;
     options.size_limit = 5000;
+    options.compression = data.size() % 2 == 0;
+    const Str method = data.size() % 5 == 0 ? Str("HEAD") : data.size() % 5 == 1 ? Str("POST") : Str("GET");
     http::Client client(options);
     net::set_answers(data);
     for (int i = 0; i < 2; i++) {
         Vec<u8> file;
         Collector writer(file);
-        auto response = client.get("http://example.com/a/b", writer);
+        auto response = client.send({.url = "http://example.com/a/b", .method = method}, writer);
         check(file.size() <= options.size_limit, "the file is too large");
         if (response)
             check(response->size == file.size(), "the size is wrong");

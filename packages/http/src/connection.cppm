@@ -32,6 +32,9 @@ public:
     io::Result<usize> write(Span<const u8> data) override;
     // From now on, only the speed matters.
     void start_transfer();
+    // Whether the connection still exists, and nothing has arrived. Otherwise it cannot be used
+    // again, because this may have taken a byte.
+    bool is_idle();
     // Whether the last error came from here.
     bool is_slow() const { return is_slow_; }
 
@@ -55,7 +58,7 @@ public:
         : stream_(core::move(stream), limits, deadline) {}
     Connection(const Connection&) = delete;
 
-    http::Result<void> send(Str text);
+    http::Result<void> send(Str text, Span<const u8> body = {});
     // A line without its end. Valid until the next call. All lines together can have as many bytes as
     // `start_lines` allows.
     http::Result<Str> read_line();
@@ -64,8 +67,9 @@ public:
     http::Result<Span<const u8>> read_some(u64 limit);
     void start_transfer() { stream_.start_transfer(); }
 
-    // Whether there is something that nobody has asked for.
-    bool has_rest() const { return start_ != end_; }
+    // Whether it can be used for another request. If not, it must not be used at all. There may be
+    // something that nobody has asked for, or the server has ended it in the meantime.
+    bool is_reusable() { return start_ == end_ && stream_.is_idle(); }
     // Whether anything has arrived since the last call of `send`.
     bool has_answer() const { return has_answer_; }
 

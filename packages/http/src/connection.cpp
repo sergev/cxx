@@ -56,6 +56,13 @@ void Watched::start_transfer() {
     count_ = 0;
 }
 
+bool Watched::is_idle() {
+    stream_.set_timeout(Duration());
+    u8 byte[1];
+    auto result = stream_.read(byte);
+    return !result && result.error().is(io::ErrorKind::timed_out);
+}
+
 // Connection
 
 http::Error Connection::error_of(io::Error error) {
@@ -160,9 +167,12 @@ http::Result<void> Connection::ask_proxy(const Url& url, const Proxy& proxy) {
     return {};
 }
 
-http::Result<void> Connection::send(Str text) {
+http::Result<void> Connection::send(Str text, Span<const u8> body) {
     has_answer_ = false;
-    auto result = secure_ ? secure_->write_text(text) : stream_.write_text(text);
+    io::Writer& target = secure_ ? static_cast<io::Writer&>(*secure_) : stream_;
+    auto result = target.write_text(text);
+    if (result && !body.is_empty())
+        result = target.write_all(body);
     if (!result)
         return error_of(result.error());
     return {};

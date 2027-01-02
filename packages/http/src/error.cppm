@@ -12,6 +12,7 @@ using text::String;
 enum class ErrorKind : u8 {
     invalid_url,      // or one that is not supported
     invalid_header,   // in the request, or the client must write it itself
+    invalid_method,   // it has a wrong form, or is CONNECT
     no_connection,    // the server, or the proxy, cannot be reached
     connection_lost,  // it has ended too early
     timed_out,        // hardly anything has arrived for some time

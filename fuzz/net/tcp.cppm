@@ -19,12 +19,13 @@ public:
     static Result<TcpStream> connect(const SocketAddress& address, Option<Duration> timeout);
     Result<usize> read(Span<u8> buffer) override;
     Result<usize> write(Span<const u8> data) override { return data.size(); }
-    void set_timeout(Option<Duration>) {}
+    void set_timeout(Option<Duration> timeout) { waits_ = !timeout || *timeout > Duration(); }
     Result<void> set_no_delay(bool) { return {}; }
 
 private:
     explicit TcpStream(Span<const u8> rest) : rest_(rest) {}
     Span<const u8> rest_;
+    bool waits_ = true;
 };
 
 }  // namespace net

@@ -17,7 +17,7 @@ something new. The sanitizers `address` and `undefined` stop the program at each
 |---|---|---|
 | `json`, `toml` | Texts | What was written is read back as the same |
 | `url` | Addresses, and `%20` and so on | The same |
-| `http` | Answers of a server | The size of the file |
+| `http` | Answers of a server, also compressed ones | The size of the file |
 | `zlib` | Compressed data in all formats | All at once gives the same as in pieces. Compressing and decompressing gives the same |
 | `x509` | Chains of certificates, DER and PEM | |
 | `crypto` | Signatures, and keys of the other side | |

@@ -3,8 +3,9 @@
 #
 #   packages/http/tests/interop.py
 #
-# Needs OpenSSL. The client is examples/get.cpp. CXX_TOOL selects the cxx program.
+# Needs OpenSSL. The clients are examples/get.cpp and send.cpp. CXX_TOOL selects the cxx program.
 import base64
+import gzip
 import http.server
 import os
 import select
@@ -19,10 +20,11 @@ import time
 
 package = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cxx = os.environ.get("CXX_TOOL", os.path.join(package, "../../tool/build/cxx"))
-built = subprocess.run([cxx, "run", "--release", "--example", "get"], cwd=package, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-if built.returncode:
-    sys.exit(built.stdout.decode())
-get = os.path.join(package, "build/example-release/get")
+for name in "get", "send":
+    built = subprocess.run([cxx, "run", "--release", "--example", name], cwd=package, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if built.returncode:
+        sys.exit(built.stdout.decode())
+get, send = (os.path.join(package, "build/example-release", name) for name in ("get", "send"))
 directory = tempfile.mkdtemp()
 os.chdir(directory)
 for name, host in ("good", "localhost"), ("bad", "localhost"):
@@ -55,6 +57,41 @@ class Server(http.server.BaseHTTPRequestHandler):
             os.close(os.dup(self.connection.fileno()))
             socket.socket(fileno=self.connection.detach()).shutdown(socket.SHUT_RDWR)
             self.close_connection = True
+
+    def answer(self):
+        """Gives back the method and the body, compressed if the client wants it."""
+        seen.append((self.command, self.path, None, self.headers["Host"]))
+        if self.path == "/refused":  # without reading the body
+            self.send_response(413)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            self.close_connection = True
+            self.wfile.flush()
+            self.connection.settimeout(0.5)  # as nginx does, so that the answer is not lost
+            try:
+                while self.connection.recv(65536):
+                    pass
+            except OSError:
+                pass
+            return
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path.startswith("/to/"):
+            self.send_response(int(self.path[4:7]))
+            self.send_header("Location", self.path[7:])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = self.command.encode() + b" " + body
+        self.send_response(200)
+        if "gzip" in self.headers.get("Accept-Encoding", ""):
+            body = gzip.compress(body)
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    do_POST = do_PUT = do_DELETE = do_HEAD = do_PATCH = do_OPTIONS = answer
 
     def log_message(self, *arguments):
         pass
@@ -131,12 +168,12 @@ waiting = subprocess.Popen([get, f"https://127.0.0.1:{silent.getsockname()[1]}/"
                            env={**os.environ, "SSL_CERT_FILE": "good.pem", "no_proxy": "*"})
 
 
-def check(name, address, expected, requests=None, **variables):
+def check(name, address, expected, requests=None, command=(), **variables):
     """`expected` is the file, or a part of the error."""
     global failed, count
     seen.clear()
     environment = {"PATH": os.environ["PATH"], "HOME": directory, "SSL_CERT_FILE": "good.pem", **variables}
-    result = subprocess.run([get, address], env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    result = subprocess.run([*(command[:2] or [get]), address, *command[2:]], env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     error = result.stderr.decode()
     is_good = result.returncode == 0 and result.stdout == expected if isinstance(expected, bytes) else \
         result.returncode == 1 and expected in error
@@ -187,6 +224,17 @@ for other in "x", "host", "ocalhost", "localhost.x", "":
     check(f"proxy in spite of {other}", s + "/page", page, through, https_proxy=p, NO_PROXY=other)
 check("no proxy for a part of an address", f"https://127.0.0.1:{secure}/page", page, [f"CONNECT 127.0.0.1:{secure}", "GET /page"],
       https_proxy=p, no_proxy="0.0.1,1")
+
+text = "h\u00e9llo \U0001f600 " * 15000
+check("POST", s + "/x", f"POST {text}".encode(), ["POST /x"], (send, "POST", text))
+check("POST without TLS", h + "/x", f"POST {text}".encode(), ["POST /x"], (send, "POST", text))
+check("POST with a proxy", s + "/x", b"POST a", [f"CONNECT localhost:{secure}", "POST /x"], (send, "POST", "a"), https_proxy=p)
+check("DELETE", s + "/x", b"DELETE ", ["DELETE /x"], (send, "DELETE"))
+check("HEAD", s + "/x", b"", ["HEAD /x"], (send, "HEAD"))
+check("PUT to another place", s + "/to/307/y", b"PUT a", ["PUT /to/307/y", "PUT /y"], (send, "PUT", "a"))
+check("POST and then GET", s + "/to/303/y", page, ["POST /to/303/y", "GET /y"], (send, "POST", "a"))
+check("refused", s + "/refused", "status 413", ["POST /refused"], (send, "POST", text))
+check("refused without TLS", h + "/refused", "status 413", ["POST /refused"], (send, "POST", text))
 
 text = waiting.communicate(timeout=30)[1].decode()
 count += 1

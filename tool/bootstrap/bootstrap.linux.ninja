@@ -166,6 +166,16 @@ build $o/cxx: link $
     $o/tls-record.cpp.o $
     $o/tls-record.o $
     $o/tls-wire.o $
+    $o/zlib-checksum.cpp.o $
+    $o/zlib-checksum.o $
+    $o/zlib-deflate.cpp.o $
+    $o/zlib-deflate.o $
+    $o/zlib-format.o $
+    $o/zlib-inflate.cpp.o $
+    $o/zlib-inflate.o $
+    $o/zlib.o $
+    $o/http-body.cpp.o $
+    $o/http-body.o $
     $o/http-client.cpp.o $
     $o/http-client.o $
     $o/http-connection.cpp.o $
@@ -185,14 +195,6 @@ build $o/cxx: link $
     $o/thread.o $
     $o/toml.o $
     $o/toml-toml.cpp.o $
-    $o/zlib-checksum.cpp.o $
-    $o/zlib-checksum.o $
-    $o/zlib-deflate.cpp.o $
-    $o/zlib-deflate.o $
-    $o/zlib-format.o $
-    $o/zlib-inflate.cpp.o $
-    $o/zlib-inflate.o $
-    $o/zlib.o $
     $o/cxx-archive.cpp.o $
     $o/cxx-archive.o $
     $o/cxx-build.cpp.o $
