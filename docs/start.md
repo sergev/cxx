@@ -118,21 +118,14 @@ src/main.cpp:1: error: module 'env' is imported, but is not in [dependencies]
 note: add 'env' to '/home/ann/words/cxx.toml'
 ```
 
-A program can only use packages that are in its `cxx.toml`. So add `env` there, and three more that
-come next:
+A program can only use packages that are in its `cxx.toml`. This adds one, in the newest version:
 
-```toml cxx.toml
-[package]
-name = "words"
-version = "0.1.0"
-
-[dependencies]
-collections = "0.1"
-core = "0.1"
-env = "0.1"
-io = "0.1"
-text = "0.1"
+```sh
+cxx add env
 ```
+
+Look at `cxx.toml`: the package is now in the section `[dependencies]`. You can also edit this file
+yourself.
 
 What follows `--` are the arguments of your program:
 
@@ -145,13 +138,17 @@ one
 two
 ```
 
-`"0.1"` means version 0.1.0 or a later one that is compatible with it. The
-[website](https://cxxpkgs.github.io) has all packages with their manuals.
+The version in `cxx.toml` is the lowest one that your program accepts. Later, `cxx update` asks for
+newer ones. The [website](https://cxxpkgs.github.io) has all packages with their manuals.
 
 ## Count the words
 
 Tests cannot use what is in `main.cpp`. So put the function into `src/lib.cppm`, a module with the
-name of the package:
+name of the package. It needs three more packages:
+
+```sh
+cxx add collections core text
+```
 
 ```cpp src/lib.cppm
 export module words;
@@ -204,13 +201,10 @@ dog 1
 
 ## Write a test
 
-Tests are in `tests/`, and use the package `test`. Only they need it, so it gets a section of its
-own. Add this to the end of `cxx.toml`:
+Tests are in `tests/`, and use the package `test`. Only they need it, which `--dev` says:
 
-```toml cxx.toml add
-
-[dev-dependencies]
-test = "0.1"
+```sh
+cxx add --dev test
 ```
 
 What happens if there are two spaces between words? Write `tests/count.cpp` to find out:
@@ -291,6 +285,7 @@ and processor. On macOS, its version must not be older than yours.
   [collections](https://cxxpkgs.github.io/manual/collections/index.html).
 - [The README](../README.md) explains what `cxx` can do, and why the library is as it is.
 - [manifest.md](manifest.md) describes everything that `cxx.toml` can contain.
-- `cxx --help` lists all commands.
+- [editors.md](editors.md) says how your editor can show errors and complete names.
+- `cxx check` finds errors faster than a build, and `cxx --help` lists all commands.
 - Something does not work, or this text is not clear? Please
   [tell us](https://github.com/sergev/cxx/issues).

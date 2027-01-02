@@ -9,8 +9,7 @@ The home directory is an empty temporary one, and packages come from the web. Th
 
     sh                  commands; they must succeed, or fail with `sh fails`
     text                what the commands above print, without the messages of downloads
-    cpp <file>          the new contents of a file; also toml
-    cpp <file> add      the same, but added to its end
+    cpp <file>          the new contents of a file
     cpp <file> function the new version of the function with the same first line
     cpp                 what src/main.cpp contains at this moment
 
@@ -100,8 +99,6 @@ class Reader:
             return
         text = block.text
         match block.words[1:]:
-            case ["add"]:
-                text = file.read_text() + text
             case ["function"]:
                 before, first, rest = file.read_text().partition(text.splitlines(keepends=True)[0])
                 if not first:
