@@ -1534,6 +1534,18 @@ test_install() {
     expect 0 "$CXX_HOME/bin/hello"
 }
 
+test_killed() {
+    own_home
+    package app
+    printf '\n[dev-dependencies]\ntest = "0.1"\n' >>app/cxx.toml
+    printf 'export module app;\n' >app/src/lib.cppm
+    mkdir app/tests
+    printf 'import test;\nstatic test::Case crash{"crash", [] { volatile int* p = nullptr; (void)*p; }};\n' >app/tests/crash.cpp
+    cd app
+    expect 139 "$cxx" test
+    contains "$err" "error: the program was killed by signal 11"
+}
+
 test_sanitizers() {
     own_home
     package app

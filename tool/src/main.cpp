@@ -24,12 +24,17 @@ static Result<int> build_and(const Options& options, const Goal& goal, bool quie
     return use(*directory, *program);
 }
 
-// On Linux, the sanitizers can only stop a program, without any message.
+// Says so if a program was killed: it could not do this itself, and here is no shell that does.
 static Result<int> explain(Result<int> status, const Options& options) {
     constexpr int illegal_instruction = 128 + 4, trap = 128 + 5;
-    if (os::is_macos || options.sanitizers.is_empty() || !status ||
-        (*status != illegal_instruction && *status != trap))
+    if (!status || *status <= 128)
         return status;
+    // On Linux, the sanitizers can only stop a program, without any message.
+    if (os::is_macos || options.sanitizers.is_empty() ||
+        (*status != illegal_instruction && *status != trap)) {
+        io::eprintln("error: the program was killed by signal {}", *status - 128);
+        return status;
+    }
     return Error("the program did something undefined, and was stopped", "", 0,
                  "a debugger such as lldb shows what and where");
 }
