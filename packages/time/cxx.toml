@@ -6,9 +6,9 @@ license = "MIT"
 
 [dependencies]
 core = "0.1"
-sys = "0.1"
-text = "0.1"
-fmt = "0.1"
+sys = "0.1.1"
+text = "0.1.1"
+fmt = "0.1.1"
 
 [dev-dependencies]
 io = "0.1"

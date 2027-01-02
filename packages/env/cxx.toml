@@ -1,13 +1,13 @@
 [package]
 name = "env"
-version = "0.1.0"
+version = "0.1.1"
 description = "Arguments, environment variables and the current directory"
 license = "MIT"
 
 [dependencies]
 core = "0.1"
-sys = "0.1"
-text = "0.1"
+sys = "0.1.1"
+text = "0.1.1"
 
 [dev-dependencies]
 io = "0.1"

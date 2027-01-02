@@ -1,12 +1,12 @@
 [package]
 name = "collections"
-version = "0.1.0"
+version = "0.1.1"
 description = "Growable arrays, queues, hash tables and sets"
 license = "MIT"
 
 [dependencies]
 core = "0.1"
-alloc = "0.1"
+alloc = "0.1.1"
 
 [dev-dependencies]
 io = "0.1"

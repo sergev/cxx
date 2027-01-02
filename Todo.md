@@ -4,22 +4,12 @@ The plan for `cxx`, its library and its repository; the [README](README.md) desc
 
 The tool builds itself, the library has 25 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The first release is
-out, and [docs/start.md](docs/start.md) shows how to begin. The plan is therefore: first what others
-need every day, then packages by them.
+out, and [docs/start.md](docs/start.md) shows how to begin. The next step is
+therefore: packages by others.
 
 - Do the stages in order, and the tasks of a stage too, unless a task says otherwise.
 - Delete a task when it is done, in the same commit. What is worth knowing goes into `docs/`.
 - A stage is finished when its **Done when** is true on macOS and Linux.
-
-## Stage B: Daily work
-
-- [ ] **B10** Before the next release of the tool, release the packages with new versions: `alloc`,
-      `fs`, `sys` and `time`. Without `alloc` 0.1.1, `--sanitize address` does not find mistakes with
-      memory from the heap. Then raise the requirements of the packages that use them, so that
-      everybody gets them.
-
-**Done when** the tool itself is developed with an editor that completes names and shows errors, and
-no ordinary change of dependencies needs an editor.
 
 ## Stage C: Packages by others
 

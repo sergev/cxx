@@ -1,12 +1,12 @@
 [package]
 name = "test"
-version = "0.1.0"
+version = "0.1.1"
 description = "Test cases and assertions"
 license = "MIT"
 
 [dependencies]
 core = "0.1"
-sys = "0.1"
-text = "0.1"
-fmt = "0.1"
-io = "0.1"
+sys = "0.1.1"
+text = "0.1.1"
+fmt = "0.1.1"
+io = "0.1.1"

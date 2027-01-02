@@ -1,12 +1,12 @@
 [package]
 name = "fmt"
-version = "0.1.0"
+version = "0.1.1"
 description = "Formatting of values as text, checked at compile time"
 license = "MIT"
 
 [dependencies]
 core = "0.1"
-text = "0.1"
+text = "0.1.1"
 
 [dev-dependencies]
 test = "0.1"

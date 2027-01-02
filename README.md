@@ -502,6 +502,6 @@ These parts are finished:
 5. Downloads from a remote repository.
 6. A first release of the library and the tool.
 
-Next come commands for daily work, and packages by other authors.
+Next come packages by other authors.
 [Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
 and GCC.

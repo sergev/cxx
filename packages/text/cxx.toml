@@ -1,12 +1,12 @@
 [package]
 name = "text"
-version = "0.1.0"
+version = "0.1.1"
 description = "UTF-8 strings, searching, splitting and parsing of numbers"
 license = "MIT"
 
 [dependencies]
 core = "0.1"
-alloc = "0.1"
+alloc = "0.1.1"
 
 [dev-dependencies]
 test = "0.1"

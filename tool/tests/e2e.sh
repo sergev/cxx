@@ -1248,28 +1248,38 @@ export namespace mid { int value() { return low::value(); } }' >mid/src/lib.cppm
 
 # The library from the repository, as it is after a fresh clone.
 test_published_library() {
+    # <name>...: the packages with their present versions, as in cxx.lock
+    present() {
+        local name
+        for name; do
+            printf '%s %s ' "$name" "$(sed -n 's/^version = "\(.*\)"/\1/p' "$packages/$name/cxx.toml")"
+        done
+    }
+    local io core
+    io=$(present io) core=$(present core)
+    io=${io#* } io=${io% } core=${core#* } core=${core% }
     own_home
     mkdir empty
     echo 'directories = ["empty"]' >workspace.toml
     expect 0 "$packages/publish.sh"
-    contains "$out" "Published io 0.1.0"
+    contains "$out" "Published io $io"
     equal "$(grep -v "^Waiting for another cxx" <<<"$err")" ""  # all have a LICENSE
     expect 0 "$packages/publish.sh"
-    contains "$out" "io 0.1.0 is already published"
+    contains "$out" "io $io is already published"
     expect 0 "$cxx" new hello
     cd hello
     expect 0 "$cxx" run
     equal "$out" "Hello, world!"
-    equal "$(locked)" "alloc 0.1.1 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.1 text 0.1.0 "
+    equal "$(locked)" "$(present alloc core fmt io sys text)"
     # a panic in the library names the package, and not its place in ~/.cxx
     sed -i.bak 's/^io = .*/io = "0.1"\ncore = "0.1"/' cxx.toml
     printf 'import core;\nimport io;\nint main() { core::Option<int> x; return *x; }\n' >src/main.cpp
     expect 134 "$cxx" run
-    equal "$err" "core-0.1.0/src/option.cppm:$(grep -n 'auto&& operator\*' "$packages/core/src/option.cppm" | cut -d: -f1 | awk '{print $1+1}'): panic: the Option has no value"
+    equal "$err" "core-$core/src/option.cppm:$(grep -n 'auto&& operator\*' "$packages/core/src/option.cppm" | cut -d: -f1 | awk '{print $1+1}'): panic: the Option has no value"
     # an error of the compiler names the file in ~/.cxx, without ../../..
     printf 'import io;\nstruct No {};\nint main() { io::println("{}", No()); }\n' >src/main.cpp
     expect 1 "$cxx" run
-    contains "$err" "$(printf '\n')$CXX_HOME/packages/io/0.1.0-"
+    contains "$err" "$(printf '\n')$CXX_HOME/packages/io/$io-"
     case $err in *../*) fail "a relative path in: $err" ;; esac
 }
 
