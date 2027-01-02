@@ -213,6 +213,7 @@ There are at most `max_decimals` after the point.
 
 ## See also
 
+- [`regex`](../regex/README.md): searching with patterns
 - [`fmt`](../fmt/README.md): values as text
 - [`core`](../core/README.md): `Str`, `Option` and `Result`
 - [`collections`](../collections/README.md): `Vec<String>` for lists of text

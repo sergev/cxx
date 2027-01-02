@@ -20,7 +20,7 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 build = here / "build"
 tree = build / "tree"  # a copy of the sources, with some changes
-targets = ["json", "toml", "zone", "url", "http", "zlib", "x509", "crypto", "tls", "archive", "tool"]
+targets = ["json", "toml", "zone", "regex", "url", "http", "zlib", "x509", "crypto", "tls", "archive", "tool"]
 
 
 # The copy
@@ -192,6 +192,9 @@ def seeds():
             b"HTTP/1.1 302 Found\r\nLocation: /b?c\r\nContent-Length: 4\r\n\r\ngoneHTTP/1.1 308 Moved\r\nLocation: http://x/../d\r\n\r\n\xffHTTP/1.1 200 OK\r\nConnection: close\r\n\r\nx",
             b"HTTP/1.1 100 Continue\r\nA: b\r\n\r\nHTTP/1.1 103 Early\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"]):
         yield "http", str(number), text
+    for number, (pattern, text) in enumerate([(b"(a|b)*c", b"xabac"), (b"\\b(\\w+)\\s+[^\\d]{1,3}?$", b"one two  three"), (b"(?im)^x?(?:\xc3\xa9|[a-z]+)$", b"xA\nb"),
+                                              (b"(?:(a*)|\\B)*b", b"aab"), (b"[\\x{100}-\\x{10ffff}]+", "a\u20ac\U0001f600".encode())]):
+        yield "regex", str(number), pattern + b"\0" + text
     times = b"\x80\0\0\0" + b"\0\0\0\0", b"\xff" * 7 + b"\0" + b"\0" * 8
     for number, rule in enumerate([b"CET-1CEST,M3.5.0,M10.5.0/3", b"<-02>2<-01>,M3.5.0/-1,M10.5.0/0", b"XXX3EDT4,0/0,J365/23", b"EST5EDT", b""]):
         file = b"".join(b"TZif2" + bytes(15) + b"".join(n.to_bytes(4, "big") for n in (0, 0, 0, 2, 2, 8)) + time + b"\1\0" +
@@ -238,6 +241,7 @@ def seeds():
 
 
 words = {
+    "regex": ["(?i)", "(?m)", "(?:", "(?<a>", "{2,3}", "{2,}", "*?", "[^", "[[:alpha:]]", "\\\\b", "\\\\B", "\\\\A", "\\\\z", "\\\\w", "\\\\D", "\\\\x{e9}", "\\x00", "|", "^", "$"],
     "zone": ["TZif2", "M3.5.0", ",M10.5.0/3", ",J60", "<+03>-3", "/-1", ":30"],
     "json": ['{"', '":', "[]", "{}", "null", "true", "\\\\u", "\\\\ud800", "1e5"],
     "toml": ["[[", "]]", '\\"\\"\\"', "'''", "0x", "1979-05-27T07:32:00Z", "inf", " = ", "\\\\\\x0a", "\\\\U", "{", "\\x0d\\x0a"],
@@ -246,7 +250,7 @@ words = {
              "[[package]]\\x0a", "version = ", "checksum = ", "yanked = ", "{ version = ", '\\"', "rules", "provides", "requires", "logical-name", "primary-output"],
     "archive": ["PK\\x01\\x02", "PK\\x03\\x04", "PK\\x05\\x06", "p-1.0.0/", "../"],
 }
-largest = {"zlib": 4000, "tls": 8000, "x509": 8000, "archive": 8000, "crypto": 3000}
+largest = {"regex": 300, "zlib": 4000, "tls": 8000, "x509": 8000, "archive": 8000, "crypto": 3000}
 
 
 def start(program, llvm, target, options, name):

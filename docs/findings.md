@@ -25,7 +25,6 @@ Everything else on the list was added or decided. These are larger, and are task
 
 | What | Where it was needed | Package |
 |---|---|---|
-| Regular expressions | `search`; about 380 lines | new |
 | Going on after Ctrl-C, to end properly | `fetch`, `store` | `sys` |
 | The width of the terminal | `fetch`: long names spoil the display | `io` |
 | A pool of threads, or a channel between them | `search`, `fetch` each wrote one | `thread`, `sync` |

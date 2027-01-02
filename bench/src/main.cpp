@@ -13,6 +13,7 @@ import env;
 import fmt;
 import fs;
 import io;
+import regex;
 import text;
 import time;
 import zlib;
@@ -235,6 +236,16 @@ static void measure_strings(Str directory) {
     });
     measure("String: find a word", [&] { return *text::position_of(source, "not there"); });
     measure("String: find a byte", [&] { return *text::position_of(source, "~"); });
+    const Str part = source.slice(0, 1'000'000);
+    const auto word = *regex::Regex::compile("[a-z]+e[a-z]* [0-9]");
+    measure("regex: find all", [&] {
+        u64 size = 0;
+        for (const auto& match : word.find_all(part))
+            size += match.text.size();
+        return size;
+    });
+    const auto pair = *regex::Regex::compile("([a-z]+) ([a-z]+)");
+    measure("regex: replace with groups", [&] { return pair.replace_all(part, "$2 $1").size(); });
     measure("String: lines", [&] {
         u64 count = 0;
         for (Str line : text::lines(source))

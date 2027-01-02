@@ -23,7 +23,7 @@ PARTS = TOOL / "site"
 GROUPS = {
     "Base": ["core", "alloc", "text", "collections", "algo", "fmt", "math", "test"],
     "System": ["sys", "io", "fs", "env", "cli", "process", "time", "sync", "thread", "random"],
-    "Data": ["json", "toml", "zlib", "crypto"],
+    "Data": ["regex", "json", "toml", "zlib", "crypto"],
     "Network": ["net", "x509", "tls", "http"],
 }
 

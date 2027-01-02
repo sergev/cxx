@@ -11,6 +11,7 @@ import http;
 import io;
 import json;
 import net;
+import regex;
 import text;
 import time;
 import tls;
@@ -89,6 +90,41 @@ static void try_url(Str text) {
         check(again->to_string() == url->to_string() && again->host == url->host,
               "an address is not the same again");
     }
+}
+
+// A pattern and a text, with a zero byte between them. All ways of searching must find the same.
+static void try_regex(Span<const u8> data) {
+    usize size = 0;
+    while (size < data.size() && data[size] != 0)
+        size++;
+    if (size == data.size())
+        return;
+    const Str pattern(reinterpret_cast<const char*>(data.data()), size);
+    const Str text(reinterpret_cast<const char*>(data.data()) + size + 1, data.size() - size - 1);
+    auto fast = regex::Regex::compile(pattern, {.size_limit = 2000});
+    auto forgetful = regex::Regex::compile(pattern, {.size_limit = 2000, .memory_limit = 6000});
+    auto slow = regex::Regex::compile(pattern, {.size_limit = 2000, .memory_limit = 0});
+    check(bool(fast) == bool(slow), "the pattern is valid only once");
+    if (!fast)
+        return;
+    usize from = 0;
+    for (int i = 0; i < 20 && from <= text.size(); i++) {
+        auto a = fast->captures(text, from), b = forgetful->captures(text, from), c = slow->captures(text, from);
+        check(bool(a) == bool(b) && bool(a) == bool(c), "only one way finds a match");
+        if (i == 0)
+            check(fast->is_match(text) == bool(a) && forgetful->is_match(text) == bool(a), "is_match is wrong");
+        if (!a)
+            break;
+        for (usize k = 0; k < a->size(); k++) {
+            auto x = (*a)[k], y = (*b)[k], z = (*c)[k];
+            check(bool(x) == bool(y) && bool(x) == bool(z), "only one way finds a group");
+            check(!x || (x->position == y->position && x->end() == y->end() && x->position == z->position &&
+                         x->end() == z->end()), "the groups are different");
+        }
+        check((*a)[0]->position >= from, "the match begins too early");
+        from = core::max((*a)[0]->end(), (*a)[0]->position + 1);
+    }
+    (void)fast->replace_all(text, "<$0>");
 }
 
 // The first 8 bytes are a moment, whose lowest bit chooses between a file and a rule.
@@ -381,7 +417,8 @@ int main(int argc, char** argv) {
     };
     const Target targets[] = {
         {"json", with_text<try_json>},      {"toml", with_text<try_toml>},
-        {"zone", with_bytes<try_zone>},     {"url", with_text<try_url>},
+        {"zone", with_bytes<try_zone>},     {"regex", with_bytes<try_regex>},
+        {"url", with_text<try_url>},
         {"http", with_bytes<try_http>},
         {"zlib", with_bytes<try_zlib>},     {"x509", with_bytes<try_x509>},
         {"crypto", with_bytes<try_crypto>}, {"tls", with_bytes<try_tls>},

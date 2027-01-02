@@ -1,0 +1,19 @@
+[package]
+name = "regex"
+version = "0.1.0"
+description = "Regular expressions, whose time grows only linearly with the text"
+license = "MIT"
+
+[dependencies]
+core = "0.1"
+alloc = "0.1.1"
+collections = "0.1.1"
+text = "0.1.1"
+sync = "0.1.1"
+
+[dev-dependencies]
+env = "0.1"
+fmt = "0.1"
+io = "0.1"
+test = "0.1"
+thread = "0.1"

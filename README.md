@@ -4,7 +4,7 @@ A package manager and build tool for C++23, a new standard library to go with it
 and a source package format that ties the two together.
 
 > **Status: early development**, but usable on macOS and Linux. The tool builds itself, and is
-> written with the standard library, which has 26 packages. They can be downloaded from
+> written with the standard library, which has 27 packages. They can be downloaded from
 > <https://cxxpkgs.github.io>, where published versions never change. Commands and file formats
 > still can. Only the authors of this project can publish there so far. [Todo.md](Todo.md) has the
 > plan.
@@ -272,6 +272,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`net`](packages/net/README.md) | Addresses, TCP, UDP | `io`, `time` |
 | [`crypto`](packages/crypto/README.md) | Hashes, encryption, key exchange, checking of signatures | `sys` |
 | [`x509`](packages/x509/README.md) | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
+| [`regex`](packages/regex/README.md) | Regular expressions, whose time grows only linearly | `collections`, `text`, `sync` |
 | [`zlib`](packages/zlib/README.md) | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | [`json`](packages/json/README.md) | Reading and writing JSON | `collections`, `fmt` |
 | [`toml`](packages/toml/README.md) | Reading configuration files in TOML | `collections`, `time` |

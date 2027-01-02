@@ -42,6 +42,8 @@ Homebrew. Below 1 in the last column, this library is faster.
 | `Vec`: push, 1000 times up to 8 KB | 0.8 ms | 0.8 ms | 1.0 |
 | `Vec`: push, up to 16 MB | 4.5 ms | 1.2 ms | 3.8 |
 | Heap: 500,000 small objects | 8.5 ms | 9.4 ms | 0.9 |
+| `regex`: find all in 1 MB | 1.9 ms | 402 ms | 0.005 |
+| `regex`: replace with groups | 67 ms | 133 ms | 0.5 |
 | `zlib`: compress 2 MB, level 6 | 55.2 ms | 57.9 ms | 1.0 |
 | `zlib`: decompress | 6.0 ms | 5.6 ms | 1.1 |
 | `zlib`: `crc32` | 0.4 ms | 0.4 ms | 1.1 |
@@ -65,7 +67,9 @@ Homebrew. Below 1 in the last column, this library is faster.
 - **Reading large files.** `read_bytes` fills the memory with zeros before it reads.
 - **`crc32` on Linux.** It uses the instructions of the processor only where every processor has
   them, which is on macOS with Apple silicon. Without them, it took 20 times as long on this Mac.
-
+- **Groups in `regex`.** Finding a match needs one look into a table for each byte. Finding its
+  groups needs about 0.5 µs for each match, and more for long ones. So ask for them only when they
+  are needed.
 - **SHA-512 and ChaCha20.** They use no special instructions. Few processors have those for SHA-512,
   and TLS needs it only for small data. ChaCha20 is used where AES has no instructions.
 

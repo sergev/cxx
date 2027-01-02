@@ -10,6 +10,7 @@
 #include <limits>
 #include <memory>
 #include <openssl/evp.h>
+#include <regex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -261,6 +262,16 @@ static void measure_strings(const string& directory) {
     });
     measure("String: find a word", [&] { return source.find("not there"); });
     measure("String: find a byte", [&] { return source.find("~"); });
+    const string part = source.substr(0, 1'000'000);
+    const std::regex word("[a-z]+e[a-z]* [0-9]", std::regex::optimize);
+    measure("regex: find all", [&] {
+        u64 size = 0;
+        for (std::sregex_iterator match(part.begin(), part.end(), word), end; match != end; ++match)
+            size += match->length();
+        return size;
+    });
+    const std::regex pair("([a-z]+) ([a-z]+)", std::regex::optimize);
+    measure("regex: replace with groups", [&] { return std::regex_replace(part, pair, "$2 $1").size(); });
     measure("String: lines", [&] {
         u64 count = 0;
         for (size_t start = 0; start < source.size();) {

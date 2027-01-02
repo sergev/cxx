@@ -2,7 +2,7 @@
 
 The plan for `cxx`, its library and its repository; the [README](README.md) describes the design.
 
-The tool builds itself, the library has 26 packages, and `cxx` downloads them from
+The tool builds itself, the library has 27 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The first release is
 out, and [docs/start.md](docs/start.md) shows how to begin. The next step is
 therefore a wider library. Packages by others come last.
@@ -15,7 +15,6 @@ therefore a wider library. Packages by others come last.
 
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
-- [ ] **E4** A package for regular expressions, whose time grows only linearly with the text.
 - [ ] **E5** `thread` and `sync`: a pool of threads, channels, and read-write locks.
 - [ ] **E6** Signals and the size of the terminal, for interactive programs.
 - [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.

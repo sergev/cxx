@@ -16,6 +16,7 @@ something new. The sanitizers `address` and `undefined` stop the program at each
 | Target | Reads | Also checks |
 |---|---|---|
 | `json`, `toml` | Texts | What was written is read back as the same |
+| `regex` | Patterns and texts | All three ways of searching find the same |
 | `zone` | Files and rules of time zones | A moment becomes a local time, and this the same moment |
 | `url` | Addresses, and `%20` and so on | The same |
 | `http` | Answers of a server, also compressed ones | The size of the file |
