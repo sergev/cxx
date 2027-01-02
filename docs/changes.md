@@ -5,6 +5,8 @@ What is new in each version of `cxx`. The packages of the library have versions 
 ## Next
 
 - `cxx.toml` and the other files can use all of TOML 1.1.
+- `cxx build --help` describes one command, and `cxx help build` does the same. After a wrong name,
+  `cxx` suggests a similar one. `--features=a,b` is the same as `--features a,b`.
 - A file with a very long name such as `[a.a.a...]` is an error, and no longer a crash.
 - If the archive of a package has a forbidden file whose name is not ASCII, this is an error, and no
   longer a crash.

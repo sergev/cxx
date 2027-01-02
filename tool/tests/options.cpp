@@ -13,6 +13,9 @@ static test::Case valid{"valid command lines", [] {
     test::check(parse({})->command == Command::help);
     test::check(parse({"--version"})->command == Command::version);
     test::check(parse({"build", "--help"})->command == Command::help);
+    test::check(text::contains(parse({})->help, "  build    Compile the package"));
+    for (auto& arguments : {Vec<Str>{"build", "--help"}, Vec<Str>{"help", "build"}, Vec<Str>{"build", "-h"}})
+        test::check(text::contains(parse_options(arguments)->help, "Usage: cxx build [options]\n"));
 
     auto create = *parse({"new", "--lib", "greet"});
     test::check(create.command == Command::create && create.library);
@@ -42,12 +45,22 @@ static test::Case valid{"valid command lines", [] {
 }};
 
 static test::Case wrong{"wrong command lines", [] {
-    test::equal(parse({"biuld"}).error().message, "unknown command 'biuld'");
-    test::equal(parse({"build", "--lib"}).error().message, "unknown option '--lib' for 'cxx build'");
-    test::equal(parse({"run", "x"}).error().message, "unexpected argument 'x'");
+    auto check = [](std::initializer_list<Str> arguments, Str message, Str note) {
+        auto options = parse(arguments);
+        test::equal(options.error().message, message);
+        test::equal(options.error().note, note);
+    };
+    check({"biuld"}, "unknown command 'biuld'; did you mean 'build'?",
+          "'cxx --help' shows what is possible");
+    check({"build", "--lib"}, "unknown option '--lib'", "'cxx build --help' shows what is possible");
+    for (auto arguments : {std::initializer_list<Str>{"run", "x"}, {"run", "x", "--", "y"}})
+        check(arguments, "unexpected argument 'x'", "put arguments for the program after '--'");
+    check({"test", "--sanitize", "address,thread"},
+          "wrong value 'address,thread' for '--sanitize': address and thread do not work together",
+          "'cxx test --help' shows what is possible");
     for (auto& arguments : std::initializer_list<Vec<Str>>{
-             {"new"}, {"new", "a", "b"}, {"build", "--"}, {"test", "a", "b"}, {"build", "--features"},
-             {"build", "--features", "--release"}, {"run", "--example"}, {"add"}, {"add", "--dev"}, {"remove", "--dev", "a"}, {"check", "--release"}, {"clean", "a"}, {"install"}, {"build", "--sanitize"},
+             {"new"}, {"new", "a", "b"}, {"test", "a", "b"}, {"build", "--features"},
+             {"build", "--features", "--release"}, {"run", "--example"}, {"run", "--example", "--release"}, {"build", "--features", "a,,b"}, {"add"}, {"add", "--dev"}, {"remove", "--dev", "a"}, {"check", "--release"}, {"clean", "a"}, {"install"}, {"build", "--sanitize"},
              {"build", "--sanitize", "memory"}, {"run", "--sanitize", "address,thread"},
              {"check", "--sanitize", "address"}})
         test::check(!parse_options(arguments));

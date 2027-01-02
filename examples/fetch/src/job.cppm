@@ -36,8 +36,6 @@ core::Result<Vec<Job>, String> parse_list(Str content);
 // Finds names that occur twice, since the files would replace each other.
 Option<String> find_conflict(const Vec<Job>& jobs);
 
-String to_hex(Span<const u8> bytes);
-
 // "1.5 MB"
 String format_size(u64 size);
 // At most so many characters, without the start of a longer name: "…/file.zip"

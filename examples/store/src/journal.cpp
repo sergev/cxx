@@ -87,10 +87,11 @@ core::Result<Journal, String> Journal::open(Str path, Table& table) {
             rest = halves->after;
         }
         if (!rest.is_empty()) {
-            // There is no way to cut a file, so write it again.
-            Str good = content->slice(0, content->size() - rest.size());
-            if (auto r = fs::replace_text(path, good); !r)
-                return fmt::format("cannot repair '{}': {}", path, r.error());
+            auto file = fs::File::open_update(path);
+            auto cut = file ? file->set_size(content->size() - rest.size())
+                            : io::Result<void>(file.error());
+            if (!cut)
+                return fmt::format("cannot repair '{}': {}", path, cut.error());
         }
     }
     auto file = fs::File::open_append(path);

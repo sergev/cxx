@@ -20,4 +20,7 @@ static test::Case text_output{"output", [] {
     test::equal(output("e+", {}, true),
                 "\x1b[35mf\x1b[0m:on\x1b[1;31me\x1b[0m\n"
                 "\x1b[35mf\x1b[0m:thr\x1b[1;31mee\x1b[0m on\x1b[1;31me\x1b[0m\n");
+    // Nothing to color where the match is empty
+    test::equal(output("n*$", {.names_only = false}, true),
+                "\x1b[35mf\x1b[0m:one\n\x1b[35mf\x1b[0m:two\n\x1b[35mf\x1b[0m:three one\n");
 }};

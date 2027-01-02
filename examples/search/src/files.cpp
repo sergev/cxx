@@ -28,8 +28,8 @@ Found search_text(Str content, Str name, const Regex& pattern, const Options& op
     usize number = 0;
     for (Str line : text::lines(content)) {
         number++;
-        auto match = pattern.find(line);
-        if (bool(match) == options.invert)
+        const bool match = pattern.is_match(line);
+        if (match == options.invert)
             continue;
         found.lines++;
         if (options.names_only)
@@ -46,18 +46,12 @@ Found search_text(Str content, Str name, const Regex& pattern, const Options& op
         }
         if (color && match) {
             usize end = 0;
-            while (match) {
-                found.output.append(line.slice(end, match->position));
-                append_colored(found.output, match->text, red, true);
-                end = match->end();
-                // An empty match would be found again at the same place.
-                usize next = end;
-                if (match->text.is_empty()) {
-                    if (end == line.size())
-                        break;
-                    next += text::decode(line.slice_from(end)).size;
-                }
-                match = pattern.find(line, next);
+            for (const regex::Match& part : pattern.find_all(line)) {
+                if (part.text.is_empty())
+                    continue;
+                found.output.append(line.slice(end, part.position));
+                append_colored(found.output, part.text, red, true);
+                end = part.end();
             }
             found.output.append(line.slice_from(end));
         } else {
@@ -83,19 +77,14 @@ static Option<Str> as_text(core::Span<const u8> bytes) {
     return Str(reinterpret_cast<const char*>(bytes.data()), bytes.size());
 }
 
-// Everything from a reader, which need not be text.
-static io::Result<Vec<u8>> read_all(io::Reader& reader) {
-    Vec<u8> result;
-    for (;;) {
-        usize size = result.size();
-        result.resize(size + 64 * 1024, 0);
-        auto count = reader.read(result.slice(size, result.size()));
-        if (!count)
-            return count.error();
-        result.truncate(size + *count);
-        if (*count == 0)
-            return result;
-    }
+// The contents of a file, or of standard input. They need not be text.
+static io::Result<Vec<u8>> read(Str path) {
+    if (path != "-")
+        return fs::read_bytes(path);
+    Vec<u8> content;
+    if (auto r = io::stdin().read_all(content); !r)
+        return r.error();
+    return content;
 }
 
 namespace {
@@ -133,7 +122,7 @@ static void add_files(Vec<Job>& jobs, Str path, const Options& options) {
 
 static void run(Job& job, const Regex& pattern, const Options& options, bool show_name, bool color) {
     bool is_input = job.path == "-";
-    auto content = is_input ? read_all(io::stdin()) : fs::read_bytes(job.path);
+    auto content = read(job.path);
     if (!content) {
         job.problem = String(content.error().message());
         return;

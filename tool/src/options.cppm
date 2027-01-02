@@ -6,11 +6,15 @@ import :error;
 
 export namespace cxx {
 
+// The same as in cxx.toml.
+inline constexpr Str tool_version = "0.2.0";
+
 enum class Command : u8 { help, version, create, add, remove, update, tree, check, clean, build, run, test, install,
                           publish };
 
 struct Options {
     Command command = Command::help;
+    String help{};              // help: the text
     bool release = false;       // build, run, test
     Vec<String> features{};     // build, run, test, check
     Vec<String> sanitizers{};   // build, run, test
@@ -24,7 +28,5 @@ struct Options {
 
 // `arguments` does not include the name of the program.
 Result<Options> parse_options(const Vec<Str>& arguments);
-
-extern const Str help_text;
 
 }  // namespace cxx

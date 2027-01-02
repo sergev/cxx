@@ -111,7 +111,7 @@ Everybody can download the finished tool from
 [GitHub](https://github.com/sergev/cxx/releases). Its version is the one in `tool/cxx.toml`, and has
 nothing to do with those of the library.
 
-1. Set the new version in `tool/cxx.toml` and `tool/src/main.cpp`, and describe it in
+1. Set the new version in `tool/cxx.toml` and `tool/src/options.cppm`, and describe it in
    [changes.md](changes.md). Commit and push, and wait until CI has passed.
 2. Set the tag and push it: `git tag cxx-0.2.0 && git push origin cxx-0.2.0`.
 3. `.github/workflows/release.yml` compares the tag with `cxx.toml`, runs all tests once more, and

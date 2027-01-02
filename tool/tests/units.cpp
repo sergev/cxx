@@ -77,6 +77,9 @@ static test::Case lines{"find_line", [] {
     test::equal(find_line(text, "import", ":p"), 5);
     test::equal(find_line(text, "import", "c"), 0);
     test::equal(find_line("import bb;\nimport b;", "import", "b"), 2);
+    test::equal(find_line("import b.c;\nimport b : x;\nimport b // why\n;", "import", "b"), 3);
+    test::equal(find_line("// import b;\nimporting b;\n\texport\timport\tb;\r\n", "import", "b"), 3);
+    test::equal(find_line("modules m;\nmodule", "module", ""), 2);
 }};
 
 static test::Case sorting{"sort_units", [] {

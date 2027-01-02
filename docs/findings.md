@@ -10,8 +10,8 @@ At first, `search` had 810 lines, because it also had its own regular expression
 
 | Program | What it does | Lines |
 |---|---|---|
-| `search` | A `grep`, which searches files in parallel | 330 |
-| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 570 |
+| `search` | A `grep`, which searches files in parallel | 320 |
+| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 530 |
 | `store` | A server over TCP that keeps values for other programs, and a file with all changes | 610 |
 
 `search` finds the same lines as the `grep` of macOS. `store` answered 20000 requests of 20 clients

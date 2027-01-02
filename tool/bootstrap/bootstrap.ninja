@@ -131,6 +131,15 @@ build $o/io-standard.o | $o/io-standard.pcm: module ../packages/io/src/standard.
 build $o/io-stream.cpp.o: object ../packages/io/src/stream.cpp | $o/core.pcm $o/io.pcm $o/sys.pcm $o/text.pcm
 build $o/io-stream.o | $o/io-stream.pcm: module ../packages/io/src/stream.cppm | $o/core.pcm $o/fmt.pcm $o/io-error.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/io-stream.pcm
+build $o/cli-error.o | $o/cli-error.pcm: module ../packages/cli/src/error.cppm | $o/core.pcm $o/text.pcm
+  pcm = $o/cli-error.pcm
+build $o/cli.o | $o/cli.pcm: module ../packages/cli/src/lib.cppm | $o/cli-error.pcm $o/cli-parser.pcm $o/cli-target.pcm
+  pcm = $o/cli.pcm
+build $o/cli-parser.cpp.o: object ../packages/cli/src/parser.cpp | $o/alloc.pcm $o/cli.pcm $o/collections.pcm $o/core.pcm $o/env.pcm $o/fmt.pcm $o/io.pcm $o/text.pcm
+build $o/cli-parser.o | $o/cli-parser.pcm: module ../packages/cli/src/parser.cppm | $o/alloc.pcm $o/cli-error.pcm $o/cli-target.pcm $o/collections.pcm $o/core.pcm $o/text.pcm
+  pcm = $o/cli-parser.pcm
+build $o/cli-target.o | $o/cli-target.pcm: module ../packages/cli/src/target.cppm | $o/alloc.pcm $o/cli-error.pcm $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/text.pcm
+  pcm = $o/cli-target.pcm
 build $o/time-clock.o | $o/time-clock.pcm: module ../packages/time/src/clock.cppm | $o/core.pcm $o/sys.pcm $o/time-duration.pcm
   pcm = $o/time-clock.pcm
 build $o/time-date.cpp.o: object ../packages/time/src/date.cpp | $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm
@@ -170,6 +179,38 @@ build $o/process-signals.o | $o/process-signals.pcm: module ../packages/process/
   pcm = $o/process-signals.pcm
 build $o/process-status.o | $o/process-status.pcm: module ../packages/process/src/status.cppm | $o/core.pcm $o/fmt.pcm $o/sys.pcm
   pcm = $o/process-status.pcm
+build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o/alloc.pcm $o/core.pcm $o/sync-atomic.pcm
+  pcm = $o/sync-arc.pcm
+build $o/sync-atomic.o | $o/sync-atomic.pcm: module ../packages/sync/src/atomic.cppm | $o/core.pcm $o/sys.pcm $o/time.pcm
+  pcm = $o/sync-atomic.pcm
+build $o/sync-channel.o | $o/sync-channel.pcm: module ../packages/sync/src/channel.cppm | $o/collections.pcm $o/core.pcm $o/sync-mutex.pcm $o/time.pcm
+  pcm = $o/sync-channel.pcm
+build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-channel.pcm $o/sync-mutex.pcm $o/sync-shared.pcm
+  pcm = $o/sync.pcm
+build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
+  pcm = $o/sync-mutex.pcm
+build $o/sync-shared.cpp.o: object ../packages/sync/src/shared.cpp | $o/core.pcm $o/sync.pcm $o/sys.pcm
+build $o/sync-shared.o | $o/sync-shared.pcm: module ../packages/sync/src/shared.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm
+  pcm = $o/sync-shared.pcm
+build $o/regex-error.o | $o/regex-error.pcm: module ../packages/regex/src/error.cppm | $o/core.pcm
+  pcm = $o/regex-error.pcm
+build $o/regex.o | $o/regex.pcm: module ../packages/regex/src/lib.cppm | $o/regex-error.pcm $o/regex-program.pcm $o/regex-regex.pcm $o/regex-states.pcm $o/regex-syntax.pcm $o/regex-threads.pcm
+  pcm = $o/regex.pcm
+build $o/regex-program.cpp.o: object ../packages/regex/src/program.cpp | $o/collections.pcm $o/core.pcm $o/regex.pcm $o/text.pcm
+build $o/regex-program.o | $o/regex-program.pcm: module ../packages/regex/src/program.cppm | $o/collections.pcm $o/core.pcm $o/regex-error.pcm $o/regex-syntax.pcm $o/text.pcm
+  pcm = $o/regex-program.pcm
+build $o/regex-regex.cpp.o: object ../packages/regex/src/regex.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/regex.pcm $o/sync.pcm $o/text.pcm
+build $o/regex-regex.o | $o/regex-regex.pcm: module ../packages/regex/src/regex.cppm | $o/collections.pcm $o/core.pcm $o/regex-error.pcm $o/sync.pcm $o/text.pcm
+  pcm = $o/regex-regex.pcm
+build $o/regex-states.cpp.o: object ../packages/regex/src/states.cpp | $o/collections.pcm $o/core.pcm $o/regex.pcm $o/text.pcm
+build $o/regex-states.o | $o/regex-states.pcm: module ../packages/regex/src/states.cppm | $o/collections.pcm $o/core.pcm $o/regex-program.pcm
+  pcm = $o/regex-states.pcm
+build $o/regex-syntax.cpp.o: object ../packages/regex/src/syntax.cpp | $o/collections.pcm $o/core.pcm $o/regex.pcm $o/text.pcm
+build $o/regex-syntax.o | $o/regex-syntax.pcm: module ../packages/regex/src/syntax.cppm | $o/collections.pcm $o/core.pcm $o/regex-error.pcm $o/text.pcm
+  pcm = $o/regex-syntax.pcm
+build $o/regex-threads.cpp.o: object ../packages/regex/src/threads.cpp | $o/collections.pcm $o/core.pcm $o/regex.pcm
+build $o/regex-threads.o | $o/regex-threads.pcm: module ../packages/regex/src/threads.cppm | $o/collections.pcm $o/core.pcm $o/regex-program.pcm $o/regex-states.pcm
+  pcm = $o/regex-threads.pcm
 build $o/crypto-bits.o | $o/crypto-bits.pcm: module ../packages/crypto/src/bits.cppm | $o/core.pcm
   pcm = $o/crypto-bits.pcm
 build $o/crypto-cipher.cpp.o: object ../packages/crypto/src/cipher.cpp | $o/core.pcm $o/crypto.pcm
@@ -293,19 +334,6 @@ build $o/zlib-inflate.o | $o/zlib-inflate.pcm: module ../packages/zlib/src/infla
   pcm = $o/zlib-inflate.pcm
 build $o/zlib.o | $o/zlib.pcm: module ../packages/zlib/src/lib.cppm | $o/zlib-checksum.pcm $o/zlib-deflate.pcm $o/zlib-format.pcm $o/zlib-inflate.pcm
   pcm = $o/zlib.pcm
-build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o/alloc.pcm $o/core.pcm $o/sync-atomic.pcm
-  pcm = $o/sync-arc.pcm
-build $o/sync-atomic.o | $o/sync-atomic.pcm: module ../packages/sync/src/atomic.cppm | $o/core.pcm $o/sys.pcm $o/time.pcm
-  pcm = $o/sync-atomic.pcm
-build $o/sync-channel.o | $o/sync-channel.pcm: module ../packages/sync/src/channel.cppm | $o/collections.pcm $o/core.pcm $o/sync-mutex.pcm $o/time.pcm
-  pcm = $o/sync-channel.pcm
-build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-channel.pcm $o/sync-mutex.pcm $o/sync-shared.pcm
-  pcm = $o/sync.pcm
-build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
-  pcm = $o/sync-mutex.pcm
-build $o/sync-shared.cpp.o: object ../packages/sync/src/shared.cpp | $o/core.pcm $o/sync.pcm $o/sys.pcm
-build $o/sync-shared.o | $o/sync-shared.pcm: module ../packages/sync/src/shared.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm
-  pcm = $o/sync-shared.pcm
 build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/thread-pool.pcm $o/thread-start.pcm
   pcm = $o/thread.pcm
 build $o/thread-pool.cpp.o: object ../packages/thread/src/pool.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/sync.pcm $o/thread.pcm
@@ -394,7 +422,7 @@ build $o/cxx-manifest.o | $o/cxx-manifest.pcm: module src/manifest.cppm | $o/cor
 build $o/cxx-ninja.cpp.o: object src/ninja.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm
 build $o/cxx-ninja.o | $o/cxx-ninja.pcm: module src/ninja.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-manifest.pcm $o/cxx-toolchain.pcm $o/cxx-units.pcm
   pcm = $o/cxx-ninja.pcm
-build $o/cxx-options.cpp.o: object src/options.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm
+build $o/cxx-options.cpp.o: object src/options.cpp | $o/algo.pcm $o/cli.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm
 build $o/cxx-options.o | $o/cxx-options.pcm: module src/options.cppm | $o/core.pcm $o/cxx-error.pcm
   pcm = $o/cxx-options.pcm
 build $o/cxx-os.cpp.o: object src/os.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/io.pcm $o/process.pcm $o/sys.pcm $o/text.pcm
@@ -425,7 +453,7 @@ build $o/cxx-toolchain.o | $o/cxx-toolchain.pcm: module src/toolchain.cppm | $o/
 build $o/cxx-tree.cpp.o: object src/tree.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm
 build $o/cxx-tree.o | $o/cxx-tree.pcm: module src/tree.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-package.pcm
   pcm = $o/cxx-tree.pcm
-build $o/cxx-units.cpp.o: object src/units.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm
+build $o/cxx-units.cpp.o: object src/units.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/regex.pcm $o/text.pcm
 build $o/cxx-units.o | $o/cxx-units.pcm: module src/units.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-package.pcm $o/cxx-scan.pcm
   pcm = $o/cxx-units.pcm
 build $o/cxx-version.cpp.o: object src/version.cpp | $o/core.pcm $o/cxx.pcm $o/text.pcm

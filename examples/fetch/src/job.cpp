@@ -8,16 +8,6 @@ import text;
 
 namespace fetch {
 
-static Option<u8> hex_digit(char c) {
-    if (c >= '0' && c <= '9')
-        return static_cast<u8>(c - '0');
-    if (c >= 'a' && c <= 'f')
-        return static_cast<u8>(c - 'a' + 10);
-    if (c >= 'A' && c <= 'F')
-        return static_cast<u8>(c - 'A' + 10);
-    return core::none;
-}
-
 String file_name_of(Str address) {
     String usual("index.html");
     auto url = http::Url::parse(address);
@@ -28,42 +18,21 @@ String file_name_of(Str address) {
         path = halves->before;
     Str last = path.slice_from(*text::last_position_of(path, "/") + 1);
 
-    Vec<u8> bytes;
-    for (usize i = 0; i < last.size(); i++) {
-        if (last[i] == '%' && i + 2 < last.size()) {
-            auto high = hex_digit(last[i + 1]), low = hex_digit(last[i + 2]);
-            if (high && low) {
-                bytes.push(static_cast<u8>(*high * 16 + *low));
-                i += 2;
-                continue;
-            }
-        }
-        bytes.push(static_cast<u8>(last[i]));
-    }
-    auto name = String::from_utf8(bytes);
+    // What cannot be decoded, such as "100%", stays as it is.
+    auto decoded = http::percent_decode(last);
+    String name = decoded ? *core::move(decoded) : String(last);
     // The server must not choose a place outside the directory, or a hidden file.
-    if (!name || name->is_empty() || text::starts_with(*name, ".") || text::contains(*name, "/"))
+    if (name.is_empty() || text::starts_with(name, ".") || text::contains(name, "/"))
         return usual;
-    for (char c : name->as_str())
+    for (char c : name.as_str())
         if (static_cast<u8>(c) < 0x20 || c == 0x7f)
             return usual;
-    return *core::move(name);
+    return name;
 }
 
 bool is_checksum(Str text) {
-    if (text.size() != 64)
-        return false;
-    for (char c : text)
-        if (!hex_digit(c))
-            return false;
-    return true;
-}
-
-static String to_lower(Str text) {
-    String result;
-    for (char c : text)
-        result.push(c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c);
-    return result;
+    u8 bytes[32];
+    return bool(text::parse_hex(text, bytes));
 }
 
 core::Result<Vec<Job>, String> parse_list(Str content) {
@@ -83,7 +52,7 @@ core::Result<Vec<Job>, String> parse_list(Str content) {
                                                          : job.file;
             if (!target.is_empty())
                 return fmt::format("line {}: '{}' is one too many", number, word);
-            target = is_checksum(word) ? to_lower(word) : String(word);
+            target = is_checksum(word) ? text::to_ascii_lower(word) : String(word);
         }
         if (job.address.is_empty()) {
             if (!job.file.is_empty() || !job.checksum.is_empty())
@@ -103,13 +72,6 @@ Option<String> find_conflict(const Vec<Job>& jobs) {
         if (!names.insert(job.file.clone()))
             return job.file.clone();
     return core::none;
-}
-
-String to_hex(Span<const u8> bytes) {
-    String result;
-    for (u8 byte : bytes)
-        result.append(fmt::format("{:02x}", byte));
-    return result;
 }
 
 String format_size(u64 size) {

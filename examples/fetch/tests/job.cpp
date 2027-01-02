@@ -14,8 +14,9 @@ static test::Case names{"file names", [] {
     test::equal(fetch::file_name_of("https://a/b/c.zip?x=/y"), "c.zip");
     test::equal(fetch::file_name_of("https://a/b%20c%C3%A4.txt"), "b cä.txt");
     test::equal(fetch::file_name_of("https://a/100%"), "100%");
+    test::equal(fetch::file_name_of("https://a/%ff"), "%ff");
     for (Str address : {Str("https://a"), Str("https://a/b/"), Str("https://a/.profile"),
-                        Str("https://a/%2e%2e%2fx"), Str("https://a/x%0ay"), Str("https://a/%ff")})
+                        Str("https://a/%2e%2e%2fx"), Str("https://a/x%0ay")})
         test::equal(fetch::file_name_of(address), "index.html");
 }};
 

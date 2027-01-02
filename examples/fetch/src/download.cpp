@@ -40,7 +40,7 @@ public:
         }
         return count;
     }
-    String checksum() const { return to_hex(hasher_.finish().bytes()); }
+    String checksum() const { return text::to_hex(hasher_.finish().bytes()); }
 
 private:
     fs::File& file_;

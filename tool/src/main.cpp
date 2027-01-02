@@ -42,10 +42,10 @@ static Result<int> explain(Result<int> status, const Options& options) {
 static Result<int> execute(const Options& options) {
     switch (options.command) {
     case Command::help:
-        io::print("{}", help_text);
+        io::print("{}", options.help);
         return exit_success;
     case Command::version:
-        io::println("cxx 0.2.0");
+        io::println("cxx {}", tool_version);
         return exit_success;
     case Command::build:
         return build_and(options, {}, false, [](Str, Str) -> Result<int> { return exit_success; });

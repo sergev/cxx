@@ -43,7 +43,9 @@ test_program_starts() {
     expect 0 "$cxx" --version
     contains "$out" "cxx 0."
     expect 0 "$cxx" --help
-    contains "$out" "cxx build"
+    contains "$out" "  build "
+    expect 0 "$cxx" help build
+    contains "$out" "Usage: cxx build [options]"
     expect 2 "$cxx" biuld
     contains "$err" "error: unknown command 'biuld'"
 }

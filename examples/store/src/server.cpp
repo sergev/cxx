@@ -114,9 +114,9 @@ String Server::change(Str command, Str key, Str rest) {
     return result;
 }
 
-// Another thread cannot end a `read` that waits. So this one looks from time to time whether the
-// server is stopping. It stands below the buffer, because `read_line` loses a part of a line when it
-// fails.
+// `shut_down` would also cut off an answer that is being written. So this one looks from time to time
+// whether the server is stopping. It stands below the buffer, because `read_line` loses a part of a
+// line when it fails.
 class PatientReader : public io::Reader {
 public:
     PatientReader(net::TcpStream& stream, time::Duration idle, const sync::Atomic<bool>& is_stopping)

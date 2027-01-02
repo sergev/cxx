@@ -6,6 +6,7 @@ import collections;
 import crypto;
 import fmt;
 import fs;
+import regex;
 import text;
 
 namespace cxx {
@@ -43,40 +44,16 @@ Vec<Unit> list_units(const Vec<Package>& packages) {
     return units;
 }
 
-static Str skip_spaces(Str text) {
-    while (text::starts_with(text, " ") || text::starts_with(text, "\t"))
-        text = text.slice_from(1);
-    return text;
-}
-
-// Removes a whole word and the spaces after it from the start of `line`.
-static bool skip_word(Str& line, Str word) {
-    auto rest = text::strip_prefix(line, word);
-    if (!rest)
-        return false;
-    if (!rest->is_empty()) {
-        char c = (*rest)[0];
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')
-            return false;
-    }
-    line = skip_spaces(*rest);
-    return true;
-}
-
 i32 find_line(Str text, Str keyword, Str name) {
-    i32 number = 0;
-    for (Str line : text::lines(text)) {
-        number++;
-        line = skip_spaces(line);
-        skip_word(line, "export");
-        if (!skip_word(line, keyword))
-            continue;
-        // `import a` must not match `a:b`, and `module;` declares nothing.
-        if (name.is_empty() ? !text::starts_with(line, ";")
-                            : skip_word(line, name) && !text::starts_with(line, ":") &&
-                                  !text::starts_with(line, "."))
-            return number;
-    }
+    // `import a` must not match `a:b`, and `module;` declares nothing.
+    const String rest = name.is_empty()
+                            ? String("(?:[^;\\s]|$)")
+                            : text::concat(regex::escape(name), "\\s*(?:[^\\w\\s:.]|$)");
+    const auto declaration = *regex::Regex::compile(
+        fmt::format("^\\s*(?:export\\b\\s*)?{}\\b\\s*{}", regex::escape(keyword), rest));
+    for (auto [i, line] : algo::enumerate(text::lines(text)))
+        if (declaration.is_match(line))
+            return static_cast<i32>(i) + 1;
     return 0;
 }
 

@@ -93,6 +93,11 @@ build $o/cxx: link $
     $o/io-standard.o $
     $o/io-stream.cpp.o $
     $o/io-stream.o $
+    $o/cli-error.o $
+    $o/cli.o $
+    $o/cli-parser.cpp.o $
+    $o/cli-parser.o $
+    $o/cli-target.o $
     $o/time-clock.o $
     $o/time-date.cpp.o $
     $o/time-date.o $
@@ -117,6 +122,25 @@ build $o/cxx: link $
     $o/process-signals.cpp.o $
     $o/process-signals.o $
     $o/process-status.o $
+    $o/sync-arc.o $
+    $o/sync-atomic.o $
+    $o/sync-channel.o $
+    $o/sync.o $
+    $o/sync-mutex.o $
+    $o/sync-shared.cpp.o $
+    $o/sync-shared.o $
+    $o/regex-error.o $
+    $o/regex.o $
+    $o/regex-program.cpp.o $
+    $o/regex-program.o $
+    $o/regex-regex.cpp.o $
+    $o/regex-regex.o $
+    $o/regex-states.cpp.o $
+    $o/regex-states.o $
+    $o/regex-syntax.cpp.o $
+    $o/regex-syntax.o $
+    $o/regex-threads.cpp.o $
+    $o/regex-threads.o $
     $o/crypto-bits.o $
     $o/crypto-cipher.cpp.o $
     $o/crypto-cipher.o $
@@ -195,13 +219,6 @@ build $o/cxx: link $
     $o/zlib-inflate.cpp.o $
     $o/zlib-inflate.o $
     $o/zlib.o $
-    $o/sync-arc.o $
-    $o/sync-atomic.o $
-    $o/sync-channel.o $
-    $o/sync.o $
-    $o/sync-mutex.o $
-    $o/sync-shared.cpp.o $
-    $o/sync-shared.o $
     $o/thread.o $
     $o/thread-pool.cpp.o $
     $o/thread-pool.o $
