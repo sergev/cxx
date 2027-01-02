@@ -6,6 +6,7 @@ import collections;
 import fmt;
 import fs;
 import io;
+import regex;
 import sync;
 import sys;
 import text;
@@ -23,7 +24,7 @@ static void append_colored(String& out, Str text, Str color_code, bool color) {
         out.append(plain);
 }
 
-Found search_text(Str content, Str name, const Pattern& pattern, const Options& options, bool color) {
+Found search_text(Str content, Str name, const Regex& pattern, const Options& options, bool color) {
     Found found;
     usize number = 0;
     for (Str line : text::lines(content)) {
@@ -47,12 +48,12 @@ Found search_text(Str content, Str name, const Pattern& pattern, const Options& 
         if (color && match) {
             usize end = 0;
             while (match) {
-                found.output.append(line.slice(end, match->start));
-                append_colored(found.output, line.slice(match->start, match->end), red, true);
-                end = match->end;
+                found.output.append(line.slice(end, match->position));
+                append_colored(found.output, match->text, red, true);
+                end = match->end();
                 // An empty match would be found again at the same place.
                 usize next = end;
-                if (match->start == match->end) {
+                if (match->text.is_empty()) {
                     if (end == line.size())
                         break;
                     next += text::decode(line.slice_from(end)).size;
@@ -132,7 +133,7 @@ static void add_files(Vec<Job>& jobs, Str path, const Options& options) {
     }
 }
 
-static void run(Job& job, const Pattern& pattern, const Options& options, bool show_name, bool color) {
+static void run(Job& job, const Regex& pattern, const Options& options, bool show_name, bool color) {
     bool is_input = job.path == "-";
     auto content = is_input ? read_all(io::stdin()) : fs::read_bytes(job.path);
     if (!content) {
@@ -147,7 +148,7 @@ static void run(Job& job, const Pattern& pattern, const Options& options, bool s
                             options, color);
 }
 
-Outcome search_all(const Pattern& pattern, const Options& options) {
+Outcome search_all(const Regex& pattern, const Options& options) {
     Vec<Job> jobs;
     if (options.paths.is_empty() && options.recursive)
         add_files(jobs, ".", options);

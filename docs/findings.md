@@ -4,11 +4,14 @@ Three programs were written with the library from <https://cxxpkgs.github.io>, a
 it, to see what is missing or awkward. They are in [`examples/`](../examples/README.md). This is the
 list for the review before the first release. Delete an entry when it is done or decided.
 
+At first, `search` had 810 lines, because it also had its own regular expressions. Since then, `cli`
+and `regex` have replaced such code.
+
 | Program | What it does | Lines |
 |---|---|---|
-| `search` | A `grep` with its own regular expressions, which searches files in parallel | 810 |
-| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 551 |
-| `store` | A server over TCP that keeps values for other programs, and a file with all changes | 626 |
+| `search` | A `grep`, which searches files in parallel | 340 |
+| `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 520 |
+| `store` | A server over TCP that keeps values for other programs, and a file with all changes | 600 |
 
 `search` finds the same lines as the `grep` of macOS. `store` answered 20000 requests of 20 clients
 in 0.4 seconds.

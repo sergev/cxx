@@ -1,4 +1,5 @@
 import core;
+import cli;
 import collections;
 import fetch;
 import test;
@@ -39,18 +40,24 @@ static test::Case sizes{"sizes", [] {
     test::equal(fetch::format_size(5'000'000'000'000), "5.0 TB");
 }};
 
+// Reads a command line. Returns what is wrong with it, or "".
+static text::String parse(fetch::Options& options, std::initializer_list<Str> arguments) {
+    cli::Parser parser("fetch");
+    fetch::declare_options(parser, options);
+    auto outcome = parser.parse({arguments.begin(), arguments.size()});
+    return text::String(outcome ? fetch::check_options(options).value_or("") : outcome.error().message());
+}
+
 static test::Case options{"command line", [] {
-    auto parse = [](std::initializer_list<Str> list) {
-        collections::Vec<Str> arguments;
-        for (Str argument : list)
-            arguments.push(argument);
-        return fetch::parse_options(arguments);
-    };
-    auto options = *parse({"-o", "x", "http://a/b", "http://a/c", "-m", "20M", "-j", "9"});
+    fetch::Options options;
+    test::equal(parse(options, {"-o", "x", "http://a/b", "http://a/c", "-m", "20M", "-j", "9"}), "");
     test::equal(options.jobs[0].file, "x");
     test::equal(options.jobs[1].file, "c");
     test::check(options.limit == 20'000'000 && options.threads == 9);
-    test::equal(parse({"-o"}).error(), "option '-o' needs a value");
-    test::equal(parse({"http://a", "-o", "x"}).error(), "-o and -s must come before an address");
-    test::equal(parse({"-m", "99999999999999999999G", "x"}).error(), "'99999999999999999999G' is not a size");
+    test::equal(parse(options, {"http://a", "-o", "x"}), "-o and -s must come before an address");
+    test::equal(parse(options, {"-m", "99999999999999999999G", "x"}),
+                "wrong value '99999999999999999999G' for '-m': not a size");
+    test::equal(parse(options, {"-s", "12", "x"}), "wrong value '12' for '-s': not a SHA-256");
+    fetch::Options nothing;
+    test::equal(parse(nothing, {"-q"}), "an address is missing; see --help");
 }};

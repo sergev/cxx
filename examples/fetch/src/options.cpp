@@ -1,27 +1,16 @@
 module fetch;
 
 import core;
+import cli;
 import collections;
-import fmt;
 import text;
 
 namespace fetch {
 
-const Str help_text =
-    "Usage: fetch [options] <address>...\n"
-    "\n"
-    "  -o, --output <file>     The name for the next address\n"
-    "  -s, --sha256 <digits>   The checksum of the next address\n"
-    "  -i, --input <file>      Read addresses from a file: address [checksum] [name]\n"
-    "  -d, --directory <dir>   Where the files go\n"
-    "  -j, --threads <n>       How many files at once; normally 4\n"
-    "  -t, --attempts <n>      How often to try; normally 3\n"
-    "  -m, --max-size <n>      The largest file, such as 500K, 20M or 1G\n"
-    "  -f, --force             Replace files that exist\n"
-    "  -q, --quiet             Show only errors\n"
-    "  -h, --help              Show this text\n";
+using Taken = core::Result<void, String>;
 
-static core::Result<u64, String> parse_size(Str text) {
+// "500K" or "20M"
+static Taken take_size(Str text, u64& result) {
     u64 unit = 1;
     Str digits = text;
     struct {
@@ -34,67 +23,47 @@ static core::Result<u64, String> parse_size(Str text) {
             unit = size;
         }
     auto number = text::parse<u64>(digits);
-    u64 result;
     if (!number || __builtin_mul_overflow(*number, unit, &result))
-        return fmt::format("'{}' is not a size", text);
-    return result;
+        return String("not a size");
+    return {};
 }
 
-core::Result<Options, String> parse_options(const Vec<Str>& arguments) {
-    Options options;
-    Job next;
-    for (usize i = 0; i < arguments.size(); i++) {
-        Str argument = arguments[i];
-        auto is = [&](Str letter, Str name) { return argument == letter || argument == name; };
-        if (is("-f", "--force")) {
-            options.replace = true;
-        } else if (is("-q", "--quiet")) {
-            options.quiet = true;
-        } else if (is("-h", "--help")) {
-            options.show_help = true;
-            return options;
-        } else if (!text::starts_with(argument, "-")) {
-            next.address = String(argument);
-            if (next.file.is_empty())
-                next.file = file_name_of(argument);
-            options.jobs.push(core::exchange(next, Job()));
-        } else {
-            bool is_known = is("-o", "--output") || is("-s", "--sha256") || is("-i", "--input") ||
-                            is("-d", "--directory") || is("-j", "--threads") ||
-                            is("-t", "--attempts") || is("-m", "--max-size");
-            if (!is_known)
-                return fmt::format("unknown option '{}'", argument);
-            if (i + 1 == arguments.size())
-                return fmt::format("option '{}' needs a value", argument);
-            Str value = arguments[++i];
-            if (is("-o", "--output")) {
-                next.file = String(value);
-            } else if (is("-i", "--input")) {
-                options.lists.emplace(value);
-            } else if (is("-d", "--directory")) {
-                options.directory = String(value);
-            } else if (is("-s", "--sha256")) {
-                if (!is_checksum(value))
-                    return fmt::format("'{}' is not a SHA-256", value);
-                next.checksum = String(value);
-            } else if (is("-m", "--max-size")) {
-                auto size = parse_size(value);
-                if (!size)
-                    return core::move(size.error());
-                options.limit = *size;
-            } else {
-                auto number = text::parse<usize>(value);
-                if (!number || *number == 0 || *number > 100)
-                    return fmt::format("'{}' must be a number from 1 to 100, not '{}'", argument, value);
-                (is("-j", "--threads") ? options.threads : options.attempts) = *number;
-            }
-        }
-    }
-    if (!next.file.is_empty() || !next.checksum.is_empty())
-        return String("-o and -s must come before an address");
+void declare_options(cli::Parser& parser, Options& options) {
+    parser.option("-o, --output <file>", options.next.file, "The name for the next address");
+    parser.option("-s, --sha256 <digits>", [&options](Str value) -> Taken {
+        if (!is_checksum(value))
+            return String("not a SHA-256");
+        options.next.checksum = String(value);
+        return {};
+    }, "The checksum of the next address");
+    parser.option("-i, --input <file>", options.lists,
+                  "Read addresses from a file: address [checksum] [name]");
+    parser.option("-d, --directory <dir>", options.directory, "Where the files go");
+    parser.option("-j, --threads <n>", cli::between(options.threads, 1, 100),
+                  "How many files at once");
+    parser.option("-t, --attempts <n>", cli::between(options.attempts, 1, 100), "How often to try");
+    parser.option("-m, --max-size <n>",
+                  [&options](Str value) { return take_size(value, options.limit); },
+                  "The largest file, such as 500K, 20M or 1G");
+    parser.flag("-f, --force", options.replace, "Replace files that exist");
+    parser.flag("-q, --quiet", options.quiet, "Show only errors");
+    // Each address takes what was said before it.
+    parser.argument("[<address>...]", [&options](Str address) -> Taken {
+        Job job = core::exchange(options.next, Job());
+        job.address = String(address);
+        if (job.file.is_empty())
+            job.file = file_name_of(address);
+        options.jobs.push(core::move(job));
+        return {};
+    });
+}
+
+Option<Str> check_options(const Options& options) {
+    if (!options.next.file.is_empty() || !options.next.checksum.is_empty())
+        return Str("-o and -s must come before an address");
     if (options.jobs.is_empty() && options.lists.is_empty())
-        return String("an address is missing; see --help");
-    return options;
+        return Str("an address is missing; see --help");
+    return core::none;
 }
 
 }  // namespace fetch

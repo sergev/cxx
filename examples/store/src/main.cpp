@@ -1,16 +1,9 @@
 import core;
-import env;
+import cli;
 import io;
 import net;
 import store;
 import text;
-
-static constexpr core::Str usage =
-    "Usage: store [options]\n"
-    "\n"
-    "  --listen <address>   Normally 127.0.0.1:7070\n"
-    "  --file <path>        Keep the values in this file\n"
-    "  --clients <n>        How many can be connected at once; normally 100\n";
 
 static int fail(core::Str message) {
     io::eprintln("store: {}", message);
@@ -18,34 +11,16 @@ static int fail(core::Str message) {
 }
 
 int main() {
-    auto arguments = env::arguments();
     net::SocketAddress address{net::IpAddress::local_v4(), 7070};
-    core::Str file;
+    text::String file;
     store::Limits limits;
-    for (core::usize i = 0; i < arguments.size(); i++) {
-        core::Str name = arguments[i];
-        if (name == "--help") {
-            io::print("{}", usage);
-            return 0;
-        }
-        if (name != "--listen" && name != "--file" && name != "--clients")
-            return fail(text::concat("unknown option ", name));
-        if (++i == arguments.size())
-            return fail(text::concat(name, " needs a value"));
-        if (name == "--file") {
-            file = arguments[i];
-        } else if (name == "--listen") {
-            auto parsed = net::SocketAddress::parse(arguments[i]);
-            if (!parsed)
-                return fail("the address must be such as 127.0.0.1:7070");
-            address = *parsed;
-        } else {
-            auto number = text::parse<core::usize>(arguments[i]);
-            if (!number || *number == 0)
-                return fail("--clients needs a number");
-            limits.clients = *number;
-        }
-    }
+    cli::Parser parser("store", "Keeps values for other programs.");
+    parser.option("--listen <address>", address, "Where clients can connect");
+    parser.option("--file <path>", file, "Keep the values in this file");
+    parser.option("--clients <n>", cli::between(limits.clients, 1, 100'000),
+                  "How many can be connected at once");
+    if (auto status = parser.run())
+        return *status;
 
     store::Table table;
     core::Option<store::Journal> journal;

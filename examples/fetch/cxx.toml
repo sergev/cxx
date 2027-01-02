@@ -6,10 +6,10 @@ license = "MIT"
 
 [dependencies]
 core = "0.1"
+cli = "0.1"
 alloc = "0.1"
 collections = "0.1"
 crypto = "0.1"
-env = "0.1"
 fmt = "0.1"
 fs = "0.1"
 http = "0.1"

@@ -5,7 +5,7 @@ packages work together, and how a project with several files and tests can look.
 
 | Program | What it does | Look here for |
 |---|---|---|
-| [`search`](#search) | Finds lines in files, as `grep` does | Searching files in several threads, colors on a terminal |
+| [`search`](#search) | Finds lines in files, as `grep` does | `regex`, searching files in several threads, colors on a terminal |
 | [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, temporary files, retries, a display of progress |
 | [`store`](#store) | A server that keeps values for other programs | `net`, a thread for each client, data that survive a restart |
 
@@ -23,15 +23,19 @@ cd examples/search
 ```
 
 The file [`workspace.toml`](workspace.toml) lets them use the packages in `packages/`, as they are
-here. For a project of your own, copy one of the directories to another place. There, `cxx` downloads
-the published packages instead.
+here. For a project of your own, copy one of the directories to another place. There, `cxx`
+downloads the published packages instead. This will work after the next release: `cli` and `regex`
+are not published yet.
 
 `packages/test.sh` tests these programs too.
+
+All of them describe their options with [`cli`](../packages/cli/README.md), which also makes the
+text for `--help`.
 
 ## search
 
 ```
-search [options] <pattern> [file or directory]...
+search [options] <pattern> [<path>...]
 ```
 
 ```
@@ -40,8 +44,8 @@ $ build/release/search -n 'StringWriter\b' ../../packages/io/src/stream.cppm
 119:    explicit StringWriter(String& string) : string_(string) {}
 ```
 
-- `pattern` has its own regular expressions, whose time grows only linearly with the text. They were
-  written before the package [`regex`](../packages/regex/README.md), which can do more and is faster.
+- The pattern is one of the package [`regex`](../packages/regex/README.md). So no pattern can make the
+  program hang.
 - `files` searches directories, several files at a time, and still prints the results in order. It
   leaves out files that are not text.
 - The exit status is 0 if something was found, 1 if not, and 2 after an error.
@@ -67,7 +71,7 @@ downloads/fs.toml  589 bytes
 ## store
 
 ```
-store [--listen <address>] [--file <path>] [--clients <n>]
+store [options]
 ```
 
 One request and one answer for each line, so that `nc` is enough to try it:
@@ -93,6 +97,5 @@ OK
 ## Where they come from
 
 They were written to find out what the library was still missing;
-[docs/findings.md](../docs/findings.md) has the list. They still have their own code for options, and
-`search` for regular expressions. The packages [`cli`](../packages/cli/README.md) and
-[`regex`](../packages/regex/README.md) can replace it.
+[docs/findings.md](../docs/findings.md) has the list. The packages `cli` and `regex` have replaced
+code that was in these programs at first.

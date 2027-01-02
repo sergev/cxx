@@ -2,27 +2,39 @@
 export module search:options;
 
 import core;
+import cli;
 import collections;
+import regex;
 import text;
-import :pattern;
+
+using collections::Vec;
+using core::Option;
+using core::Str;
+using core::u8;
+using core::usize;
+using text::String;
 
 export namespace search {
 
 struct Options {
     String pattern{};
     Vec<String> paths{};
-    Pattern::Options matching{};
+    bool ignore_case = false;
+    bool is_literal = false;
+    bool whole_words = false;
     bool invert = false;
     bool show_numbers = false;
     bool count_only = false;
     bool names_only = false;
     bool recursive = false;
-    bool show_help = false;
     Option<bool> color{};  // nothing: only on a terminal
     usize threads = 0;     // 0: as many as there are processors
 };
 
-core::Result<Options, String> parse_options(const Vec<Str>& arguments);
-extern const Str help_text;
+// Tells the parser where to put what the user writes. The options must stay where they are.
+void declare_options(cli::Parser& parser, Options& options);
+
+// The pattern of the options, ready for searching.
+regex::Result<regex::Regex> compile_pattern(const Options& options);
 
 }  // namespace search
