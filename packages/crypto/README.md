@@ -40,6 +40,7 @@ ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 | [Key exchange](#key-exchange) | `KeyPair` |
 | [Signatures](#signatures) | `verify_rsa_pss`, `verify_ecdsa` |
 | [Secrets](#secrets) | `Secret`, `erase`, `is_same_secret` |
+| [Instructions of the processor](#instructions-of-the-processor) | `Engine`, `has_aes_instructions`, `has_sha256_instructions` |
 
 - Code that handles secrets takes the same time for all of them, so that nobody can find them out
   with a clock. Checking a signature handles only public data, and does not promise this.
@@ -59,7 +60,7 @@ For data in pieces there is `Hasher`:
 
 | Call | Result |
 |---|---|
-| `Hasher()`, `Hasher(kind)` | SHA-256, or another kind |
+| `Hasher()`, `Hasher(kind)` | SHA-256, or another kind. An [`Engine`](#instructions-of-the-processor) can follow |
 | `h.add(data)` | Adds bytes or text. Returns the hasher |
 | `h.finish()` | The `Digest` of everything so far. More can be added afterwards |
 | `h.kind()` | |
@@ -97,13 +98,13 @@ A `Cipher` encrypts, and also notices every change of the data.
 
 | `CipherKind` | Key | |
 |---|---|---|
-| `chacha20_poly1305` | 32 bytes | Several times as fast as the others here |
-| `aes_128_gcm` | 16 bytes | |
+| `chacha20_poly1305` | 32 bytes | The fastest if the processor has no instructions for AES |
+| `aes_128_gcm` | 16 bytes | Otherwise this one |
 | `aes_256_gcm` | 32 bytes | |
 
 | Call | Result |
 |---|---|
-| `Cipher(kind, key)` | |
+| `Cipher(kind, key)` | An [`Engine`](#instructions-of-the-processor) can follow |
 | `c.seal(nonce, extra, data, tag)` | Encrypts `data` in place, and fills `tag` |
 | `c.open(nonce, extra, data, tag)` | Decrypts `data` in place. Returns false, and changes nothing, if anything is different |
 | `key_size(kind)`, `nonce_size`, `tag_size` | In bytes. The last two are 12 and 16 |
@@ -191,6 +192,18 @@ An `RsaKey` has a `modulus` from 2048 to 8192 bits and an `exponent`, with the h
 | `s.assign(data)` | Panics if it is too long |
 | `s.resize(size)` | Makes room, and returns it as a `Span` |
 | `s.bytes()`, `s.size()` | |
+
+## Instructions of the processor
+
+Nearly all processors have instructions for AES, and most for SHA-256. They are used without asking
+for them, and make both more than 10 times as fast.
+
+| Call | Result |
+|---|---|
+| `has_aes_instructions()` | Whether AES is faster than ChaCha20 here |
+| `has_sha256_instructions()` | The same for SHA-256 |
+| `Engine::best` | The instructions, if there are any. This is the default |
+| `Engine::portable` | Never the instructions. For tests: the results are the same |
 
 ## See also
 

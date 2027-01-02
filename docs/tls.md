@@ -10,7 +10,7 @@ For people who work on `crypto`, `x509` and `tls`.
 
 | Package | From | New here |
 |---|---|---|
-| `crypto` | BearSSL 0.6 | SHA-2, HMAC, HKDF, how the parts are combined |
+| `crypto` | BearSSL 0.6 | SHA-2, HMAC, HKDF, how the parts are combined, and `engine.cpp` with the instructions of the processor |
 | `x509` | Mbed TLS 4.3.0, commit `597f393055` | The search for another chain, name constraints |
 | `tls` | Mbed TLS 4.3.0, commit `597f393055` | The structure: one function for each version, which expects one message after the other |
 
@@ -23,6 +23,11 @@ For people who work on `crypto`, `x509` and `tls`.
   compression. Most of the known attacks on TLS used one of these.
 - **Secrets take the same time.** Code that handles them has no jumps and no indexes that depend on
   them. `hide` in `crypto/src/bits.cppm` stops the compiler from adding a jump.
+- **The fastest cipher comes first.** That is AES if the processor has instructions for it, and
+  otherwise ChaCha20. The server makes the choice.
+- **Two ways for AES and SHA-256.** `engine.cpp` uses the instructions of the processor, whose time
+  does not depend on the data. The code without them stays for other processors. Tests compare both,
+  since most computers use only one.
 - **The end must be announced.** If a connection is just cut, reading fails.
 - **The authorities** come from the system; see `x509::Roots::load_system`. On macOS, those that the
   user has added to the keychain are not seen. `SSL_CERT_FILE` can name a file with others.
@@ -49,7 +54,8 @@ certificates. These were known when the code was written:
 ## Reviews
 
 Somebody who knows cryptography has read the code and tried it with OpenSSL, in revision `6366caf`.
-Whether secrets always take the same time was not part of it. All that was found is corrected:
+Whether secrets always take the same time was not part of it, and `engine.cpp` is newer. All that
+was found is corrected:
 
 | Found | Test |
 |---|---|
@@ -62,6 +68,8 @@ Whether secrets always take the same time was not part of it. All that was found
 | What | Where |
 |---|---|
 | Known results, and signatures of OpenSSL | `packages/crypto/tests` |
+| The same results with and without instructions | `crypto`: "cipher: the same with and without instructions", and all tests of hashes |
+| The same results as OpenSSL for 4 MiB | `bench/run.py crypto` |
 | 300 chains of certificates, good and bad | `packages/x509/tests` |
 | Connections to OpenSSL, and to a server that breaks the rules | `packages/tls/tests/interop.py` |
 | Changed input, which goes past the encryption | `fuzz/run.py`; see [fuzzing.md](fuzzing.md) |

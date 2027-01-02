@@ -23,6 +23,7 @@ import :bits;
 import :integer;
 import :curve;
 export import :secret;
+export import :engine;
 export import :hash;
 export import :hmac;
 export import :cipher;

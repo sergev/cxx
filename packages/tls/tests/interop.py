@@ -11,6 +11,8 @@ import concurrent.futures
 import hashlib
 import hmac
 import os
+import pathlib
+import platform
 import re
 import shutil
 import socket
@@ -149,6 +151,13 @@ for group in "X25519", "P-256", "P-384":
         for key, kind in ("p256", "ECDSA"), ("rsa2048", "RSA"):
             tests[f"openssl 1.2 {group} {name} {kind}"] = with_openssl(
                 ["-tls1_2", "-groups", group, "-cipher", f"ECDHE-{kind}-{suite}"], succeeds("TLS 1.2", name), key)
+# The server takes our first choice, which depends on the processor.
+if platform.system() == "Darwin":
+    has_aes = platform.machine() == "arm64" or b" AES " in subprocess.run(["sysctl", "-n", "machdep.cpu.features"], stdout=subprocess.PIPE).stdout + b" "
+else:
+    has_aes = " aes " in pathlib.Path("/proc/cpuinfo").read_text().replace("\n", " ")
+for version in "-tls1_3", "-tls1_2":
+    tests[f"openssl {version} first choice"] = with_openssl([version], succeeds("AES-128-GCM" if has_aes else "ChaCha20-Poly1305"))
 for version in "-tls1_3", "-tls1_2":
     for key in "p256", "p384", "rsa2048", "rsa4096":
         tests[f"openssl {version} {key}"] = with_openssl([version], succeeds(), key)

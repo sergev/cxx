@@ -1,6 +1,7 @@
 # Speed
 
-How long the library takes, compared with libc++ and the original zlib. `bench/run.py` measures it:
+How long the library takes, compared with libc++, the original zlib, and OpenSSL. `bench/run.py`
+measures it:
 
 ```
 bench/run.py               # everything, in about half a minute
@@ -14,10 +15,10 @@ times by turns, and takes the shortest time of each task.
 
 ## Results
 
-From January 2027, on a Mac with the processor M1, with Clang 23.1.8 and zlib from Homebrew. Below 1
-in the last column, this library is faster.
+From January 2027, on a Mac with the processor M1, with Clang 23.1.8, and zlib and OpenSSL 4.1 from
+Homebrew. Below 1 in the last column, this library is faster.
 
-| Task | cxx | libc++, zlib | |
+| Task | cxx | the other | |
 |---|---:|---:|---:|
 | `Map<u64>`: insert 500,000 | 17.8 ms | 56.9 ms | 0.3 |
 | `Map<u64>`: find | 5.8 ms | 7.7 ms | 0.8 |
@@ -44,6 +45,11 @@ in the last column, this library is faster.
 | `zlib`: compress 2 MB, level 6 | 55.2 ms | 57.9 ms | 1.0 |
 | `zlib`: decompress | 6.0 ms | 5.6 ms | 1.1 |
 | `zlib`: `crc32` | 0.4 ms | 0.4 ms | 1.1 |
+| `crypto`: SHA-256 of 4 MiB | 1.7 ms | 1.7 ms | 1.0 |
+| `crypto`: SHA-512 | 12.4 ms | 2.9 ms | 4.3 |
+| `crypto`: AES-128-GCM | 0.8 ms | 0.6 ms | 1.5 |
+| `crypto`: AES-256-GCM | 0.9 ms | 0.7 ms | 1.4 |
+| `crypto`: ChaCha20-Poly1305 | 8.4 ms | 2.4 ms | 3.5 |
 | Reading a file of 9 MB | 1.7 ms | 0.7 ms | 2.4 |
 | Reading its 200,000 lines | 12.1 ms | 11.6 ms | 1.0 |
 | Reading 1000 small files | 13.9 ms | 14.6 ms | 1.0 |
@@ -59,6 +65,11 @@ in the last column, this library is faster.
 - **Reading large files.** `read_bytes` fills the memory with zeros before it reads.
 - **`crc32` on Linux.** It uses the instructions of the processor only where every processor has
   them, which is on macOS with Apple silicon. Without them, it took 20 times as long on this Mac.
+
+- **SHA-512 and ChaCha20.** They use no special instructions. Few processors have those for SHA-512,
+  and TLS needs it only for small data. ChaCha20 is used where AES has no instructions.
+
+Without the instructions, `crypto` needs 20 ms for SHA-256 and 26 ms for AES-128-GCM.
 
 ## A build of 200 files
 

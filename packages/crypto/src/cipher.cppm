@@ -3,13 +3,14 @@ export module crypto:cipher;
 
 import core;
 import :secret;
+import :engine;
 
 export namespace crypto {
 
 enum class CipherKind : u8 {
     aes_128_gcm,        // NIST SP 800-38D
     aes_256_gcm,
-    chacha20_poly1305,  // RFC 8439; several times as fast as the others here
+    chacha20_poly1305,  // RFC 8439; the fastest without `has_aes_instructions`
 };
 
 constexpr Str name(CipherKind kind) {
@@ -40,7 +41,7 @@ constexpr usize max_data_size(CipherKind kind) {
 // key, the nonce or the tag is wrong.
 class Cipher {
 public:
-    Cipher(CipherKind kind, Span<const u8> key);
+    Cipher(CipherKind kind, Span<const u8> key, Engine engine = Engine::best);
     Cipher(const Cipher&) = default;
     Cipher& operator=(const Cipher&) = default;
     ~Cipher() { erase(this, sizeof *this); }
@@ -57,11 +58,15 @@ public:
 private:
     void compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> data, u8* tag) const;
     void encrypt(const u8* nonce, Span<u8> data) const;
+    void add_aes_stream(const u8* nonce, u32 counter, Span<u8> data) const;
+    void add_to_ghash(u8* sum, Span<const u8> data) const;
 
     CipherKind kind_;
+    bool is_fast_;  // AES with the instructions of the processor
     u32 rounds_ = 0;
     union {
-        u64 round_keys_[120];  // AES, with the bits in another order
+        AesKeys fast_keys_;    // AES, if `is_fast_`
+        u64 round_keys_[120];  // otherwise, with the bits in another order
         u8 key_[32];           // ChaCha20
     };
     u8 hash_key_[16] = {};  // GCM

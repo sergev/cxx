@@ -8,6 +8,7 @@ import core;
 import algo;
 import alloc;
 import collections;
+import crypto;
 import env;
 import fmt;
 import fs;
@@ -301,6 +302,46 @@ static void measure_zlib(Str directory) {
     measure("zlib: adler32", [&] { return u64(zlib::adler32(data)); });
 }
 
+static u64 first_bytes(Span<const u8> bytes) {
+    u64 result;
+    __builtin_memcpy(&result, bytes.data(), sizeof result);
+    return result;
+}
+
+static void measure_crypto(Str directory) {
+    using enum crypto::CipherKind;
+    using crypto::Engine;
+    auto data = *fs::read_bytes(fs::join(directory, "text"));
+    data.truncate(4 << 20);
+    auto measure_hash = [&](Str name, crypto::HashKind kind, Engine engine = Engine::best) {
+        measure(name, [&] {
+            return first_bytes(crypto::Hasher(kind, engine).add(data).finish().bytes());
+        });
+    };
+    auto measure_cipher = [&](Str name, crypto::CipherKind kind, Engine engine = Engine::best) {
+        measure(name, [&] {
+            const u8 key[32] = {1};
+            u8 nonce[12] = {}, tag[16];
+            auto buffer = data.clone();
+            const crypto::Cipher cipher(kind, {key, crypto::key_size(kind)}, engine);
+            u64 sum = 0;
+            for (usize at = 0; at < buffer.size(); at += 16384) {  // as in TLS
+                nonce[0]++;
+                cipher.seal(nonce, {}, buffer.slice(at, at + 16384), tag);
+                sum += first_bytes(tag);
+            }
+            return sum;
+        });
+    };
+    measure_hash("crypto: SHA-256", crypto::HashKind::sha256);
+    measure_hash("crypto: SHA-256, portable", crypto::HashKind::sha256, Engine::portable);
+    measure_hash("crypto: SHA-512", crypto::HashKind::sha512);
+    measure_cipher("crypto: AES-128-GCM", aes_128_gcm);
+    measure_cipher("crypto: AES-128-GCM, portable", aes_128_gcm, Engine::portable);
+    measure_cipher("crypto: AES-256-GCM", aes_256_gcm);
+    measure_cipher("crypto: ChaCha20-Poly1305", chacha20_poly1305);
+}
+
 static void measure_files(Str directory) {
     const String file = fs::join(directory, "text");
     measure("files: read a large one", [&] { return fs::read_bytes(file)->size(); });
@@ -343,6 +384,7 @@ int main() {
     measure_fmt();
     measure_strings(arguments[0]);
     measure_zlib(arguments[0]);
+    measure_crypto(arguments[0]);
     measure_files(arguments[0]);
     return 0;
 }

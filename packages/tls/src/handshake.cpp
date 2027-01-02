@@ -96,8 +96,12 @@ tls::Result<void> Handshake::send_hello() {
         // Only to look like TLS 1.2, which some devices in between need.
         out.block(1, [&] { out.bytes(session_); });
         out.block(2, [&] {
-            for (const Suite& suite : suites)
-                out.u16_(suite.number);
+            const bool aes_first = crypto::has_aes_instructions();
+            for (bool is_first : {true, false})
+                for (const Suite& suite : suites)
+                    if ((suite.cipher != crypto::CipherKind::chacha20_poly1305) ==
+                        (aes_first == is_first))
+                        out.u16_(suite.number);
         });
         out.block(1, [&] { out.u8_(0); });  // no compression
         out.block(2, [&] {

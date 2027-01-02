@@ -1,13 +1,15 @@
-// The same tasks as in ../src/main.cpp, with libc++ and zlib.
+// The same tasks as in ../src/main.cpp, with libc++, zlib and OpenSSL.
 #include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <format>
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <openssl/evp.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -333,6 +335,50 @@ static void measure_zlib(const string& directory) {
     measure("zlib: adler32", [&] { return adler32(1, input, uInt(data.size())); });
 }
 
+static void measure_crypto(const string& directory) {
+    string text = read_file(directory + "/text");
+    text.resize(4 << 20);
+    const auto* data = reinterpret_cast<const unsigned char*>(text.data());
+    auto first_bytes = [](const unsigned char* bytes) {
+        u64 result;
+        std::memcpy(&result, bytes, sizeof result);
+        return result;
+    };
+    auto measure_hash = [&](string_view name, const EVP_MD* kind) {
+        measure(name, [&] {
+            unsigned char digest[EVP_MAX_MD_SIZE];
+            EVP_Digest(data, text.size(), digest, nullptr, kind, nullptr);
+            return first_bytes(digest);
+        });
+    };
+    auto measure_cipher = [&](string_view name, const EVP_CIPHER* kind) {
+        measure(name, [&] {
+            const unsigned char key[32] = {1};
+            unsigned char nonce[12] = {}, tag[16];
+            vector<unsigned char> buffer(data, data + text.size());
+            EVP_CIPHER_CTX* context = EVP_CIPHER_CTX_new();
+            EVP_EncryptInit_ex(context, kind, nullptr, key, nullptr);
+            u64 sum = 0;
+            for (size_t at = 0; at < buffer.size(); at += 16384) {
+                int size;
+                nonce[0]++;
+                EVP_EncryptInit_ex(context, nullptr, nullptr, nullptr, nonce);
+                EVP_EncryptUpdate(context, &buffer[at], &size, &buffer[at], 16384);
+                EVP_EncryptFinal_ex(context, tag, &size);
+                EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_AEAD_GET_TAG, 16, tag);
+                sum += first_bytes(tag);
+            }
+            EVP_CIPHER_CTX_free(context);
+            return sum;
+        });
+    };
+    measure_hash("crypto: SHA-256", EVP_sha256());
+    measure_hash("crypto: SHA-512", EVP_sha512());
+    measure_cipher("crypto: AES-128-GCM", EVP_aes_128_gcm());
+    measure_cipher("crypto: AES-256-GCM", EVP_aes_256_gcm());
+    measure_cipher("crypto: ChaCha20-Poly1305", EVP_chacha20_poly1305());
+}
+
 static void measure_files(const string& directory) {
     const string file = directory + "/text";
     measure("files: read a large one", [&] { return read_file(file).size(); });
@@ -368,5 +414,6 @@ int main(int argc, char** argv) {
     measure_fmt();
     measure_strings(argv[1]);
     measure_zlib(argv[1]);
+    measure_crypto(argv[1]);
     measure_files(argv[1]);
 }

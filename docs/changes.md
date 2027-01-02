@@ -10,6 +10,8 @@ What is new in each version of `cxx`. The packages of the library have versions 
   longer a crash.
 - TLS refuses an answer about a name that was not sent, and one damaged certificate no longer makes
   the file with the trusted authorities useless.
+- Downloads are decrypted and checked much faster, with the instructions of the processor for AES
+  and SHA-256.
 
 ## 0.2.0
 

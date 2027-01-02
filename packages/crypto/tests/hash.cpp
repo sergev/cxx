@@ -6,7 +6,7 @@ import text;
 
 using collections::Vec;
 using core::Str, core::u8, core::usize;
-using crypto::HashKind;
+using crypto::Engine, crypto::HashKind;
 
 static text::String hex(core::Span<const u8> bytes) {
     text::String result;
@@ -18,7 +18,9 @@ static text::String hex(core::Span<const u8> bytes) {
 }
 
 static text::String hash(HashKind kind, Str text) {
-    return hex(crypto::hash(kind, core::bytes_of(text)).bytes());
+    const auto result = crypto::hash(kind, core::bytes_of(text));
+    test::check(crypto::Hasher(kind, Engine::portable).add(text).finish() == result);
+    return hex(result.bytes());
 }
 
 static test::Case known{"hash: known results", [] {
@@ -60,6 +62,8 @@ static test::Case pieces{"hash: data in pieces", [] {
         for (usize size = 0; size <= 300; size++) {
             auto whole = crypto::hash(kind, data.slice(0, size));
             test::equal(whole.size(), crypto::digest_size(kind));
+            crypto::Hasher portable(kind, Engine::portable);
+            test::check(portable.add(data.slice(0, size)).finish() == whole);
             for (usize step : {1, 13, 64, 129}) {
                 crypto::Hasher hasher(kind);
                 for (usize at = 0; at < size; at += step)

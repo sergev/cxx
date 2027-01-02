@@ -15,7 +15,6 @@ therefore: a safer and faster library, and then a wider one. Packages by others 
 
 These tasks do not depend on each other.
 
-- [ ] **D4** Use the instructions for AES and SHA that most processors have.
 - [ ] **D5** Key exchange that is safe from quantum computers (X25519MLKEM768).
 - [ ] **D6** Let tests of `sys` use their own temporary files. Now `packages/test.sh` fails if it
       runs at the same time as `packages/test.sh --release`.

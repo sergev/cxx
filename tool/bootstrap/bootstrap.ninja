@@ -164,16 +164,19 @@ build $o/process-status.o | $o/process-status.pcm: module ../packages/process/sr
 build $o/crypto-bits.o | $o/crypto-bits.pcm: module ../packages/crypto/src/bits.cppm | $o/core.pcm
   pcm = $o/crypto-bits.pcm
 build $o/crypto-cipher.cpp.o: object ../packages/crypto/src/cipher.cpp | $o/core.pcm $o/crypto.pcm
-build $o/crypto-cipher.o | $o/crypto-cipher.pcm: module ../packages/crypto/src/cipher.cppm | $o/core.pcm $o/crypto-secret.pcm
+build $o/crypto-cipher.o | $o/crypto-cipher.pcm: module ../packages/crypto/src/cipher.cppm | $o/core.pcm $o/crypto-engine.pcm $o/crypto-secret.pcm
   pcm = $o/crypto-cipher.pcm
 build $o/crypto-curve.cpp.o: object ../packages/crypto/src/curve.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-curve.o | $o/crypto-curve.pcm: module ../packages/crypto/src/curve.cppm | $o/core.pcm $o/crypto-bits.pcm $o/crypto-integer.pcm
   pcm = $o/crypto-curve.pcm
+build $o/crypto-engine.cpp.o: object ../packages/crypto/src/engine.cpp | $o/core.pcm $o/crypto.pcm
+build $o/crypto-engine.o | $o/crypto-engine.pcm: module ../packages/crypto/src/engine.cppm | $o/core.pcm $o/crypto-secret.pcm
+  pcm = $o/crypto-engine.pcm
 build $o/crypto-exchange.cpp.o: object ../packages/crypto/src/exchange.cpp | $o/core.pcm $o/crypto.pcm $o/sys.pcm
 build $o/crypto-exchange.o | $o/crypto-exchange.pcm: module ../packages/crypto/src/exchange.cppm | $o/core.pcm $o/crypto-secret.pcm
   pcm = $o/crypto-exchange.pcm
 build $o/crypto-hash.cpp.o: object ../packages/crypto/src/hash.cpp | $o/core.pcm $o/crypto.pcm
-build $o/crypto-hash.o | $o/crypto-hash.pcm: module ../packages/crypto/src/hash.cppm | $o/core.pcm $o/crypto-secret.pcm
+build $o/crypto-hash.o | $o/crypto-hash.pcm: module ../packages/crypto/src/hash.cppm | $o/core.pcm $o/crypto-engine.pcm $o/crypto-secret.pcm
   pcm = $o/crypto-hash.pcm
 build $o/crypto-hmac.cpp.o: object ../packages/crypto/src/hmac.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-hmac.o | $o/crypto-hmac.pcm: module ../packages/crypto/src/hmac.cppm | $o/core.pcm $o/crypto-hash.pcm $o/crypto-secret.pcm
@@ -181,7 +184,7 @@ build $o/crypto-hmac.o | $o/crypto-hmac.pcm: module ../packages/crypto/src/hmac.
 build $o/crypto-integer.cpp.o: object ../packages/crypto/src/integer.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-integer.o | $o/crypto-integer.pcm: module ../packages/crypto/src/integer.cppm | $o/core.pcm $o/crypto-bits.pcm
   pcm = $o/crypto-integer.pcm
-build $o/crypto.o | $o/crypto.pcm: module ../packages/crypto/src/lib.cppm | $o/crypto-bits.pcm $o/crypto-cipher.pcm $o/crypto-curve.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm $o/crypto-hmac.pcm $o/crypto-integer.pcm $o/crypto-secret.pcm $o/crypto-signature.pcm
+build $o/crypto.o | $o/crypto.pcm: module ../packages/crypto/src/lib.cppm | $o/crypto-bits.pcm $o/crypto-cipher.pcm $o/crypto-curve.pcm $o/crypto-engine.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm $o/crypto-hmac.pcm $o/crypto-integer.pcm $o/crypto-secret.pcm $o/crypto-signature.pcm
   pcm = $o/crypto.pcm
 build $o/crypto-secret.o | $o/crypto-secret.pcm: module ../packages/crypto/src/secret.cppm | $o/core.pcm
   pcm = $o/crypto-secret.pcm

@@ -3,6 +3,7 @@ export module crypto:hash;
 
 import core;
 import :secret;
+import :engine;
 
 export namespace crypto {
 
@@ -34,7 +35,7 @@ private:
 // For data that come in pieces.
 class Hasher {
 public:
-    explicit Hasher(HashKind kind = HashKind::sha256);
+    explicit Hasher(HashKind kind = HashKind::sha256, Engine engine = Engine::best);
     Hasher(const Hasher&) = default;
     Hasher& operator=(const Hasher&) = default;
     ~Hasher() { erase(this, sizeof *this); }
@@ -47,10 +48,11 @@ public:
     Digest finish() const;
 
 private:
-    void add_block(const u8* block);
+    void add_blocks(const u8* blocks, usize count);
     usize block_size() const { return kind_ == HashKind::sha256 ? 64 : 128; }
 
     HashKind kind_;
+    bool is_fast_;  // with the instructions of the processor
     union {
         u32 narrow_[8];  // for SHA-256
         u64 wide_[8];

@@ -1,5 +1,6 @@
 // After chacha20_ct.c, poly1305_ctmulq.c, aes_ct64*.c, ghash_ctmul64.c and gcm.c of BearSSL. Nothing
-// here uses a table, because the time for reading it can depend on the secret.
+// here uses a table, because the time for reading it can depend on the secret. AES and GHASH are in
+// engine.cpp too, for processors that have instructions for them.
 module crypto;
 
 import core;
@@ -216,11 +217,10 @@ static u32 substitute_word(u32 word) {
     return static_cast<u32>(q[0]);
 }
 
-// Writes 8 numbers for each round and the start. Returns the number of rounds.
-static u32 expand_key(u64* round_keys, Span<const u8> key) {
+// Writes 4 numbers for each round and the start. Returns the number of rounds.
+static u32 expand_key(u32* w, Span<const u8> key) {
     static constexpr u8 constants[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36};
     const u32 words = static_cast<u32>(key.size() / 4), rounds = words + 6;
-    u32 w[60];
     for (u32 i = 0; i < words; i++)
         w[i] = load_le32(key.data() + 4 * i);
     for (u32 i = words; i < 4 * (rounds + 1); i++) {
@@ -231,15 +231,18 @@ static u32 expand_key(u64* round_keys, Span<const u8> key) {
             last = substitute_word(last);
         w[i] = w[i - words] ^ last;
     }
+    return rounds;
+}
+
+// Writes the same key for each of the 4 blocks: 8 numbers for each round and the start.
+static void spread_keys(u64* round_keys, const u32* w, u32 rounds) {
     for (u32 round = 0; round <= rounds; round++) {
         u64* q = round_keys + 8 * round;
-        interleave(q[0], q[4], w + 4 * round);  // the same key for all 4 blocks
+        interleave(q[0], q[4], w + 4 * round);
         q[1] = q[2] = q[3] = q[0];
         q[5] = q[6] = q[7] = q[4];
         transpose(q);
     }
-    crypto::erase(w, sizeof w);
-    return rounds;
 }
 
 static void shift_rows(u64* q) {
@@ -378,22 +381,46 @@ static void ghash(u8* sum, const u8* key, Span<const u8> data) {
 
 namespace crypto {
 
-Cipher::Cipher(CipherKind kind, Span<const u8> key) : kind_(kind) {
+Cipher::Cipher(CipherKind kind, Span<const u8> key, Engine engine)
+    : kind_(kind), is_fast_(kind != CipherKind::chacha20_poly1305 && engine == Engine::best &&
+                            has_aes_instructions()) {
     core::check(key.size() == key_size(kind), "the key has the wrong size");
     if (kind == CipherKind::chacha20_poly1305) {
         copy_bytes(key_, key.data(), 32);
         return;
     }
-    rounds_ = expand_key(round_keys_, key);
+    u32 words[60];
+    rounds_ = expand_key(words, key);
+    if (is_fast_)
+        copy_bytes(fast_keys_.rounds, words, 16 * (rounds_ + 1));
+    else
+        spread_keys(round_keys_, words, rounds_);
+    erase(words, sizeof words);
     const u8 zeros[12] = {};
-    aes_stream(round_keys_, rounds_, zeros, 0, hash_key_);
+    add_aes_stream(zeros, 0, hash_key_);
+    if (is_fast_)
+        prepare_ghash(fast_keys_, hash_key_);
+}
+
+void Cipher::add_aes_stream(const u8* nonce, u32 counter, Span<u8> data) const {
+    if (is_fast_)
+        fast_aes_stream(fast_keys_, rounds_, nonce, counter, data);
+    else
+        aes_stream(round_keys_, rounds_, nonce, counter, data);
+}
+
+void Cipher::add_to_ghash(u8* sum, Span<const u8> data) const {
+    if (is_fast_)
+        fast_ghash(sum, fast_keys_, data);
+    else
+        ghash(sum, hash_key_, data);
 }
 
 void Cipher::encrypt(const u8* nonce, Span<u8> data) const {
     if (kind_ == CipherKind::chacha20_poly1305)
         chacha20(key_, nonce, 1, data);
     else
-        aes_stream(round_keys_, rounds_, nonce, 2, data);
+        add_aes_stream(nonce, 2, data);
 }
 
 void Cipher::compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> data,
@@ -413,12 +440,12 @@ void Cipher::compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> d
         erase(&sum, sizeof sum);
     } else {
         __builtin_memset(tag, 0, tag_size);
-        ghash(tag, hash_key_, extra);
-        ghash(tag, hash_key_, data);
+        add_to_ghash(tag, extra);
+        add_to_ghash(tag, data);
         store_be64(sizes, extra.size() * 8);
         store_be64(sizes + 8, data.size() * 8);
-        ghash(tag, hash_key_, sizes);
-        aes_stream(round_keys_, rounds_, nonce, 1, {tag, tag_size});
+        add_to_ghash(tag, sizes);
+        add_aes_stream(nonce, 1, {tag, tag_size});
     }
 }
 

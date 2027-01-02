@@ -5,7 +5,7 @@ import test;
 
 using collections::Vec;
 using core::Span, core::Str, core::u8, core::usize;
-using crypto::CipherKind;
+using crypto::CipherKind, crypto::Engine;
 
 static Vec<u8> bytes(Str hex) {
     Vec<u8> result;
@@ -96,10 +96,10 @@ constexpr Example chacha20 = {
 
 }  // namespace
 
-static void check(CipherKind kind, const Example& example) {
+static void check(CipherKind kind, const Example& example, Engine engine) {
     Vec<u8> nonce = bytes(example.nonce), extra = bytes(example.extra), data = bytes(example.data);
     Vec<u8> encrypted = bytes(example.encrypted), tag = Vec<u8>::filled(16, 0);
-    crypto::Cipher cipher(kind, bytes(example.key));
+    crypto::Cipher cipher(kind, bytes(example.key), engine);
     Vec<u8> buffer = data.clone();
     cipher.seal(nonce, extra, buffer, tag);
     test::check(buffer == encrypted);
@@ -126,9 +126,45 @@ static void check(CipherKind kind, const Example& example) {
 }
 
 static test::Case known{"cipher: known results", [] {
-    for (const Example& example : gcm)
-        check(example.key.size() == 32 ? CipherKind::aes_128_gcm : CipherKind::aes_256_gcm, example);
-    check(CipherKind::chacha20_poly1305, chacha20);
+    for (Engine engine : {Engine::best, Engine::portable}) {
+        for (const Example& example : gcm)
+            check(example.key.size() == 32 ? CipherKind::aes_128_gcm : CipherKind::aes_256_gcm,
+                  example, engine);
+        check(CipherKind::chacha20_poly1305, chacha20, engine);
+    }
+}};
+
+static test::Case engines{"cipher: the same with and without instructions", [] {
+    u8 state = 1;
+    auto fill = [&](Span<u8> data) {  // from a hash, so that every bit occurs
+        for (usize at = 0; at < data.size(); at += 32) {
+            auto digest = crypto::hash(crypto::HashKind::sha256, {&state, 1});
+            for (usize i = at; i < core::min(at + 32, data.size()); i++)
+                data[i] = digest.bytes()[i - at] ^ static_cast<u8>(at >> 5);
+            state++;
+        }
+    };
+    for (CipherKind kind : {CipherKind::aes_128_gcm, CipherKind::aes_256_gcm}) {
+        for (usize size = 0; size < 600; size += size < 300 ? 1 : 37) {
+            u8 key[32], nonce[12], tag[16], other_tag[16];
+            fill(key);
+            fill(nonce);
+            const Span<const u8> used(key, crypto::key_size(kind));
+            const crypto::Cipher fast(kind, used), portable(kind, used, Engine::portable);
+            Vec<u8> data = Vec<u8>::filled(size, 0), extra = Vec<u8>::filled(size * 7 % 311, 0);
+            fill(data);
+            fill(extra);
+            Vec<u8> a = data.clone(), b = data.clone();
+            fast.seal(nonce, extra, a, tag);
+            portable.seal(nonce, extra, b, other_tag);
+            test::check(a == b);
+            test::check(crypto::is_same_secret(tag, other_tag));
+            test::check(fast.open(nonce, extra, b, tag));
+            test::check(b == data);
+            tag[size % 16] ^= 1 << size % 8;
+            test::check(!fast.open(nonce, extra, a, tag));
+        }
+    }
 }};
 
 static test::Case sizes{"cipher: all sizes", [] {

@@ -92,18 +92,24 @@ static void add_block_512(u64* state, const u8* block) {
         state[i] += added[i];
 }
 
-Hasher::Hasher(HashKind kind) : kind_(kind) {
+Hasher::Hasher(HashKind kind, Engine engine)
+    : kind_(kind),
+      is_fast_(kind == HashKind::sha256 && engine == Engine::best && has_sha256_instructions()) {
     if (kind == HashKind::sha256)
         copy_bytes(narrow_, start_256, sizeof start_256);
     else
         copy_bytes(wide_, kind == HashKind::sha384 ? start_384 : start_512, sizeof start_512);
 }
 
-void Hasher::add_block(const u8* block) {
-    if (kind_ == HashKind::sha256)
-        add_block_256(narrow_, block);
-    else
-        add_block_512(wide_, block);
+void Hasher::add_blocks(const u8* blocks, usize count) {
+    if (is_fast_)
+        return fast_add_blocks_256(narrow_, k256, blocks, count);
+    for (; count > 0; count--, blocks += block_size()) {
+        if (kind_ == HashKind::sha256)
+            add_block_256(narrow_, blocks);
+        else
+            add_block_512(wide_, blocks);
+    }
 }
 
 Hasher& Hasher::add(Span<const u8> data) {
@@ -114,14 +120,12 @@ Hasher& Hasher::add(Span<const u8> data) {
         copy_bytes(rest_ + used, data.data(), count);
         if (used + count < block)
             return *this;
-        add_block(rest_);
+        add_blocks(rest_, 1);
         data = data.slice_from(count);
     }
-    const u8* at = data.data();
-    usize rest = data.size();
-    for (; rest >= block; at += block, rest -= block)
-        add_block(at);
-    copy_bytes(rest_, at, rest);
+    const usize whole = data.size() / block;
+    add_blocks(data.data(), whole);
+    copy_bytes(rest_, data.data() + whole * block, data.size() % block);
     return *this;
 }
 

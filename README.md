@@ -483,7 +483,7 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
-    bench/        compares the speed with libc++ and zlib: docs/speed.md
+    bench/        compares the speed with libc++, zlib and OpenSSL: docs/speed.md
     fuzz/         feeds changed input to all readers: docs/fuzzing.md
     docs/         detailed specifications
 ```

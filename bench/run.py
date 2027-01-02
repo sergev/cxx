@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-# Measures the library, and compares it with libc++ and zlib.
+# Measures the library, and compares it with libc++, zlib and OpenSSL.
 #
 #   bench/run.py [filter]       the tasks whose names contain the filter
 #   bench/run.py --build        a build of a package with 200 files
 #
-# docs/speed.md has the results. CXX_TOOL selects the cxx program. Needs the original zlib, where
-# ZLIB is its directory with include/ and lib/; without it, the one of the system is used.
+# docs/speed.md has the results. CXX_TOOL selects the cxx program. Needs the original zlib and OpenSSL,
+# where ZLIB and OPENSSL are their directories with include/ and lib/; without them, those of the
+# system are used.
 import os
 import pathlib
 import platform
@@ -47,10 +48,13 @@ def make_data():
 
 def compile_programs():
     subprocess.run([cxx, "build", "--release"], cwd=here, check=True, stdout=subprocess.DEVNULL)
-    zlib = os.environ.get("ZLIB", "/opt/homebrew/opt/zlib")
-    options = [f"-I{zlib}/include", f"-L{zlib}/lib", f"-Wl,-rpath,{zlib}/lib"] if os.path.exists(zlib) else []
+    options = []
+    for name in "zlib", "openssl":
+        directory = os.environ.get(name.upper(), f"/opt/homebrew/opt/{name}")
+        if os.path.exists(directory):
+            options += [f"-I{directory}/include", f"-L{directory}/lib", f"-Wl,-rpath,{directory}/lib"]
     target = here / "build/reference"
-    subprocess.run([find_clang(), "-std=c++23", "-O2", "-Wall", *options, str(here / "reference/main.cpp"), "-o", str(target), "-lz"], check=True)
+    subprocess.run([find_clang(), "-std=c++23", "-O2", "-Wall", *options, str(here / "reference/main.cpp"), "-o", str(target), "-lz", "-lcrypto"], check=True)
     return here / "build/release/bench", target
 
 
@@ -69,7 +73,7 @@ def compare(pattern):
                 if name in results and results[name][1] != result:
                     sys.exit(f"error: '{name}' gives another result each time")
                 results[name] = (min(duration, results.get(name, (duration,))[0]), result)
-    print("| Task | cxx | libc++, zlib | |\n|---|---:|---:|---:|")
+    print("| Task | cxx | the other | |\n|---|---:|---:|---:|")
     for name, (duration, result) in best[0].items():
         other = best[1].get(name)
         if other and other[1] != result:

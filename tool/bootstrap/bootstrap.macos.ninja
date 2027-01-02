@@ -110,6 +110,8 @@ build $o/cxx: link $
     $o/crypto-cipher.o $
     $o/crypto-curve.cpp.o $
     $o/crypto-curve.o $
+    $o/crypto-engine.cpp.o $
+    $o/crypto-engine.o $
     $o/crypto-exchange.cpp.o $
     $o/crypto-exchange.o $
     $o/crypto-hash.cpp.o $

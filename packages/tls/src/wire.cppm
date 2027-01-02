@@ -70,8 +70,8 @@ struct Suite {
     crypto::CipherKind cipher;
     crypto::HashKind hash;
 };
-// In the order in which we like them. Without special instructions of the processor, ChaCha20 is the
-// fastest.
+// In the order in which we like them, except that the client hello begins with those of AES if the
+// processor has instructions for it. Without them, ChaCha20 is the fastest.
 constexpr Suite suites[] = {
     {0x1303, true, false, crypto::CipherKind::chacha20_poly1305, crypto::HashKind::sha256},
     {0x1301, true, false, crypto::CipherKind::aes_128_gcm, crypto::HashKind::sha256},
