@@ -88,6 +88,24 @@ clang++ -nostdlib++ greet-parse.o greet.o main.o -o hello
   outside of functions without a warning, and puts the name of the `.pcm` into the program.
 - **The output is repeatable.** Compiling the same file twice gives identical `.pcm` files.
 
+## clangd
+
+Tried with clangd 23.1.8 and a program with 78 files, 51 of them modules.
+
+- **With `-fmodule-file` for compiled modules that exist, it works as it is**: errors, definitions
+  in other packages, explanations, and completion of members. It opens a file in less than 0.1
+  seconds. But it does not complete names after `io::`, and does not notice a changed module until
+  the next build.
+- **With `--experimental-modules-support`** it compiles modules itself when they are saved, and
+  completes these names too. It needs about half a second more for the first file.
+- Without `-fmodule-file`, only the experimental way works. So `cxx` writes them, and both work.
+- It looks for `compile_commands.json` above each file, also in directories `build`. So it finds
+  nothing for packages in `~/.cxx`, unless `--compile-commands-dir` names the place. The
+  experimental way needs this too; without it, it falls back to the compiled modules.
+- Like the compiler, it only reads modules from its own version.
+
+[editors.md](editors.md) says how to set it up.
+
 ## Scanning dependencies
 
 ```

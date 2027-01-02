@@ -1280,6 +1280,41 @@ error() {
     contains "$err" "$3"
 }
 
+# understood <file> [fails]: what clangd, the program behind many editors, says about a file
+understood() {
+    local result=succeeds
+    # next to the compiler, with the same suffix, such as clangd-23
+    clangd=$(grep -o '"arguments": \["[^"]*' build/compile_commands.json | head -1 | cut -d'"' -f4)
+    clangd=${clangd/%clang++*/clangd${clangd##*clang++}}
+    if [ ! -x "$clangd" ]; then
+        echo "$clangd is not installed, so $1 is not checked" >&2
+        return
+    fi
+    err=$("$clangd" --check="$PWD/$1" 2>&1) || result=fails
+    [ "$result" = "${2:-succeeds}" ] || fail "clangd $result for $1"$'\n'"$err"
+}
+
+test_editor() {
+    own_home
+    package num
+    printf 'export module num;\nexport namespace num { int one() { return 1; } }\n' >num/src/lib.cppm
+    package app num
+    printf 'import num;\nint main() { return num::one() - 1; }\n' >app/src/main.cpp
+    cd app
+    expect 0 "$cxx" build
+    understood src/main.cpp
+    contains "$(cat build/compile_commands.json)" '"file": "../num/src/lib.cppm"'
+
+    # An error in a module: the files that import it still have the last good one.
+    printf 'export module num;\nexport namespace num { int one() { return 1 } }\n' >../num/src/lib.cppm
+    expect 1 "$cxx" build
+    understood src/main.cpp
+    printf 'export module num;\nexport namespace num { int won() { return 1; } }\n' >../num/src/lib.cppm
+    expect 1 "$cxx" build
+    understood src/main.cpp fails
+    [ ! -x "$clangd" ] || contains "$err" "no member named 'one' in namespace 'num'"
+}
+
 test_manifest_errors() {
     expect 1 "$cxx" build
     contains "$err" "error: there is no cxx.toml in this directory or above it"

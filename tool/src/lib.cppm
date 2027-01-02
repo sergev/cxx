@@ -20,6 +20,7 @@ export import :toolchain;
 export import :scan;
 export import :units;
 export import :ninja;
+export import :database;
 export import :download;
 export import :archive;
 export import :build;

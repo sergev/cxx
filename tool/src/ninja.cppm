@@ -22,6 +22,9 @@ struct Plan {
 String object_path(const Plan& plan, const Unit& unit);
 String module_path(const Plan& plan, const Unit& unit);
 
+// How the compiler is called for one file, without the name of the compiler.
+Vec<String> compile_arguments(const Plan& plan, const Toolchain& toolchain, usize index);
+
 // The text of build.ninja. All paths are relative to the main package, where Ninja runs.
 String generate_ninja(const Plan& plan, const Toolchain& toolchain);
 

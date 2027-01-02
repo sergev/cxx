@@ -142,6 +142,9 @@ are run. The exit status is nonzero if any test fails.
 5. **Generate** `build.ninja` with every file in dependency order.
 6. **Run Ninja**, which compiles in parallel and links the result.
 
+Each build also writes `build/compile_commands.json`, so that editors with `clangd` can show errors
+and find definitions. [docs/editors.md](docs/editors.md) says how to set it up.
+
 A package may import only the packages listed in its own manifest. `cxx` checks this
 after the scan, so a missing dependency is reported by name instead of as a compiler
 error.

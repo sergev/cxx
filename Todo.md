@@ -13,8 +13,6 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B1** Write `compile_commands.json`, so that `clangd` and editors understand a project. Find
-      out first how well `clangd` 23 handles modules.
 - [ ] **B2** `cxx add <name>` and `cxx remove <name>`: change `cxx.toml` and keep its comments.
 - [ ] **B3** `cxx update`: raise requirements to the newest compatible versions. Today the only way
       is to edit `cxx.toml`, because the lowest acceptable version is used.

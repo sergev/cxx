@@ -136,6 +136,17 @@ static Vec<String> path_flags(const Vec<Package>& packages) {
     return flags;
 }
 
+// For editors. One file for all kinds of builds, where clangd looks for it.
+static Result<void> write_database(Str directory, const Plan& plan, const Toolchain& toolchain) {
+    String file = fs::join(directory, "build/compile_commands.json");
+    auto old = os::read_text(file);
+    Str old_text = old ? old->as_str() : Str();
+    String text = generate_database(plan, toolchain, directory, old_text);
+    if (text == old_text)
+        return {};
+    return os::write_file(file, text);
+}
+
 // Tests and examples have their own directories: each build removes the results that it does not
 // use.
 static String directory_name(const BuildOptions& options) {
@@ -203,10 +214,14 @@ Result<String> build(Str directory, const BuildOptions& options) {
                           options.quiet ? os::Stdout::to_stderr : os::Stdout::inherit);
     if (!status)
         return status.error();
+    // After a failure the old results stay, and the editor can use them.
+    if (*status == 0)
+        if (auto r = remove_old_results(directory, plan); !r)
+            return r.error();
+    if (auto r = write_database(directory, plan, *toolchain); !r)
+        return r.error();
     if (*status != 0)
         return Error("the build failed");
-    if (auto r = remove_old_results(directory, plan); !r)
-        return r.error();
     return plan.program.is_empty() ? String() : fs::join(directory, plan.program);
 }
 

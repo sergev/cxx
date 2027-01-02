@@ -64,6 +64,13 @@ library, so that the tests can use it. `tool/workspace.toml` connects it with th
 - If the library lacks something, add it there and not here.
 - Tests must not change the real `~/.cxx`.
 
+## Editors
+
+Each build writes `build/compile_commands.json`, in `database.cpp`. All kinds of builds share it:
+files that are not in a build, such as the tests in `cxx build`, keep their entries. After a build
+that has failed, a file keeps its old entry if a module that it needs could not be compiled, because
+the old results are still there. So an editor works best when it is needed most.
+
 ## Bootstrap
 
 The tool needs itself to be built. `tool/bootstrap/bootstrap.sh` solves this on a new machine, in
