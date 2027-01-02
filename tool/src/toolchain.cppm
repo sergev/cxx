@@ -21,6 +21,9 @@ struct Toolchain {
     Vec<String> link_flags(bool has_startup) const;
 };
 
+// Flags for the compiler and the linker. `sanitizers` has "address", "thread" and "undefined".
+Vec<String> sanitizer_flags(const Vec<String>& sanitizers);
+
 // Finds the programs and checks their versions.
 Result<Toolchain> find_toolchain();
 

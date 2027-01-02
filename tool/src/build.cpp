@@ -154,9 +154,26 @@ static String directory_name(const BuildOptions& options) {
                : options.goal.tests               ? Str("test")
                : !options.goal.example.is_empty() ? Str("example")
                                                   : Str();
-    if (kind.is_empty())
-        return String(options.release ? Str("build/release") : Str("build/debug"));
-    return fmt::format("build/{}{}", kind, options.release ? Str("-release") : Str());
+    String name = kind.is_empty() ? String(options.release ? Str("build/release") : Str("build/debug"))
+                                  : fmt::format("build/{}{}", kind,
+                                                options.release ? Str("-release") : Str());
+    for (Str sanitizer : options.sanitizers)
+        fmt::append(name, "-{}", sanitizer);
+    return name;
+}
+
+static Result<void> check_sanitizers(const Vec<String>& sanitizers, const Vec<Package>& packages) {
+    for (Str name : sanitizers)
+        if (!os::is_macos && name != "undefined")
+            return Error(fmt::format("the sanitizer '{}' does not work on Linux", name), "", 0,
+                         "it needs libc, which programs do not have there; 'undefined' works");
+    if (algo::contains(sanitizers, Str("address")))
+        for (const Package& package : packages)
+            if (package.manifest.name == "alloc" &&
+                *parse_version(package.manifest.version, 3) < Version{0, 1, 1})
+                warn("mistakes with memory from the heap are not found",
+                     "this needs at least 'alloc' 0.1.1; 'cxx add alloc' asks for a newer one");
+    return {};
 }
 
 Result<String> build(Str directory, const BuildOptions& options) {
@@ -166,6 +183,9 @@ Result<String> build(Str directory, const BuildOptions& options) {
     auto toolchain = find_toolchain();
     if (!toolchain)
         return toolchain.error();
+
+    if (auto r = check_sanitizers(options.sanitizers, *packages); !r)
+        return r.error();
 
     // The profile comes from the main package; those of the dependencies do not count.
     const Package& main_package = *packages->last();
@@ -203,6 +223,8 @@ Result<String> build(Str directory, const BuildOptions& options) {
         return sorted.error();
     plan.units = *core::move(sorted);
     plan.flags = path_flags(*packages);
+    plan.link_flags = sanitizer_flags(options.sanitizers);
+    plan.flags.append(plan.link_flags);
     String compiler = text::concat(toolchain->version, "\n", text::join(plan.flags, "\n"), "\n",
                                    text::join(toolchain->compile_flags(plan.profile), "\n"));
     name_results(*packages, plan.units, compiler);
@@ -223,8 +245,9 @@ Result<String> build(Str directory, const BuildOptions& options) {
     if (*status == 0)
         if (auto r = remove_old_results(directory, plan); !r)
             return r.error();
-    if (auto r = write_database(directory, plan, *toolchain); !r)
-        return r.error();
+    if (options.sanitizers.is_empty())
+        if (auto r = write_database(directory, plan, *toolchain); !r)
+            return r.error();
     if (*status != 0)
         return Error(options.goal.check ? Str("the check failed") : Str("the build failed"));
     return plan.program.is_empty() ? String() : fs::join(directory, plan.program);

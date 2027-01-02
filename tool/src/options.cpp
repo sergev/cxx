@@ -31,6 +31,8 @@ Options:
     --lib           Create a library instead of a program
     --dev           Only for tests and examples
     --release       Optimize
+    --sanitize a,b  Let the program look for its own mistakes: address, undefined or
+                    thread (build, run, test)
     --example name  Run examples/<name>.cpp instead of the program
     --features a,b  Enable features of the package (build, check, run, test)
     -h, --help      Show this text
@@ -98,6 +100,21 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
                 return wrong("'--features' needs a list of names such as 'a,b'", help);
             for (Str name : text::split(*names, ","))
                 options.features.emplace(name);
+        } else if (argument == "--sanitize" && builds) {
+            auto names = value_at(++i);
+            if (!names)
+                return wrong("'--sanitize' needs 'address', 'undefined' or 'thread'", help);
+            for (Str name : text::split(*names, ",")) {
+                if (name != "address" && name != "undefined" && name != "thread")
+                    return wrong(fmt::format("unknown sanitizer '{}'", name),
+                                 "there are 'address', 'undefined' and 'thread'");
+                if (!algo::contains(options.sanitizers, name))
+                    options.sanitizers.emplace(name);
+            }
+            algo::sort(options.sanitizers);
+            if (algo::contains(options.sanitizers, Str("address")) &&
+                algo::contains(options.sanitizers, Str("thread")))
+                return wrong("'address' and 'thread' do not work together", "use one after the other");
         } else if (argument == "--example" && options.command == Command::run) {
             auto name = value_at(++i);
             if (!name)

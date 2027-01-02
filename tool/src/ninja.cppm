@@ -13,6 +13,7 @@ struct Plan {
     String directory{};         // for the results, relative to the main package: "build/debug"
     Profile profile{0, true};
     Vec<String> flags{};        // for all files, besides those of the toolchain
+    Vec<String> link_flags{};   // the same for the linker
     Vec<Unit> units{};          // sorted by sort_units
     String program{};           // path of the program to link, "" for a library
     bool only_checks = false;   // find errors, but write no object files

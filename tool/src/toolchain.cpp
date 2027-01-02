@@ -164,4 +164,15 @@ Vec<String> Toolchain::link_flags(bool has_startup) const {
     return strings({"--no-default-config", "-fuse-ld=lld", "-nostdlib++"});
 }
 
+Vec<String> sanitizer_flags(const Vec<String>& sanitizers) {
+    if (sanitizers.is_empty())
+        return {};
+    auto flags = strings({text::concat("-fsanitize=", text::join(sanitizers, ",")),
+                          "-fno-omit-frame-pointer", "-fno-sanitize-recover=undefined"});
+    // What writes the messages needs libc.
+    if (!os::is_macos)
+        append(flags, {"-fsanitize-trap=undefined"});
+    return flags;
+}
+
 }  // namespace cxx

@@ -159,6 +159,10 @@ build. It does not find what only the linker notices, such as a function without
 program, and its exit status becomes the exit status of `cxx`. With `--example <name>`, it
 runs `examples/<name>.cpp` instead.
 
+**`--sanitize address,undefined`** lets the program look for its own mistakes, such as memory that
+is used after it was returned. [docs/sanitizers.md](docs/sanitizers.md) says what works on which
+system.
+
 **`cxx test`** compiles every file in `tests/` into one test program, together with a
 generated `main`, and runs it. With a filter, only tests whose names contain that text
 are run. The exit status is nonzero if any test fails.

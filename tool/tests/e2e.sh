@@ -1260,7 +1260,7 @@ test_published_library() {
     cd hello
     expect 0 "$cxx" run
     equal "$out" "Hello, world!"
-    equal "$(locked)" "alloc 0.1.0 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.0 text 0.1.0 "
+    equal "$(locked)" "alloc 0.1.1 core 0.1.0 fmt 0.1.0 io 0.1.0 sys 0.1.0 text 0.1.0 "
     # a panic in the library names the package, and not its place in ~/.cxx
     sed -i.bak 's/^io = .*/io = "0.1"\ncore = "0.1"/' cxx.toml
     printf 'import core;\nimport io;\nint main() { core::Option<int> x; return *x; }\n' >src/main.cpp
@@ -1522,6 +1522,68 @@ test_install() {
     contains "$err" "no published version of 'hello' satisfies 0.3"
     # The old one stays.
     expect 0 "$CXX_HOME/bin/hello"
+}
+
+test_sanitizers() {
+    own_home
+    package app
+    printf 'alloc = "0.1"\ncore = "0.1"\nenv = "0.1"\nio = "0.1"\n\n[dev-dependencies]\ntest = "0.1"\n' >>app/cxx.toml
+    cat >app/src/main.cpp <<'EOF'
+import alloc;
+import core;
+import env;
+import io;
+
+int main() {
+    core::Str what = env::arguments()[0];
+    if (what == "overflow") {
+        int big = core::max_of<int>;
+        big += static_cast<int>(what.size());
+        io::println("{}", big);
+    } else if (what == "heap") {
+        int* p = new int(5);
+        delete p;
+        io::println("{}", *p);
+    }
+    io::println("end");
+}
+EOF
+    mkdir app/tests
+    cat >app/tests/sum.cpp <<'EOF'
+import core;
+import test;
+
+static test::Case sum{"sum", [] {
+    volatile int big = core::max_of<int>;
+    big = big + 1;
+}};
+EOF
+    cd app
+    expect 0 "$cxx" run --sanitize undefined -- fine
+    equal "$out" "end"
+    [ -e build/debug-undefined/app ] || fail "$(ls build)"
+    [ ! -e build/compile_commands.json ] || fail "the editor should not see this build"
+    # Without the option nobody notices.
+    expect 0 "$cxx" run -- overflow
+    expect 0 "$cxx" run -- heap
+    expect 0 "$cxx" test
+    if [ "$(uname)" = Linux ]; then
+        expect 1 "$cxx" test --sanitize undefined
+        contains "$err" "error: the program did something undefined, and was stopped"
+        expect 1 "$cxx" run --sanitize undefined -- overflow
+        contains "$err" "error: the program did something undefined, and was stopped"
+        expect 1 "$cxx" build --sanitize address
+        contains "$err" "error: the sanitizer 'address' does not work on Linux"
+        return
+    fi
+    expect 134 "$cxx" test --sanitize undefined
+    contains "$err" "tests/sum.cpp:6:15: runtime error: signed integer overflow"
+    expect 134 "$cxx" run --sanitize undefined -- overflow
+    contains "$err" "src/main.cpp:10:13: runtime error: signed integer overflow"
+    expect 134 "$cxx" run --sanitize address,undefined -- heap
+    contains "$err" "AddressSanitizer: heap-use-after-free"
+    contains "$err" "main.cpp:15"
+    expect 0 "$cxx" run --release --sanitize thread -- fine
 }
 
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file

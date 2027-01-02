@@ -13,6 +13,7 @@ struct Options {
     Command command = Command::help;
     bool release = false;       // build, run, test
     Vec<String> features{};     // build, run, test, check
+    Vec<String> sanitizers{};   // build, run, test
     String example{};           // run
     bool library = false;       // new
     String name{};              // new, tree; for test, the filter

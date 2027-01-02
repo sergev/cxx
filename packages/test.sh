@@ -2,7 +2,7 @@
 # Run `cxx test` in every package here and in tool/, several at a time, and then its
 # examples. An example passes if it ends with status 0.
 #
-#   packages/test.sh [--release]
+#   packages/test.sh [--release] [--sanitize address,undefined]
 #
 # Shows only the summary of packages that pass. CXX_TOOL selects the cxx program.
 set -u

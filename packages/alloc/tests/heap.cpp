@@ -10,8 +10,11 @@ static test::Case reuse{"released memory is used again", [] {
     void* b = alloc::allocate(100, 8);
     test::check(a != b);
     alloc::release(a, 100, 8);
-    test::equal(alloc::allocate(110, 8), a);  // the same class
-    alloc::release(a, 110, 8);
+    void* c = alloc::allocate(110, 8);  // the same class
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+    test::equal(c, a);
+#endif
+    alloc::release(c, 110, 8);
     alloc::release(b, 100, 8);
     alloc::release(nullptr, 5, 8);
 }};

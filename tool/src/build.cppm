@@ -11,6 +11,7 @@ struct BuildOptions {
     bool release = false;
     Goal goal{};
     Vec<String> features{};  // to enable in the package itself
+    Vec<String> sanitizers{};
     bool quiet = false;      // show only errors, and nothing on standard output
 };
 

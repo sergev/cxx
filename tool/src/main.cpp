@@ -18,10 +18,21 @@ static Result<int> build_and(const Options& options, const Goal& goal, bool quie
     auto program = build(*directory, {.release = options.release,
                                       .goal = goal,
                                       .features = options.features.clone(),
+                                      .sanitizers = options.sanitizers.clone(),
                                       .quiet = quiet});
     if (!program)
         return program.error();
     return use(*directory, *program);
+}
+
+// On Linux, the sanitizers can only stop a program, without any message.
+static Result<int> explain(Result<int> status, const Options& options) {
+    constexpr int illegal_instruction = 128 + 4, trap = 128 + 5;
+    if (os::is_macos || options.sanitizers.is_empty() || !status ||
+        (*status != illegal_instruction && *status != trap))
+        return status;
+    return Error("the program did something undefined, and was stopped", "", 0,
+                 "a debugger such as lldb shows what and where");
 }
 
 static Result<int> execute(const Options& options) {
@@ -49,6 +60,8 @@ static Result<int> execute(const Options& options) {
             if (program.is_empty())
                 return Error("the package is a library, so there is nothing to run", directory, 0,
                              "a program has the file src/main.cpp");
+            if (!os::is_macos && !options.sanitizers.is_empty())
+                return explain(os::run(program, options.arguments), options);
             // The program takes the place of this process, so its exit status is passed on.
             return os::replace(program, options.arguments);
         });
@@ -56,7 +69,7 @@ static Result<int> execute(const Options& options) {
         return build_and(options, {.tests = true}, true, [&](Str directory, Str program) -> Result<int> {
             auto arguments = options.name.is_empty() ? Vec<String>() : strings({options.name});
             // Tests run in the directory of the package, so that they find their files.
-            return os::run(program, arguments, directory);
+            return explain(os::run(program, arguments, directory), options);
         });
     case Command::install:
         for (Str package : options.packages) {

@@ -16,6 +16,31 @@ void* Allocator::resize(void* memory, usize old_size, usize new_size, usize alig
     return result;
 }
 
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+
+// The sanitizers only know the memory from `malloc`. They find out if it is used after it was
+// returned, or beyond its end. So here, and only here, this package calls the system itself.
+extern "C" int posix_memalign(void** memory, usize align, usize size);
+extern "C" void free(void* memory);
+
+class Heap final : public Allocator {
+public:
+    void* allocate(usize size, usize align) override {
+        core::check(align != 0 && (align & (align - 1)) == 0, "the alignment is not a power of two");
+        // The sanitizers stop the program if somebody wants too much.
+        if (size > usize(1) << 38 || align > usize(1) << 30)
+            return nullptr;
+        void* memory = nullptr;
+        if (posix_memalign(&memory, core::max(align, sizeof(void*)), core::max(size, 1)) != 0)
+            return nullptr;
+        return memory;
+    }
+
+    void release(void* memory, usize, usize) override { free(memory); }
+};
+
+#else
+
 // Small sizes: multiples of 16 up to 128, and from there four steps between powers of two:
 // 160, 192, 224, 256, 320, ... 32768. At most a fifth of the memory is lost by rounding up.
 static constexpr usize max_small = 32768;
@@ -154,6 +179,8 @@ private:
     sys::Lock locks_[class_count];
     Free* free_[class_count] = {};
 };
+
+#endif
 
 // Usable before any global variable is initialized, and never destroyed.
 static constinit Heap global_heap;

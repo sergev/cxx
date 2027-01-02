@@ -166,7 +166,9 @@ DateTime Timestamp::with_offset(i32 offset) const {
     constexpr i64 day = 86400;
     // In seconds, since adding the offset to the nanoseconds might leave their range.
     i64 time = to_unix_seconds();
-    i64 nanosecond = time_ - time * 1'000'000'000;
+    i64 nanosecond = time_ % 1'000'000'000;  // `time * 1'000'000'000` might leave it too
+    if (nanosecond < 0)
+        nanosecond += 1'000'000'000;
     time += i64(offset) * 60;
     i64 days = time / day - (time % day < 0);
     return DateTime(*Date::from_unix_days(days),

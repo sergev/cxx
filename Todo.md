@@ -13,8 +13,9 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B7** Builds with the sanitizers of Clang, as far as they work without libc. Otherwise write
-      down what does not, and why.
+- [ ] **B10** Before the next release of the tool, release `alloc` 0.1.1 and `time` 0.1.1. Without
+      `alloc`, `--sanitize address` does not find mistakes with memory from the heap. Then raise the
+      requirements of the packages that use them, so that everybody gets them.
 - [ ] **B8** Lock `build/<profile>` during a build. Two at the same time, for example of an editor and
       in a terminal, disturb each other.
 - [ ] **B9** `cxx doc`: make pages from the exported declarations and the comments above them, for

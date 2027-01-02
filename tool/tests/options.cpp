@@ -34,6 +34,8 @@ static test::Case valid{"valid command lines", [] {
     test::check(parse({"check", "--features", "a"})->features == strings({"a"}));
     test::check(parse({"clean"})->command == Command::clean);
     test::check(parse({"install", "a", "b@1"})->packages == strings({"a", "b@1"}));
+    test::check(parse({"test", "--sanitize", "undefined,address"})->sanitizers ==
+                strings({"address", "undefined"}));
     test::check(parse({"update"})->packages.is_empty());
     test::check(parse({"remove", "io"})->packages == strings({"io"}));
     test::check(parse({"build", "--features", "a,b"})->features == strings({"a", "b"}));
@@ -45,6 +47,8 @@ static test::Case wrong{"wrong command lines", [] {
     test::equal(parse({"run", "x"}).error().message, "unexpected argument 'x'");
     for (auto& arguments : std::initializer_list<Vec<Str>>{
              {"new"}, {"new", "a", "b"}, {"build", "--"}, {"test", "a", "b"}, {"build", "--features"},
-             {"build", "--features", "--release"}, {"run", "--example"}, {"add"}, {"add", "--dev"}, {"remove", "--dev", "a"}, {"check", "--release"}, {"clean", "a"}, {"install"}})
+             {"build", "--features", "--release"}, {"run", "--example"}, {"add"}, {"add", "--dev"}, {"remove", "--dev", "a"}, {"check", "--release"}, {"clean", "a"}, {"install"}, {"build", "--sanitize"},
+             {"build", "--sanitize", "memory"}, {"run", "--sanitize", "address,thread"},
+             {"check", "--sanitize", "address"}})
         test::check(!parse_options(arguments));
 }};

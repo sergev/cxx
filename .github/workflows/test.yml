@@ -40,6 +40,17 @@ jobs:
         run: tool/tests/e2e.sh
       - name: Test the library packages and the parts of the tool
         run: packages/test.sh && packages/test.sh --release
+      # Linux has only `undefined`; docs/sanitizers.md
+      - name: Test the library with sanitizers (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          packages/test.sh --sanitize address,undefined
+          for name in sync thread; do
+              (cd packages/$name && ../../tool/build/cxx test --sanitize thread)
+          done
+      - name: Test the library with sanitizers (Linux)
+        if: runner.os == 'Linux'
+        run: packages/test.sh --sanitize undefined
       - name: Check the manuals and their examples
         run: packages/manuals.py
       - name: Follow docs/start.md with this tool

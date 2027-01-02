@@ -157,6 +157,7 @@ String generate_ninja(const Plan& plan, const Toolchain& toolchain) {
     }
     if (!plan.program.is_empty()) {
         link.append(toolchain.link_flags(plan.has_startup));
+        link.append(plan.link_flags);
         append(link, {"-o", plan.program});
         fmt::append(result, "\nbuild {}: run{}\n  arguments = ", escape_path(plan.program), objects);
         append_arguments(result, link);
