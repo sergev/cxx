@@ -13,7 +13,6 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B2** `cxx add <name>` and `cxx remove <name>`: change `cxx.toml` and keep its comments.
 - [ ] **B3** `cxx update`: raise requirements to the newest compatible versions. Today the only way
       is to edit `cxx.toml`, because the lowest acceptable version is used.
 - [ ] **B4** `cxx tree`: which packages are used, in which version, and why.

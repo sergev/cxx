@@ -1280,6 +1280,69 @@ error() {
     contains "$err" "$3"
 }
 
+test_add_and_remove() {
+    own_home
+    release low 0.1.0 1
+    release low 0.1.2 2
+    release high 0.1.0 10 low 0.1
+    release low 0.2.0 3
+    package app
+    echo 'int main() {}' >app/src/main.cpp
+    echo '# the end' >>app/cxx.toml
+    cp app/cxx.toml original.toml
+    cd app/src
+    # The newest version, and all files that it needs
+    expect 0 "$cxx" add low
+    equal "$out" "Added low 0.2 to [dependencies]"
+    contains "$(cat ../cxx.toml)" $'[dependencies]\nlow = "0.2"\n# the end'
+    cd ..
+    equal "$(locked)" "low 0.2.0 "
+    expect 0 "$cxx" add low
+    equal "$out" "low is already in [dependencies]"
+
+    # It does not fit to the others, so nothing changes.
+    cp cxx.toml before.toml
+    expect 1 "$cxx" add high
+    contains "$err" "'low'"
+    equal "$(cat cxx.toml)" "$(cat before.toml)"
+    expect 0 "$cxx" add low@0.1.2 high
+    equal "$out" $'Changed low from 0.2 to 0.1.2\nAdded high 0.1 to [dependencies]'
+    printf 'import high;\nimport low;\nint main() { return high::value() + low::value(); }\n' >src/main.cpp
+    expect 14 "$cxx" run
+
+    expect 1 "$cxx" add lwo
+    contains "$err" "error: there is no package 'lwo' in '$CXX_HOME/repo'"
+    expect 1 "$cxx" add low@0.3
+    contains "$err" "no published version of 'low' satisfies 0.3"
+    contains "$err" "note: the newest version is 0.2.0"
+    expect 1 "$cxx" add low@new
+    contains "$err" "'new' is not a version such as '0.1'"
+    expect 1 "$cxx" add app
+    contains "$err" "a package cannot depend on itself"
+
+    expect 0 "$cxx" remove low high
+    equal "$out" $'Removed low\nRemoved high'
+    equal "$(cat cxx.toml)" "$(cat ../original.toml)"
+    expect 1 "$cxx" remove low
+    contains "$err" "error: 'low' is not a dependency"
+    expect 2 "$cxx" add
+
+    expect 0 "$cxx" add --dev low
+    equal "$out" "Added low 0.2 to [dev-dependencies]"
+    expect 1 "$cxx" add low
+    contains "$err" "'low' is in [dev-dependencies]"
+    expect 0 "$cxx" remove low
+
+    # A member of a workspace does not have to be published.
+    cd ..
+    package near
+    echo 'export module near;' >near/src/lib.cppm
+    echo 'directories = ["."]' >workspace.toml
+    cd app
+    expect 0 "$cxx" add near
+    equal "$out" "Added near 0.1 to [dependencies]"
+}
+
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
 understood() {
     local result=succeeds

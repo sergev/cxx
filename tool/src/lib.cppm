@@ -16,6 +16,7 @@ export import :select;
 export import :package;
 export import :workspace;
 export import :fetch;
+export import :dependencies;
 export import :toolchain;
 export import :scan;
 export import :units;

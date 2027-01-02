@@ -56,6 +56,20 @@ static Result<int> execute(const Options& options) {
         io::println("{}", *message);
         return exit_success;
     }
+    case Command::add:
+    case Command::remove: {
+        auto directory = find_package_root(current_directory());
+        if (!directory)
+            return directory.error();
+        auto messages = options.command == Command::add
+                            ? add_packages(*directory, options.packages, options.dev)
+                            : remove_packages(*directory, options.packages);
+        if (!messages)
+            return messages.error();
+        for (Str message : *messages)
+            io::println("{}", message);
+        return exit_success;
+    }
     case Command::create:
         if (auto r = create_package(current_directory(), options.name, options.library); !r)
             return r.error();

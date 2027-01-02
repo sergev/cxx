@@ -47,6 +47,10 @@ fmt = { version = "0.1", features = ["colors"] }   # with a feature
 - `features` can be used together with each of the three.
 - A package with `path` or `git` dependencies cannot be published.
 
+`cxx add` and `cxx remove` change this section, for packages from the repository. `cxx add` asks for
+the newest version, because a build uses the lowest one that is allowed. Add `path` and `git`
+dependencies by hand.
+
 A source file may import only the packages listed here. Packages used by a dependency are
 not included.
 

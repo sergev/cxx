@@ -27,6 +27,10 @@ static test::Case valid{"valid command lines", [] {
     test::check(tests.command == Command::test && tests.release);
     test::equal(tests.name, "name");
     test::check(parse({"test"})->name.is_empty());
+    auto add = *parse({"add", "io", "--dev", "text@0.1"});
+    test::check(add.command == Command::add && add.dev);
+    test::check(add.packages == strings({"io", "text@0.1"}));
+    test::check(parse({"remove", "io"})->packages == strings({"io"}));
     test::check(parse({"build", "--features", "a,b"})->features == strings({"a", "b"}));
 }};
 
@@ -36,6 +40,6 @@ static test::Case wrong{"wrong command lines", [] {
     test::equal(parse({"run", "x"}).error().message, "unexpected argument 'x'");
     for (auto& arguments : std::initializer_list<Vec<Str>>{
              {"new"}, {"new", "a", "b"}, {"build", "--"}, {"test", "a", "b"}, {"build", "--features"},
-             {"build", "--features", "--release"}, {"run", "--example"}})
+             {"build", "--features", "--release"}, {"run", "--example"}, {"add"}, {"add", "--dev"}, {"remove", "--dev", "a"}})
         test::check(!parse_options(arguments));
 }};

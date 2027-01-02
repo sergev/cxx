@@ -305,6 +305,9 @@ build $o/cxx-create.o | $o/cxx-create.pcm: module src/create.cppm | $o/core.pcm 
 build $o/cxx-database.cpp.o: object src/database.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/json.pcm $o/text.pcm
 build $o/cxx-database.o | $o/cxx-database.pcm: module src/database.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-ninja.pcm $o/cxx-toolchain.pcm
   pcm = $o/cxx-database.pcm
+build $o/cxx-dependencies.cpp.o: object src/dependencies.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm $o/toml.pcm
+build $o/cxx-dependencies.o | $o/cxx-dependencies.pcm: module src/dependencies.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-version.pcm
+  pcm = $o/cxx-dependencies.pcm
 build $o/cxx-download.cpp.o: object src/download.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/http.pcm $o/sync.pcm $o/text.pcm $o/thread.pcm $o/x509.pcm
 build $o/cxx-download.o | $o/cxx-download.pcm: module src/download.cppm | $o/core.pcm $o/cxx-error.pcm
   pcm = $o/cxx-download.pcm
@@ -313,7 +316,7 @@ build $o/cxx-error.o | $o/cxx-error.pcm: module src/error.cppm | $o/collections.
 build $o/cxx-fetch.cpp.o: object src/fetch.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/io.pcm $o/process.pcm $o/text.pcm
 build $o/cxx-fetch.o | $o/cxx-fetch.pcm: module src/fetch.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-repository.pcm
   pcm = $o/cxx-fetch.pcm
-build $o/cxx.o | $o/cxx.pcm: module src/lib.cppm | $o/cxx-archive.pcm $o/cxx-build.pcm $o/cxx-checksum.pcm $o/cxx-contents.pcm $o/cxx-create.pcm $o/cxx-database.pcm $o/cxx-download.pcm $o/cxx-error.pcm $o/cxx-fetch.pcm $o/cxx-lock.pcm $o/cxx-manifest.pcm $o/cxx-ninja.pcm $o/cxx-options.pcm $o/cxx-os.pcm $o/cxx-package.pcm $o/cxx-publish.pcm $o/cxx-report.pcm $o/cxx-repository.pcm $o/cxx-scan.pcm $o/cxx-select.pcm $o/cxx-toolchain.pcm $o/cxx-units.pcm $o/cxx-version.pcm $o/cxx-workspace.pcm
+build $o/cxx.o | $o/cxx.pcm: module src/lib.cppm | $o/cxx-archive.pcm $o/cxx-build.pcm $o/cxx-checksum.pcm $o/cxx-contents.pcm $o/cxx-create.pcm $o/cxx-database.pcm $o/cxx-dependencies.pcm $o/cxx-download.pcm $o/cxx-error.pcm $o/cxx-fetch.pcm $o/cxx-lock.pcm $o/cxx-manifest.pcm $o/cxx-ninja.pcm $o/cxx-options.pcm $o/cxx-os.pcm $o/cxx-package.pcm $o/cxx-publish.pcm $o/cxx-report.pcm $o/cxx-repository.pcm $o/cxx-scan.pcm $o/cxx-select.pcm $o/cxx-toolchain.pcm $o/cxx-units.pcm $o/cxx-version.pcm $o/cxx-workspace.pcm
   pcm = $o/cxx.pcm
 build $o/cxx-lock.cpp.o: object src/lock.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm $o/toml.pcm
 build $o/cxx-lock.o | $o/cxx-lock.pcm: module src/lock.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-version.pcm

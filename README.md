@@ -111,6 +111,8 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 | Command | Purpose |
 |---|---|
 | `cxx new <name> [--lib]` | Create a package |
+| `cxx add <name>[@<version>]... [--dev]` | Add dependencies to `cxx.toml` |
+| `cxx remove <name>...` | Remove dependencies from `cxx.toml` |
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
@@ -120,6 +122,12 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 By default the package is a program that prints a greeting. With `--lib` it is a
 library with one exported function and one test. It refuses to overwrite an existing
 directory.
+
+**`cxx add`** asks for the newest published version, unless the name is followed by another, such as
+`io@0.1`. For a package that is there already, this changes the version. `--dev` puts the package
+into `[dev-dependencies]`, for tests and examples only. If the packages do not fit together,
+`cxx.toml` stays as it was. **`cxx remove`** removes packages from all sections. Both keep comments.
+Release 0.1.0 does not have these two commands yet.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.

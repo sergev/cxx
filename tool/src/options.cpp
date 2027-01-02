@@ -12,6 +12,8 @@ const Str help_text = R"(Create, build, run and test C++23 packages.
 
 Usage:
     cxx new <name> [--lib]                Create a package
+    cxx add <name>[@<version>]... [--dev] Add dependencies to cxx.toml
+    cxx remove <name>...                  Remove dependencies from cxx.toml
     cxx build [--release]                 Compile the package and its dependencies
     cxx run [--release] [-- args...]      Build, then run the program
     cxx test [--release] [filter]         Build and run the tests whose names contain
@@ -20,6 +22,7 @@ Usage:
 
 Options:
     --lib           Create a library instead of a program
+    --dev           Only for tests and examples
     --release       Optimize
     --example name  Run examples/<name>.cpp instead of the program
     --features a,b  Enable features of the package (build, run and test)
@@ -31,8 +34,9 @@ static constexpr struct {
     Str name;
     Command command;
 } commands[] = {
-    {"new", Command::create}, {"build", Command::build},     {"run", Command::run},
-    {"test", Command::test},  {"publish", Command::publish},
+    {"new", Command::create},  {"add", Command::add}, {"remove", Command::remove},
+    {"build", Command::build}, {"run", Command::run}, {"test", Command::test},
+    {"publish", Command::publish},
 };
 
 Result<Options> parse_options(const Vec<Str>& arguments) {
@@ -56,6 +60,7 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
 
     bool builds = options.command == Command::build || options.command == Command::run ||
                   options.command == Command::test;
+    bool takes_packages = options.command == Command::add || options.command == Command::remove;
     bool takes_name = options.command == Command::create || options.command == Command::test;
     // Takes the value of the option before it. Nothing if it is missing.
     auto value_at = [&](usize i) -> Option<Str> {
@@ -89,8 +94,12 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
             options.example = String(*name);
         } else if (argument == "--lib" && options.command == Command::create) {
             options.library = true;
+        } else if (argument == "--dev" && options.command == Command::add) {
+            options.dev = true;
         } else if (text::starts_with(argument, "-")) {
             return wrong(fmt::format("unknown option '{}' for 'cxx {}'", argument, command), help);
+        } else if (takes_packages) {
+            options.packages.emplace(argument);
         } else if (takes_name && options.name.is_empty()) {
             options.name = String(argument);
         } else {
@@ -102,6 +111,8 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
     }
     if (options.command == Command::create && options.name.is_empty())
         return wrong("'cxx new' needs the name of the package", help);
+    if (takes_packages && options.packages.is_empty())
+        return wrong(fmt::format("'cxx {}' needs the name of a package", command), help);
     return options;
 }
 

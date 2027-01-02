@@ -199,6 +199,8 @@ build $o/cxx: link $
     $o/cxx-create.o $
     $o/cxx-database.cpp.o $
     $o/cxx-database.o $
+    $o/cxx-dependencies.cpp.o $
+    $o/cxx-dependencies.o $
     $o/cxx-download.cpp.o $
     $o/cxx-download.o $
     $o/cxx-error.o $
