@@ -228,7 +228,9 @@ for other in "x", "host", "ocalhost", "localhost.x", "":
 check("no proxy for a part of an address", f"https://127.0.0.1:{secure}/page", page, [f"CONNECT 127.0.0.1:{secure}", "GET /page"],
       https_proxy=p, no_proxy="0.0.1,1")
 
-text = "h\u00e9llo \U0001f600 " * 15000
+# Linux allows at most 128 KB for one argument of a program.
+text = "h\u00e9llo \U0001f600 " * 10000
+assert 100_000 < len(text.encode()) < 128 * 1024
 check("POST", s + "/x", f"POST {text}".encode(), ["POST /x"], (send, "POST", text))
 check("POST without TLS", h + "/x", f"POST {text}".encode(), ["POST /x"], (send, "POST", text))
 check("POST with a proxy", s + "/x", b"POST a", [f"CONNECT localhost:{secure}", "POST /x"], (send, "POST", "a"), https_proxy=p)
@@ -301,7 +303,7 @@ curl("https sends", large, "--cacert", "one.pem", "--data-binary", "@large", sec
 curl("https sends pieces", large, "--cacert", "one.pem", "-H", "Transfer-Encoding: chunked", "--data-binary", "@large", secure_base + "echo")
 curl("https is refused", b"404", "--cacert", "one.pem", "--data-binary", "@large", "-o", "refused", "-w", "%{http_code}", secure_base + "nothing")
 check("own client and server", secure_base + "hello", b"Hello, world!\n", SSL_CERT_FILE="one.pem")
-check("own client and server, POST", secure_base + "echo", ("x" * 300000).encode(), None, (send, "POST", "x" * 300000), SSL_CERT_FILE="one.pem")
+check("own client and server, POST", secure_base + "echo", text.encode(), None, (send, "POST", text), SSL_CERT_FILE="one.pem")
 trusts = lambda name: ssl.create_default_context(cafile=f"{name}.pem")
 client = http.client.HTTPSConnection("127.0.0.1", secure_port, timeout=20, context=trusts("one"))
 for i in range(50):
