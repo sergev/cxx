@@ -1,0 +1,34 @@
+# Follow docs/start.md, with the cxx and the packages that everybody can download. So the text must
+# describe the released tool, and not a newer one.
+name: start
+
+on:
+  push:
+    branches: [main]
+  workflow_call:  # by release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+          # The machines of GitHub have compilers already, but these are empty.
+          - os: ubuntu-24.04
+            container: debian:13
+          - os: ubuntu-24.04-arm
+            container: ubuntu:24.04
+    name: start (${{ matrix.os }} ${{ matrix.container }})
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install what a person has, and what the script needs
+        if: matrix.container
+        run: apt-get update && apt-get install -y sudo python3
+      - uses: actions/checkout@v7
+      - name: Follow the text
+        run: tool/tests/start.py --install

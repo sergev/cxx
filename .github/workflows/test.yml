@@ -42,6 +42,8 @@ jobs:
         run: packages/test.sh && packages/test.sh --release
       - name: Check the manuals and their examples
         run: packages/manuals.py
+      - name: Follow docs/start.md with this tool
+        run: tool/tests/start.py
       - name: Test TLS with other programs
         run: packages/tls/tests/interop.py
       - name: Test HTTP with TLS and proxies

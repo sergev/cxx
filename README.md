@@ -72,6 +72,9 @@ later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja
 
 ### Getting started
 
+[docs/start.md](docs/start.md) goes from an empty machine to a program with a dependency and a test.
+This is the short form.
+
 Download the tool for your system, and put it into a directory that is in your `PATH`:
 
 ```
@@ -459,7 +462,8 @@ These parts are finished:
 3. Local repositories, the choice of versions, and `cxx.lock`.
 4. The tool is written with the library and builds itself.
 5. Downloads from a remote repository.
+6. A first release of the library and the tool.
 
-Next come a text for beginners, commands for daily work, and packages by other authors.
+Next come commands for daily work, and packages by other authors.
 [Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
 and GCC.

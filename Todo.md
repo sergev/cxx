@@ -3,21 +3,13 @@
 The plan for `cxx`, its library and its repository; the [README](README.md) describes the design.
 
 The tool builds itself, the library has 25 packages, and `cxx` downloads them from
-<https://cxxpkgs.github.io>. So far all packages have one author. The plan is therefore: first a
-release that others can try, then what they need every day, then packages by others.
+<https://cxxpkgs.github.io>. So far all packages have one author. The first release is
+out, and [docs/start.md](docs/start.md) shows how to begin. The plan is therefore: first what others
+need every day, then packages by them.
 
 - Do the stages in order, and the tasks of a stage too, unless a task says otherwise.
 - Delete a task when it is done, in the same commit. What is worth knowing goes into `docs/`.
 - A stage is finished when its **Done when** is true on macOS and Linux.
-
-## Stage A: First release
-
-The library and the tool can be downloaded. What is missing is a text to start with.
-
-- [ ] **A8** Write `docs/start.md`: from an empty machine to a program with a dependency and a test.
-      Let CI follow it on all systems, with the released `cxx` and the repository on the web.
-
-**Done when** somebody who has only Clang and Ninja can follow `docs/start.md` without help.
 
 ## Stage B: Daily work
 

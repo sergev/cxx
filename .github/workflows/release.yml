@@ -54,3 +54,7 @@ jobs:
           EOF
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
               --title "cxx ${GITHUB_REF_NAME#cxx-}" --notes-file ../notes.md cxx-*.tar.gz SHA256SUMS
+
+  start:
+    needs: release
+    uses: ./.github/workflows/start.yml

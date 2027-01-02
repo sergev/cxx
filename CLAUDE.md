@@ -19,6 +19,7 @@ make update                           # write the file lists in tool/bootstrap a
 tool/tests/e2e.sh [filter]            # end-to-end tests whose function name contains the filter
 packages/test.sh [--release]          # unit tests and examples of packages/ and tool/
 packages/manuals.py [name...]         # the manuals: names, links, and their examples
+tool/tests/start.py                   # docs/start.md: its commands, files and output
 make manual                           # the website: tool/build/manual/index.html; needs pandoc
 packages/tls/tests/interop.py         # TLS against OpenSSL and a server that breaks the rules
 packages/http/tests/interop.py        # HTTP with TLS and proxies

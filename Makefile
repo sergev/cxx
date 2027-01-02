@@ -40,6 +40,7 @@ test: all
 	packages/test.sh
 	packages/test.sh --release
 	packages/manuals.py
+	tool/tests/start.py
 	packages/tls/tests/interop.py
 	packages/http/tests/interop.py
 

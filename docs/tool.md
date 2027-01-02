@@ -104,7 +104,8 @@ nothing to do with those of the library.
    CI has passed.
 2. Set the tag and push it: `git tag cxx-0.1.0 && git push origin cxx-0.1.0`.
 3. `.github/workflows/release.yml` compares the tag with `cxx.toml`, runs all tests once more, and
-   makes the release with the programs that have passed them, and the file `SHA256SUMS`.
+   makes the release with the programs that have passed them, and the file `SHA256SUMS`. Then it
+   follows [start.md](start.md) with them.
 
 `tool/make-archive.py` makes the archives. It also checks that a program runs on other computers: on
 macOS 14.4 or later with only the library of the system, and on Linux without any library.
@@ -119,6 +120,9 @@ no version, so that the address of the newest release stays the same.
 `packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
 finished program in temporary directories. It needs Python for a small web server, and pandoc.
 `packages/manuals.py` checks the manuals and runs their examples; see [style.md](style.md#manuals).
+`tool/tests/start.py` does what [start.md](start.md) says, and compares the output. It needs the web.
+CI runs it twice: with the new tool, and on empty machines with the released one. So do not describe
+there what is not released yet.
 `packages/tls/tests/interop.py` tests TLS with OpenSSL, and with a server in Python that breaks the
 rules; `packages/http/tests/interop.py` tests HTTP with TLS and proxies. The certificates and test vectors of `crypto` and `x509` are made by scripts in their `tests/`,
 which only run when something in them changes.
