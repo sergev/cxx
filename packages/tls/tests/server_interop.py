@@ -101,7 +101,8 @@ def with_openssl(options, *parts, fails=None, name="first.example", certificate=
             try:
                 if fails:
                     process.wait(20)
-                    assert fails in process.stderr.read().decode()
+                    said = process.stderr.read().decode()
+                    assert fails in said, said
                 else:
                     process.stdin.write(b"hello\n")
                     process.stdin.flush()
@@ -133,7 +134,7 @@ tests["openssl only P-384"] = with_openssl(["-sigalgs", "ecdsa_secp384r1_sha384:
 tests["openssl only RSA"] = with_openssl(["-sigalgs", "rsa_pss_rsae_sha256"], "cannot check our kind of certificate", fails="handshake failure")
 tests["openssl protocol"] = with_openssl(["-alpn", "h2,echo,http/1.1"], "'http/1.1'")
 tests["openssl second protocol"] = with_openssl(["-alpn", "h2,echo"], "'echo'")
-tests["openssl no protocol"] = with_openssl(["-alpn", "h2"], "no common protocol", fails="no application protocol")
+tests["openssl no protocol"] = with_openssl(["-alpn", "h2"], "no common protocol", fails="SSL alert number 120")  # OpenSSL 3.0 has no words for it
 tests["openssl 1.2"] = with_openssl(["-tls1_2"], "does not have TLS 1.3", fails="protocol version")
 tests["openssl no common group"] = with_openssl(["-groups", "P-521"], "no common group", fails="handshake failure")
 tests["openssl unknown root"] = with_openssl(["-CAfile", "first.pem"], "does not know who has signed", fails="verify failed")
