@@ -9,8 +9,8 @@ import zlib;
 
 using http::Error, http::ErrorKind;
 
-// Compressed data can go on for ever without containing anything, so they have a limit too. Those of a
-// small file are larger than the file.
+// Compressed data can go on for ever without containing anything, so they have a limit too. Those
+// of a small file are larger than the file.
 static u64 most_compressed(u64 limit) {
     return limit > core::max_of<u64> / 4 ? core::max_of<u64> : 2 * limit + 1024;
 }

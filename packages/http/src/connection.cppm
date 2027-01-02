@@ -59,8 +59,8 @@ public:
     Connection(const Connection&) = delete;
 
     http::Result<void> send(Str text, Span<const u8> body = {});
-    // A line without its end. Valid until the next call. All lines together can have as many bytes as
-    // `start_lines` allows.
+    // A line without its end. Valid until the next call. All lines together can have as many bytes
+    // as `start_lines` allows.
     http::Result<Str> read_line();
     void start_lines() { line_bytes_ = 65536; }
     // At most so many bytes, as soon as there are any. None at the end.

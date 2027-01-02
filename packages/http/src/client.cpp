@@ -267,8 +267,8 @@ static bool is_token(Str text) {
     return !text.is_empty();
 }
 
-// Without `has_secrets`, leaves out what is only for the first server. Without `has_body`, asks with
-// GET for the place to which a server redirects, instead of sending everything again.
+// Without `has_secrets`, leaves out what is only for the first server. Without `has_body`, asks
+// with GET for the place to which a server redirects, instead of sending everything again.
 Result<Client::Message> Client::make_message(const Request& request, bool has_secrets,
                                              bool has_body) const {
     if (!is_token(request.method) || is_same(request.method, "CONNECT"))

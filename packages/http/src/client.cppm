@@ -25,16 +25,17 @@ struct Options {
     // The largest file that is accepted.
     u64 size_limit = core::max_of<u64>;
     i32 redirection_limit = 5;
-    // For reaching a server, with everything that is needed before the request can be sent. Finding the
-    // address by the name is not included.
+    // For reaching a server, with everything that is needed before the request can be sent. Finding
+    // the address by the name is not included.
     time::Duration connect_timeout = time::seconds(10);
     // Gives up if fewer bytes arrive in this time.
     time::Duration progress_timeout = time::seconds(30);
     u64 progress_bytes = 30 * 1024;
     Str user_agent = "cxx-http/0.1";
     // Asks servers to compress files with gzip, and decompresses them. Not for requests that have
-    // "Accept-Encoding" or "Range" themselves. The size of a compressed file is not known before, and
-    // `size_limit` is for the decompressed one. Set it: a small answer can become a very large file.
+    // "Accept-Encoding" or "Range" themselves. The size of a compressed file is not known before,
+    // and `size_limit` is for the decompressed one. Set it: a small answer can become a very large
+    // file.
     bool compression = false;
 };
 
@@ -43,9 +44,9 @@ struct Request {
         Str name, value;
     };
     Str url;
-    // For example {"Range", "bytes=1000-"}. They replace the usual "User-Agent" and "Accept". Those that
-    // belong to the connection, such as "Host", are an error. "Authorization" and "Cookie" are not sent
-    // to another server if this one redirects to it.
+    // For example {"Range", "bytes=1000-"}. They replace the usual "User-Agent" and "Accept". Those
+    // that belong to the connection, such as "Host", are an error. "Authorization" and "Cookie" are
+    // not sent to another server if this one redirects to it.
     Span<const Header> headers{};
     // Such as "POST", "PUT", "DELETE" or "HEAD", in capital letters. Everything except "CONNECT" is
     // possible.
@@ -85,8 +86,8 @@ public:
     Client& operator=(Client&& other);
     ~Client();
 
-    // Writes the file to `output`, and flushes it. Any status is a success here; then the output gets
-    // what the server says about it. After an error the output can have a part of the file.
+    // Writes the file to `output`, and flushes it. Any status is a success here; then the output
+    // gets what the server says about it. After an error the output can have a part of the file.
     Result<Response> get(Str url, io::Writer& output) { return send({.url = url}, output); }
     // The same as `send`. Panics if the request has another method, or a body.
     Result<Response> get(const Request& request, io::Writer& output,

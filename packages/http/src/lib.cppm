@@ -20,8 +20,8 @@
 //     client.send({.url = address, .method = "PUT", .body = core::bytes_of(text)}, writer);
 //
 // Follows redirections, but never from https:// to http://. Uses a proxy if the usual environment
-// variables name one; see `Client`. Cookies and HTTP/2 are not supported, and a request is in memory
-// as a whole.
+// variables name one; see `Client`. Cookies and HTTP/2 are not supported, and a request is in
+// memory as a whole.
 export module http;
 
 export import :error;

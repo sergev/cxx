@@ -112,8 +112,8 @@ private:
     Span<const u8> rest_;
 };
 
-// Appends to a String, which must outlive the writer. All writes together must be UTF-8. A character
-// can come in several pieces, and is appended when it is complete.
+// Appends to a String, which must outlive the writer. All writes together must be UTF-8. A
+// character can come in several pieces, and is appended when it is complete.
 class StringWriter : public Writer {
 public:
     explicit StringWriter(String& string) : string_(string) {}
