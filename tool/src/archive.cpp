@@ -76,8 +76,8 @@ static constexpr usize harmless_flags = 0x0806;
 static String shown(Span<const u8> name) {
     String result;
     String text = String::from_utf8_lossy(name);
-    for (char c : text.as_str())
-        result.push(static_cast<u8>(c) < 0x20 || c == 0x7f ? '?' : c);
+    for (char32_t c : text::characters(text))
+        result.push(c < 0x20 || c == 0x7f ? U'?' : c);
     return result;
 }
 

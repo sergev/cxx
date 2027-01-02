@@ -483,6 +483,7 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
+    fuzz/         feeds changed input to all readers: docs/fuzzing.md
     docs/         detailed specifications
 ```
 

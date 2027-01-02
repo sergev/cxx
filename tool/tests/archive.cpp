@@ -138,6 +138,8 @@ static test::Case forbidden{"archives that break a rule", [] {
         test::equal(unpack(zip({{.name = name, .text = "x"}})), error(name, rule));
     test::equal(unpack(zip({{.name = "io-0.1.0/a\nb", .text = "x"}})),
                 error("io-0.1.0/a?b", "this file name cannot be used in a package"));
+    test::equal(unpack(zip({{.name = "io-0.1.0/\u00e9\\", .text = "x"}})),
+                error("io-0.1.0/\u00e9\\", "this file name cannot be used in a package"));
     Str name = "io-0.1.0/x";
     test::equal(unpack(zip({{.name = name, .text = "/etc/passwd", .attributes = 0120777u << 16}})),
                 error(name, "it is a link, or not an ordinary file"));

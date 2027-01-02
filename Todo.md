@@ -13,11 +13,8 @@ therefore: a safer and faster library, and then a wider one. Packages by others 
 
 ## Stage D: A safer and faster library
 
-These tasks do not depend on each other. D1 matters most, because `cxx` itself reads data from
-the network with this code.
+These tasks do not depend on each other.
 
-- [ ] **D1** Feed random and damaged input to everything that reads data from outside: `zlib`,
-      `x509`, `tls`, `http`, `toml`, `json`, and the archives in the tool. Keep what fails as tests.
 - [ ] **D3** Measure: `Map`, `sort`, `fmt`, `String`, `zlib`, reading files, and a build of 200
       files. Compare with libc++ and zlib, and improve what is much slower.
 - [ ] **D4** Use the instructions for AES and SHA that most processors have.
@@ -25,7 +22,7 @@ the network with this code.
 - [ ] **D6** Let tests of `sys` use their own temporary files. Now `packages/test.sh` fails if it
       runs at the same time as `packages/test.sh --release`.
 
-**Done when** each reader has survived an hour of random input, and the measurements are in `docs/`.
+**Done when** the measurements are in `docs/`.
 
 ## Stage E: A wider library
 

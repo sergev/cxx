@@ -64,5 +64,6 @@ Whether secrets always take the same time was not part of it. All that was found
 | Known results, and signatures of OpenSSL | `packages/crypto/tests` |
 | 300 chains of certificates, good and bad | `packages/x509/tests` |
 | Connections to OpenSSL, and to a server that breaks the rules | `packages/tls/tests/interop.py` |
+| Changed input, which goes past the encryption | `fuzz/run.py`; see [fuzzing.md](fuzzing.md) |
 
 When you add a check, also add a test that fails without it.
