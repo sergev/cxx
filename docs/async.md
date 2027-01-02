@@ -1,15 +1,15 @@
 # Asynchronous I/O
 
-Should the library have I/O that does not wait, and if so, in which form? [Todo.md](../Todo.md)
-asks for an answer before task E7, the HTTP server.
+Why the library has no I/O that works without waiting, and when that could change.
 
-> **This is a proposal.** Nothing is decided. The questions are [at the end](#to-decide).
+> **Decided on 2027-01-01,** before task E7, the HTTP server.
 
-## Proposal
+## Decision
 
-**Build the server with a thread for each connection, and add no asynchronous I/O now.** If a
-program needs it later, add a package `async` with coroutines. `io` and `net` stay as they are in
-both cases.
+- **The server has a thread for each connection.** There is no asynchronous I/O for now.
+- If a program needs it later, it becomes a package of its own, `async`, with coroutines. `io` and
+  `net` stay as they are.
+- A server accepts 1000 connections at once, unless the program says something else.
 
 The reasons:
 
@@ -17,8 +17,8 @@ The reasons:
   connections.
 - Asynchronous I/O would need a second version of everything that reads or writes: `net`, `tls`,
   `http`, and later each package by others.
-- Nothing is lost by waiting. A new package breaks no program, if E7 follows [four
-  rules](#rules-for-e7).
+- Nothing is lost by waiting. A new package breaks no program, if E7 follows
+  [four rules](#rules-for-e7).
 
 ## What threads cost
 
@@ -44,6 +44,8 @@ real server also has buffers and TLS for each connection. Linux was not measured
 
 ## The possibilities
 
+A was chosen, and B for later.
+
 | | For | Against |
 |---|---|---|
 | **A. Only threads** | Exists. Simple code and simple errors. `io::Reader` works for everything | At most some thousand connections, also if most of them are silent |
@@ -65,7 +67,7 @@ coroutine took 2 ns in a test. The work is elsewhere:
 - **The system.** `sys` needs `kqueue` and `epoll`. Files and the search for host names still
   wait, so they need threads anyway.
 
-I expect this to be larger than E7 itself.
+This is probably more work than the server itself.
 
 ## Rules for E7
 
@@ -95,10 +97,3 @@ One of these is enough:
 
 A server for many clients can also stand behind a proxy such as nginx, which keeps the silent
 connections and passes on only the requests.
-
-## To decide
-
-1. Is E7 built with threads only, as proposed?
-2. If asynchronous I/O comes later, is it a package `async` with coroutines (B), and not a part of
-   `io` and `net` (C)?
-3. Is 1000 connections the right default?

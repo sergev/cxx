@@ -16,6 +16,7 @@ therefore a wider library. Packages by others come last.
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
 - [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.
+      With a thread for each connection; [docs/async.md](docs/async.md) has the rules for it.
 
 **Done when** the three programs in [examples/](examples/README.md) use these packages instead of their own code.
 
@@ -25,8 +26,6 @@ Each needs a short written answer before any code. None of them blocks a stage.
 
 - **C libraries.** How does a package wrap one, without headers and build scripts? Many users will
   ask for this first.
-- **Asynchronous I/O.** Own packages with coroutines, or part of `io` and `net`? Decide before E7.
-  [docs/async.md](docs/async.md) proposes an answer: threads for now.
 - **Windows.** What must change in `sys`? Its interface has no system types, so the rest should
   carry over.
 - **GCC.** It needs a second module format, other flags and other built-ins. Is it worth that?

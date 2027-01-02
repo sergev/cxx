@@ -509,5 +509,5 @@ These parts are finished:
 6. A first release of the library and the tool.
 
 Next come packages by other authors.
-[Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
-and GCC.
+[Todo.md](Todo.md) has the tasks, and the open questions: C libraries, Windows and GCC.
+[docs/async.md](docs/async.md) tells why there is no asynchronous I/O.
