@@ -13,7 +13,6 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B6** `cxx install <name>`: build a program from the repository and put it into `~/.cxx/bin`.
 - [ ] **B7** Builds with the sanitizers of Clang, as far as they work without libc. Otherwise write
       down what does not, and why.
 - [ ] **B8** Lock `build/<profile>` during a build. Two at the same time, for example of an editor and

@@ -1473,6 +1473,57 @@ test_check_and_clean() {
     expect 0 "$cxx" clean
 }
 
+# release_program <name> <version> <text>: publish a program that needs `low` and prints a text
+release_program() {
+    package "$1"
+    sed -i.bak "s/^version = .*/version = \"$2\"/" "$1/cxx.toml"
+    printf 'low = "0.1"\nio = "0.1"\n' >>"$1/cxx.toml"
+    printf 'import io;\nimport low;\nint main() { io::println("%s {}", low::value()); }\n' "$3" >"$1/src/main.cpp"
+    # The author has a workspace, which means nothing to others.
+    echo 'directories = ["../nowhere"]' >"$1/workspace.toml"
+}
+
+test_install() {
+    own_home
+    expect 0 "$packages/publish.sh"
+    release low 0.1.0 1
+    release_program hello 0.1.0 first
+    mkdir nowhere
+    (cd hello && expect 0 "$cxx" publish) || exit 1
+    release_program hello 0.1.1 second
+    (cd hello && expect 0 "$cxx" publish) || exit 1
+    release_program hello 0.2.0 third
+    (cd hello && expect 0 "$cxx" publish) || exit 1
+    rm -r hello nowhere
+
+    # It works everywhere, and not only in a package.
+    mkdir empty
+    cd empty
+    expect 0 "$cxx" install hello@0.1
+    contains "$out" "Installed hello 0.1.1 in '$CXX_HOME/bin'"
+    contains "$err" "warning: '$CXX_HOME/bin' is not in PATH"
+    expect 0 "$CXX_HOME/bin/hello"
+    equal "$out" "second 1"
+    expect 0 env PATH="$PATH:$CXX_HOME/bin" "$cxx" install hello
+    contains "$out" "Installed hello 0.2.0"
+    equal "$err" ""
+    expect 0 "$CXX_HOME/bin/hello"
+    equal "$out" "third 1"
+    # Nothing is left, here or there.
+    equal "$(ls)" ""
+    equal "$(ls "$CXX_HOME/install")" $'lock\nworkspace.toml'
+    equal "$(ls "$CXX_HOME/packages/hello/"*)" "$(ls "$CXX_HOME/packages/hello/"* | grep -v 'build\|cxx.lock')"
+
+    expect 1 "$cxx" install low
+    contains "$err" "error: 'low' is a library, so there is no program to install"
+    expect 1 "$cxx" install helo
+    contains "$err" "there is no package 'helo'"
+    expect 1 "$cxx" install hello@0.3
+    contains "$err" "no published version of 'hello' satisfies 0.3"
+    # The old one stays.
+    expect 0 "$CXX_HOME/bin/hello"
+}
+
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
 understood() {
     local result=succeeds

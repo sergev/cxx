@@ -6,7 +6,8 @@ import :error;
 
 export namespace cxx {
 
-enum class Command : u8 { help, version, create, add, remove, update, tree, check, clean, build, run, test, publish };
+enum class Command : u8 { help, version, create, add, remove, update, tree, check, clean, build, run, test, install,
+                          publish };
 
 struct Options {
     Command command = Command::help;
@@ -15,7 +16,7 @@ struct Options {
     String example{};           // run
     bool library = false;       // new
     String name{};              // new, tree; for test, the filter
-    Vec<String> packages{};     // add, remove, update
+    Vec<String> packages{};     // add, remove, update, install
     bool dev = false;           // add
     Vec<String> arguments{};    // run: passed to the program
 };

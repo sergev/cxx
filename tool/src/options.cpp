@@ -23,6 +23,8 @@ Usage:
     cxx test [--release] [filter]         Build and run the tests whose names contain
                                           the filter
     cxx clean                             Remove the directory build
+    cxx install <name>[@<version>]...     Build programs from the repository, and put
+                                          them into ~/.cxx/bin
     cxx publish                           Add the package to the repository
 
 Options:
@@ -42,7 +44,7 @@ static constexpr struct {
     {"new", Command::create},    {"add", Command::add},     {"remove", Command::remove},
     {"update", Command::update}, {"tree", Command::tree},   {"build", Command::build},
     {"check", Command::check},   {"run", Command::run},     {"test", Command::test},
-    {"clean", Command::clean},   {"publish", Command::publish},
+    {"clean", Command::clean},   {"install", Command::install}, {"publish", Command::publish},
 };
 
 Result<Options> parse_options(const Vec<Str>& arguments) {
@@ -66,7 +68,8 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
 
     bool builds = options.command == Command::build || options.command == Command::run ||
                   options.command == Command::test;
-    bool needs_packages = options.command == Command::add || options.command == Command::remove;
+    bool needs_packages = options.command == Command::add || options.command == Command::remove ||
+                          options.command == Command::install;
     bool takes_packages = needs_packages || options.command == Command::update;
     bool takes_name = options.command == Command::create || options.command == Command::tree ||
                       options.command == Command::test;

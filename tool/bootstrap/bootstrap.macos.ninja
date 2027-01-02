@@ -202,6 +202,8 @@ build $o/cxx: link $
     $o/cxx-error.o $
     $o/cxx-fetch.cpp.o $
     $o/cxx-fetch.o $
+    $o/cxx-install.cpp.o $
+    $o/cxx-install.o $
     $o/cxx.o $
     $o/cxx-lock.cpp.o $
     $o/cxx-lock.o $

@@ -26,5 +26,6 @@ export import :database;
 export import :download;
 export import :archive;
 export import :build;
+export import :install;
 export import :create;
 export import :publish;

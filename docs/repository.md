@@ -12,10 +12,12 @@ ideas; this file has the details.
 | `packages/<name>/<version>-<hash>/` | Packages taken from a repository |
 | `index/<hash>/<name>.toml` | Index files of a remote repository |
 | `git/<name>-<hash>/<commit>/` | Packages taken from Git |
+| `bin/` | Programs from `cxx install` |
+| `install/<name>/` | Where `cxx install` builds. It stays only after an error |
 | `lock` | Keeps two `cxx` processes from changing these files at once |
 
-The environment variable `CXX_HOME` replaces `~/.cxx`. Everything except `config.toml` and
-`repo/` can be deleted at any time; `cxx` gets it again when it is needed.
+The environment variable `CXX_HOME` replaces `~/.cxx`. Everything except `config.toml`,
+`repo/` and `bin/` can be deleted at any time; `cxx` gets it again when it is needed.
 
 `config.toml` has one setting, the absolute path of a local repository, or the address of a
 [remote one](#remote-repositories):

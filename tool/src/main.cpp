@@ -58,6 +58,14 @@ static Result<int> execute(const Options& options) {
             // Tests run in the directory of the package, so that they find their files.
             return os::run(program, arguments, directory);
         });
+    case Command::install:
+        for (Str package : options.packages) {
+            auto message = install_package(package);
+            if (!message)
+                return message.error();
+            io::println("{}", *message);
+        }
+        return exit_success;
     case Command::publish: {
         auto directory = find_package_root(current_directory());
         if (!directory)

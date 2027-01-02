@@ -120,6 +120,7 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
 | `cxx clean` | Remove the directory `build/` |
+| `cxx install <name>[@<version>]...` | Build programs from the repository, into `~/.cxx/bin` |
 | `cxx publish` | Add the package to the local repository |
 
 **`cxx new`** creates a directory with a manifest, a source file and a `.gitignore`.
@@ -140,7 +141,11 @@ not compatible.
 name, it shows the opposite: who needs this package, and which version they ask for. The highest of
 these is used. Only packages for the present system are shown.
 
-Release 0.1.0 does not have `add`, `remove`, `update`, `tree`, `check` and `clean` yet.
+**`cxx install`** builds the newest version of a program from the repository with `--release`, and
+puts it into `~/.cxx/bin`. Add this directory to your `PATH`. Run it again to get a newer version.
+To remove the program, delete the file.
+
+Release 0.1.0 has only `new`, `build`, `run`, `test` and `publish`.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.
