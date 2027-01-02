@@ -131,7 +131,9 @@ extern Initializer __init_array_end[] __attribute__((visibility("hidden")));
 
 int program_main(int, char**) asm("main");
 
-[[noreturn]] void cxx_start(long* stack) {
+// With --sanitize undefined, a call through a pointer first reads the 8 bytes before the function.
+// The first initializer can be at the very start of the code, with no memory before it.
+[[noreturn, clang::no_sanitize("function")]] void cxx_start(long* stack) {
     argument_total = static_cast<usize>(stack[0]);
     arguments = reinterpret_cast<char**>(stack + 1);
     inherited_environment = arguments + argument_total + 1;
