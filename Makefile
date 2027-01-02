@@ -42,6 +42,7 @@ test: all
 	packages/manuals.py
 	tool/tests/start.py
 	packages/tls/tests/interop.py
+	packages/tls/tests/server_interop.py
 	packages/http/tests/interop.py
 
 manual:

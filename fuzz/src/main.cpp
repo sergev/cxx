@@ -24,6 +24,8 @@ using core::Option, core::Span, core::Str, core::u8, core::usize;
 using text::String;
 
 core::Str certificates();  // from the tests of x509
+core::Str first_chain_pem();  // and of tls
+core::Str first_key_pem();
 
 extern "C" int LLVMFuzzerRunDriver(int* argc, char*** argv, int (*function)(const u8*, usize));
 
@@ -316,6 +318,7 @@ static void try_x509(Span<const u8> data) {
     const usize choice = take_choice(data);
     if (choice % 4 == 3) {
         (void)x509::decode_pem(data, "CERTIFICATE");
+        (void)x509::parse_private_key(data);
         (void)x509::Roots::parse(data, "test");
         return;
     }
@@ -407,6 +410,29 @@ static void try_tls(Span<const u8> data) {
     (void)client->finish_writing();
 }
 
+static void try_tls_server(Span<const u8> data) {
+    static const tls::Identity identity =
+        *tls::Identity::parse(core::bytes_of(first_chain_pem()), core::bytes_of(first_key_pem()));
+    io::MemoryReader source(data);
+    Vec<u8> sent;
+    Collector target(sent);
+    const Str protocols[] = {"a", "b"};
+    auto server = tls::Server::accept(source, target, identity, {.protocols = protocols});
+    if (!server)
+        return;
+    u8 buffer[1000];
+    usize total = 0;
+    while (auto size = server->read(buffer)) {
+        if (*size == 0)
+            break;
+        total += *size;
+        if (!server->write_all(Span<const u8>(buffer, *size)))
+            break;
+    }
+    check(total <= data.size(), "there are more data than were sent");
+    (void)server->finish_writing();
+}
+
 // Everything that the tool reads, except archives.
 static void try_tool(Span<const u8> data) {
     const usize choice = take_choice(data);
@@ -472,6 +498,7 @@ int main(int argc, char** argv) {
         {"http", with_bytes<try_http>},     {"server", with_bytes<try_server>},
         {"zlib", with_bytes<try_zlib>},     {"x509", with_bytes<try_x509>},
         {"crypto", with_bytes<try_crypto>}, {"tls", with_bytes<try_tls>},
+        {"tls-server", with_bytes<try_tls_server>},
         {"archive", with_bytes<try_archive>},
         {"tool", [](const u8* data, usize size) {
             if (size == 0 || !text::as_utf8({data + 1, size - 1}))

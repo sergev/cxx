@@ -15,8 +15,7 @@ therefore a wider library. Packages by others come last.
 
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
-- [ ] **E7** The server side of TLS, which needs signing in `crypto` and private keys in `x509`. Then
-      `http::Server` can use it. [docs/async.md](docs/async.md) has the rules for it.
+All tasks are done. CI has not tested them on Linux yet.
 
 **Done when** the three programs in [examples/](examples/README.md) use these packages instead of their own code.
 

@@ -135,6 +135,6 @@ no version, so that the address of the newest release stays the same.
 CI runs it twice: with the new tool, and on empty machines with the released one. So do not describe
 there what is not released yet.
 `packages/tls/tests/interop.py` tests TLS with OpenSSL, and with a server in Python that breaks the
-rules; `packages/http/tests/interop.py` tests HTTP with TLS, proxies and other methods than GET. The
+rules; `server_interop.py` does the same for our server; `packages/http/tests/interop.py` tests HTTP with TLS, proxies and other methods than GET. The
 certificates and test vectors of `crypto` and `x509` are made by scripts in their `tests/`,
 which only run when something in them changes.

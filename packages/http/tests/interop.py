@@ -12,6 +12,7 @@ import http.server
 import os
 import select
 import shutil
+import signal
 import socket
 import ssl
 import subprocess
@@ -274,6 +275,61 @@ for i in range(50):
     if answer != (b"some parts" if i % 2 else b"at once"):
         failed += 1
         print(f"FAILED Python {i}: {answer}")
+
+# The same with TLS
+for name in "one", "two":
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-keyout", f"{name}.key", "-out", f"{name}.pem",
+                    "-days", "30", "-subj", f"/CN={name}", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], check=True, stderr=subprocess.DEVNULL)
+for kind in "pem", "key":
+    shutil.copy(f"one.{kind}", f"current.{kind}")
+secure_serve = subprocess.Popen([os.path.join(package, "build/example-release/serve"), "127.0.0.1:0", "current.pem", "current.key"], stdout=subprocess.PIPE, text=True)
+secure_base = secure_serve.stdout.readline().strip()
+secure_port = int(secure_base.rsplit(":", 1)[1].strip("/"))
+
+
+def note(name, problem):
+    global failed, count
+    count += 1
+    if problem:
+        failed += 1
+        print(f"FAILED {name}: {problem}")
+
+
+# The curl of macOS has a library without some of this, so a failure to connect there is another thing.
+curl("https", b"Hello, A & B!\n" * 2, "--cacert", "one.pem", secure_base + "hello?name=A+%26%20B", secure_base + "hello?name=A+%26%20B")
+curl("https sends", large, "--cacert", "one.pem", "--data-binary", "@large", secure_base + "echo")
+curl("https sends pieces", large, "--cacert", "one.pem", "-H", "Transfer-Encoding: chunked", "--data-binary", "@large", secure_base + "echo")
+curl("https is refused", b"404", "--cacert", "one.pem", "--data-binary", "@large", "-o", "refused", "-w", "%{http_code}", secure_base + "nothing")
+check("own client and server", secure_base + "hello", b"Hello, world!\n", SSL_CERT_FILE="one.pem")
+check("own client and server, POST", secure_base + "echo", ("x" * 300000).encode(), None, (send, "POST", "x" * 300000), SSL_CERT_FILE="one.pem")
+trusts = lambda name: ssl.create_default_context(cafile=f"{name}.pem")
+client = http.client.HTTPSConnection("127.0.0.1", secure_port, timeout=20, context=trusts("one"))
+for i in range(50):
+    client.request("POST", "/echo", body=b"at once")
+    answer = client.getresponse().read()
+    note(f"Python with TLS {i}", None if answer == b"at once" else answer)
+with socket.create_connection(("127.0.0.1", secure_port), 20) as plain_connection:  # http:// at the port for https://
+    plain_connection.sendall(b"GET / HTTP/1.1\r\nHost: a\r\n\r\n")
+    answer = plain_connection.recv(1000)
+    note("no TLS", None if answer[:1] == b"\x15" else answer)
+
+# New certificates while it runs, and then damaged ones
+for kind in "pem", "key":
+    shutil.copy(f"two.{kind}", f"current.{kind}")
+secure_serve.send_signal(signal.SIGHUP)
+time.sleep(0.5)
+curl("new certificate", b"Hello, world!\n", "--cacert", "two.pem", secure_base + "hello")
+client.request("GET", "/hello")  # the old connection is still there
+note("old connection", None if client.getresponse().read() == b"Hello, world!\n" else "no answer")
+with open("current.key", "w") as file:
+    file.write("damaged")
+secure_serve.send_signal(signal.SIGHUP)
+time.sleep(0.5)
+curl("damaged certificate", b"Hello, world!\n", "--cacert", "two.pem", secure_base + "hello")
+started = time.monotonic()
+secure_serve.terminate()
+note("end with TLS", None if secure_serve.wait(timeout=20) == 0 and time.monotonic() - started < 3 else "too late")
+
 unused = socket.create_connection(("127.0.0.1", port))
 started = time.monotonic()
 serve.terminate()

@@ -25,6 +25,7 @@ something new. The sanitizers `address` and `undefined` stop the program at each
 | `x509` | Chains of certificates, DER and PEM | |
 | `crypto` | Signatures, and keys of the other side | |
 | `tls` | What a server sends, in both versions | |
+| `tls-server` | What a client sends | |
 | `archive` | The archives of packages | Nothing is written anywhere else |
 | `tool` | `cxx.toml`, `cxx.lock`, the index, and what `clang-scan-deps` prints | What was written is read back as the same |
 

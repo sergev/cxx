@@ -18,6 +18,7 @@ export module x509;
 export import :error;
 export import :der;
 export import :certificate;
+export import :key;
 export import :pem;
 export import :roots;
 export import :verify;

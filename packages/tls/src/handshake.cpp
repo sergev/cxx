@@ -9,20 +9,15 @@ import sys;
 import text;
 import x509;
 
-static constexpr usize largest_message = usize(1) << 17;  // mostly for certificates
 static constexpr usize most_certificates = 16;
-
-// The random number of a request to start again (RFC 8446, section 4.1.3)
-static constexpr u8 retry_random[32] = {0xcf, 0x21, 0xad, 0x74, 0xe5, 0x9a, 0x61, 0x11,
-                                        0xbe, 0x1d, 0x8c, 0x02, 0x1e, 0x65, 0xb8, 0x91,
-                                        0xc2, 0xa2, 0x11, 0x16, 0x7a, 0xbb, 0x8c, 0x5e,
-                                        0x07, 0x9e, 0x09, 0xe2, 0xc8, 0xa8, 0x33, 0x9c};
 
 // Messages
 
 tls::Result<void> Messages::add(const Record& record) {
     if (record.type != Content::handshake)
-        return records_.fail(Alert::unexpected_message, "the server sends something unexpected");
+        return records_.fail(Alert::unexpected_message,
+                             records_.say("the server sends something unexpected",
+                                          "the client sends something unexpected"));
     if (used_ == data_.size()) {
         data_.clear();
         used_ = 0;
@@ -36,8 +31,10 @@ tls::Result<Option<Messages::Received>> Messages::take() {
     if (rest.size() < 4)
         return Option<Received>();
     const usize size = 4 + (usize(rest[1]) << 16 | usize(rest[2]) << 8 | rest[3]);
-    if (size > largest_message)
-        return records_.fail(Alert::illegal_parameter, "a message of the server is too long");
+    if (size > limit_)
+        return records_.fail(Alert::illegal_parameter,
+                             records_.say("a message of the server is too long",
+                                          "a message of the client is too long"));
     if (rest.size() < size)
         return Option<Received>();
     used_ += size;
@@ -56,7 +53,9 @@ tls::Result<Messages::Received> Messages::next() {
         if (!record)
             return record.error();
         if (!*record)
-            return tls::Error(tls::ErrorKind::refused, "the server has ended the connection");
+            return tls::Error(tls::ErrorKind::refused,
+                              records_.say("the server has ended the connection",
+                                           "the client has ended the connection"));
         if (auto r = add(**record); !r)
             return r.error();
     }

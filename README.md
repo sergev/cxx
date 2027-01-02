@@ -270,20 +270,21 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`math`](packages/math/README.md) | Elementary functions, constants, bit operations | `core` |
 | [`random`](packages/random/README.md) | Random number generators, system entropy | `sys` |
 | [`net`](packages/net/README.md) | Addresses, TCP, UDP | `io`, `time` |
-| [`crypto`](packages/crypto/README.md) | Hashes, encryption, key exchange, checking of signatures | `sys` |
+| [`crypto`](packages/crypto/README.md) | Hashes, encryption, key exchange, signatures | `sys` |
 | [`x509`](packages/x509/README.md) | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
 | [`regex`](packages/regex/README.md) | Regular expressions, whose time grows only linearly | `collections`, `text`, `sync` |
 | [`zlib`](packages/zlib/README.md) | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
 | [`json`](packages/json/README.md) | Reading and writing JSON | `collections`, `fmt` |
 | [`toml`](packages/toml/README.md) | Reading configuration files in TOML | `collections`, `time` |
-| [`tls`](packages/tls/README.md) | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
+| [`tls`](packages/tls/README.md) | Secure connections to servers with TLS 1.3 and 1.2, and to clients with TLS 1.3 | `x509` |
 | [`http`](packages/http/README.md) | A client for web servers, and a server | `tls`, `net`, `zlib` |
 | [`test`](packages/test/README.md) | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that
 is imported directly. Each package has a manual, which <https://cxxpkgs.github.io> shows too.
 
-`crypto`, `x509` and `tls` had one review, and no complete audit. [docs/tls.md](docs/tls.md) tells
+`crypto`, `x509` and `tls` had one review, and no complete audit; the newest parts, such as the
+server, had none. [docs/tls.md](docs/tls.md) tells
 where they come from, what was found, and what is tested.
 
 [`examples/`](examples/README.md) has four complete programs: a search in files, a downloader and

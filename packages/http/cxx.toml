@@ -1,7 +1,7 @@
 [package]
 name = "http"
 version = "0.1.2"
-description = "A client and a server for HTTP/1.1, the client also with TLS"
+description = "A client and a server for HTTP/1.1, with and without TLS"
 license = "MIT"
 
 [dependencies]
@@ -16,8 +16,8 @@ fmt = "0.1.1"
 io = "0.1.2"
 time = "0.1.1"
 net = "0.1.2"
-x509 = "0.1.1"
-tls = "0.1.1"
+x509 = "0.1.2"
+tls = "0.1.2"
 zlib = "0.1.1"
 sync = "0.1.1"
 thread = "0.1.2"

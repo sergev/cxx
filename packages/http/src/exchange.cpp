@@ -422,7 +422,7 @@ public:
     }
     // Returns nothing if there can be another request.
     static Option<Ending> answer(Input& input, io::Writer& output, Incoming head, Handler handler,
-                                 const ServerOptions& options, const net::SocketAddress& remote,
+                                 const ServerOptions& options, const Origin& origin,
                                  const Watcher& watcher) {
         if (!head.is_chunked && head.size > options.body_limit) {
             refuse(output, 413);
@@ -436,9 +436,10 @@ public:
                               .target = core::move(head.target),
                               .host = core::move(head.host),
                               .headers = core::move(head.headers),
-                              .remote = remote,
+                              .remote = origin.remote,
                               .body_size = head.is_chunked ? Option<u64>() : Option<u64>(head.size),
-                              .body = body};
+                              .body = body,
+                              .is_secure = origin.is_secure};
         handler(request, response);
         if (!state.is_started && !state.is_canceled) {
             if (body.problem() != 0)
@@ -457,7 +458,7 @@ public:
 void serve(io::Reader& input, io::Writer& output, Handler handler, const ServerOptions& options) {
     class Nobody : public Watcher {
     } nobody;
-    (void)serve_all(input, output, handler, options, {net::IpAddress::any_v4(), 0}, nobody);
+    (void)serve_all(input, output, handler, options, {{net::IpAddress::any_v4(), 0}, false}, nobody);
     (void)output.flush();
 }
 
@@ -466,7 +467,7 @@ void serve(io::Reader& input, io::Writer& output, Handler handler, const ServerO
 void refuse_request(io::Writer& output, u16 status) { http::Exchange::refuse(output, status); }
 
 Ending serve_all(io::Reader& source, io::Writer& target, http::Handler handler,
-                 const ServerOptions& options, const net::SocketAddress& remote, Watcher& watcher) {
+                 const ServerOptions& options, const Origin& origin, Watcher& watcher) {
     Input input(source);
     io::BufferedWriter output(target);
     auto refuse = [&](u16 status) {
@@ -506,7 +507,7 @@ Ending serve_all(io::Reader& source, io::Writer& target, http::Handler handler,
             return refuse(head.error());
         watcher.start_transfer();
         if (auto ending = http::Exchange::answer(input, output, *core::move(head), handler, options,
-                                                 remote, watcher))
+                                                 origin, watcher))
             return *ending;
     }
 }

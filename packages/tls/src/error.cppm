@@ -11,10 +11,10 @@ using core::Option, core::Span, core::Str, core::u16, core::u32, core::u64, core
 
 enum class ErrorKind : u8 {
     connection,       // the data could not be sent or received
-    connection_lost,  // it has ended, but the server has not said that this is the end
+    connection_lost,  // it has ended, but the other side has not said that this is the end
     certificate,      // the server has not proved who it is
-    refused,          // the server does not want this connection
-    protocol,         // the server does not follow the rules, or somebody has changed the data
+    refused,          // the other side does not want this connection
+    protocol,         // the other side does not follow the rules, or somebody has changed the data
 };
 
 class Error {
@@ -40,7 +40,7 @@ public:
         if (certificate_)
             return certificate_->message();
         if (kind == ErrorKind::connection_lost)
-            return "the server has cut the connection";
+            return text_.is_empty() ? Str("the server has cut the connection") : text_;
         return kind == ErrorKind::connection ? io_.message() : text_;
     }
 

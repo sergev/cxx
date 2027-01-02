@@ -1,4 +1,4 @@
-// Nothing here is exported. Agreeing on keys, and finding out who the server is.
+// Nothing here is exported. What a client does to agree on keys, and to find out who the server is.
 export module tls:handshake;
 
 import core;
@@ -25,7 +25,7 @@ struct Target {
 // Takes the messages of a handshake out of records. They can be divided in any way.
 class Messages {
 public:
-    explicit Messages(Records& records) : records_(records) {}
+    Messages(Records& records, usize limit) : records_(records), limit_(limit) {}
 
     struct Received {
         Message type;
@@ -43,6 +43,7 @@ public:
 
 private:
     Records& records_;
+    usize limit_;  // for one message
     Vec<u8> data_;
     usize used_ = 0;
 };

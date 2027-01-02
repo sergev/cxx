@@ -1,6 +1,6 @@
 # crypto
 
-Hashes, encryption, key exchange and checking of signatures, as far as a client for TLS needs them.
+Hashes, encryption, key exchange and signatures, as far as TLS needs them.
 
 > **This package had one review, and no complete audit.** Its algorithms come from
 > BearSSL, but were rewritten.
@@ -37,15 +37,15 @@ ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 | [Hashes](#hashes) | `hash`, `Hasher`, `Digest` |
 | [Hashes with a key](#hashes-with-a-key) | `Hmac`, `hkdf_extract`, `hkdf_expand` |
 | [Encryption](#encryption) | `Cipher` |
-| [Key exchange](#key-exchange) | `KeyPair` |
-| [Signatures](#signatures) | `verify_rsa_pss`, `verify_ecdsa` |
+| [Key exchange](#key-exchange) | `KeyPair`, `KeyAnswer` |
+| [Signatures](#signatures) | `verify_rsa_pss`, `verify_ecdsa`, `SigningKey` |
 | [Secrets](#secrets) | `Secret`, `erase`, `is_same_secret` |
 | [Instructions of the processor](#instructions-of-the-processor) | `Engine`, `has_aes_instructions`, `has_sha256_instructions` |
 
 - Code that handles secrets takes the same time for all of them, so that nobody can find them out
   with a clock. Checking a signature handles only public data, and does not promise this.
 - Sizes that are wrong because of a mistake in the program are a panic.
-- Signing is not supported.
+- Signing is possible only with ECDSA, and not with RSA.
 
 ## Hashes
 
@@ -145,9 +145,6 @@ Two sides agree on a secret, while everybody can listen.
 | `p256`, `p384` | Curves of NIST, which every server knows |
 | `x25519_mlkem768` | X25519 together with ML-KEM-768. Quantum computers do not help against it, as far as known |
 
-With `x25519_mlkem768`, `agree` only works for the side that begins. The other side does not send a
-public key, but an answer to ours, and this package cannot make one.
-
 | Call | Result |
 |---|---|
 | `KeyPair::create(group)` | A new random number. Use each one only once |
@@ -171,6 +168,15 @@ io::println("{}", crypto::is_same_secret(secret_a->bytes(), secret_b->bytes()));
 true
 ```
 
+With `x25519_mlkem768`, the second side cannot use a `KeyPair`: what it sends is not a public key,
+but an answer. `KeyAnswer` makes one, and works for all groups:
+
+| Call | Result |
+|---|---|
+| `KeyAnswer::create(group, public_key)` | An `Option`. Nothing if the public key is not valid |
+| `a.public_key()` | The bytes to send back |
+| `a.shared()` | The secret, which `agree` returns on the other side |
+
 This alone does not tell who the other side is. For that, somebody must sign the public key.
 
 ## Signatures
@@ -182,6 +188,27 @@ They return false for everything that is wrong: the signature, the key, or a siz
 | `verify_rsa_pkcs1(key, kind, digest, signature)` | RSA in the form of PKCS #1 v1.5 |
 | `verify_rsa_pss(key, kind, digest, signature)` | RSA in the form PSS |
 | `verify_ecdsa(group, key, digest, signature)` | ECDSA with `p256` or `p384`. The key is an uncompressed point |
+
+A `SigningKey` signs with ECDSA:
+
+| Call | Result |
+|---|---|
+| `SigningKey::from_secret(group, secret)` | With `p256` or `p384`. Nothing if the number is not valid |
+| `k.sign(kind, digest)` | A `Signature`, whose `bytes()` are in DER. The same message always gets the same one |
+| `k.public_key()`, `k.group()` | What others need for checking |
+
+```cpp
+core::u8 secret[32];
+random::Secure().fill(secret);
+auto key = crypto::SigningKey::from_secret(crypto::Group::p256, secret);
+auto digest = crypto::hash(crypto::HashKind::sha256, core::bytes_of("a message"));
+auto signature = key->sign(crypto::HashKind::sha256, digest);
+io::println("{}", crypto::verify_ecdsa(key->group(), key->public_key(), digest, signature.bytes()));
+```
+
+```text
+true
+```
 
 An `RsaKey` has a `modulus` from 2048 to 8192 bits and an `exponent`, with the highest byte first.
 

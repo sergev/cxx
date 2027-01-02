@@ -38,7 +38,7 @@ int main() {
 | [`Roots`](#roots) | The authorities that the user trusts |
 | [`verify_server`](#checking-a-server) | Deciding whether a certificate belongs to a server |
 | [`Certificate`](#certificate) | What is in a certificate |
-| [`decode_pem`](#files) | Reading text files with certificates |
+| [`decode_pem`, `parse_private_key`](#files) | Reading text files with certificates and keys |
 | [`DerReader`](#derreader) | Reading the form of everything in a certificate |
 
 ![A root signs an intermediate authority, which signs the server](manual/chain.svg)
@@ -149,6 +149,17 @@ core::Option<x509::Certificate> load_first(core::Str path) {
     return x509::Certificate::parse((*parts)[0]).ok();
 }
 ```
+
+`parse_private_key(file)` reads the first private key for P-256 or P-384 from a PEM file, and
+returns a [`crypto::SigningKey`](../crypto/README.md#signatures). It knows the forms `PRIVATE KEY`
+and `EC PRIVATE KEY`. A `KeyError` has a `kind` and a `message()`.
+
+| `KeyErrorKind` | |
+|---|---|
+| `KeyErrorKind::missing` | There is no key in the file |
+| `KeyErrorKind::encrypted` | It needs a password, which is not supported |
+| `KeyErrorKind::unsupported` | It is for RSA or another curve |
+| `KeyErrorKind::malformed` | It breaks the rules, or its two parts do not fit |
 
 ## `DerReader`
 

@@ -21,4 +21,8 @@ void make_public_key(const u8* seed, u8* public_key);
 // number that nobody knows, as FIPS 203 demands. So there is no error.
 void decrypt(const u8* seed, const u8* public_key, const u8* answer, u8* shared);
 
+// Makes a secret from 32 random bytes, and encrypts it with the public key of the other side. Returns
+// false if the key is not valid.
+bool encrypt(const u8* public_key, const u8* random, u8* answer, u8* shared);
+
 }  // namespace mlkem

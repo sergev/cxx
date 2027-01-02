@@ -65,7 +65,7 @@ jobs:
         run: tool/tests/start.py
       - name: Test TLS with other programs
         if: env.RUN_TESTS == 'true'
-        run: packages/tls/tests/interop.py
+        run: packages/tls/tests/interop.py && packages/tls/tests/server_interop.py
       - name: Test HTTP with TLS and proxies
         if: env.RUN_TESTS == 'true'
         run: packages/http/tests/interop.py

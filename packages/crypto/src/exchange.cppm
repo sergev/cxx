@@ -11,8 +11,8 @@ enum class Group : u8 {
     p256,    // NIST SP 800-56A, also called secp256r1
     p384,
     // X25519 together with ML-KEM-768 (FIPS 203). Somebody who keeps the messages until there are
-    // large quantum computers needs to break both. Only for the side that begins: what the other
-    // side sends is not a public key of the same kind, but an answer to ours.
+    // large quantum computers needs to break both. Here the second side needs a KeyAnswer: what it
+    // sends is not a public key of the same kind.
     x25519_mlkem768,
 };
 
@@ -50,6 +50,26 @@ private:
     Group group_ = Group::x25519;
     Secret<96> secret_;
     u8 public_key_[1216] = {};
+    usize public_size_ = 0;
+};
+
+// The second side of an exchange: it has got a public key, and answers it. Works for all groups, and
+// each time with new random numbers.
+class KeyAnswer {
+public:
+    // Nothing if the other side does not follow the rules.
+    static core::Option<KeyAnswer> create(Group group, Span<const u8> public_key);
+
+    // What to send: a public key, or 1120 bytes for X25519MLKEM768.
+    Span<const u8> public_key() const { return {public_key_, public_size_}; }
+    // The same as `KeyPair::agree` returns on the other side.
+    const KeyPair::Shared& shared() const { return shared_; }
+
+private:
+    KeyAnswer() = default;
+
+    KeyPair::Shared shared_;
+    u8 public_key_[1120] = {};
     usize public_size_ = 0;
 };
 

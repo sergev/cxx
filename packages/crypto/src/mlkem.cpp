@@ -209,7 +209,7 @@ static void make_secret(Vector& s, u8* seeds, const u8* d) {
 }
 
 // Algorithm 14
-static void encrypt(u8* out, const u8* public_key, const u8* message, const u8* seed) {
+static void encrypt_message(u8* out, const u8* public_key, const u8* message, const u8* seed) {
     const u8* rho = public_key + k * poly_size;
     Vector t, y;
     for (int i = 0; i < k; i++)
@@ -291,7 +291,7 @@ void mlkem::decrypt(const u8* seed, const u8* public_key, const u8* answer, u8* 
     u8* const good = results.resize(64).data();
     hash_to_two(good, {m, 32}, key_hash);
     u8 again[answer_size];
-    encrypt(again, public_key, m, good + 32);
+    encrypt_message(again, public_key, m, good + 32);
     u32 difference = 0;
     for (usize i = 0; i < answer_size; i++)
         difference |= again[i] ^ answer[i];
@@ -303,4 +303,22 @@ void mlkem::decrypt(const u8* seed, const u8* public_key, const u8* answer, u8* 
     const u32 is_bad = is_different(difference, 0);
     for (usize i = 0; i < shared_size; i++)
         shared[i] = static_cast<u8>(select(is_bad, bad[i], good[i]));
+}
+
+// Algorithms 17 and 20
+bool mlkem::encrypt(const u8* public_key, const u8* random, u8* answer, u8* shared) {
+    // All numbers must be less than q (section 7.2). Each 3 bytes have two of them.
+    for (usize i = 0; i < k * poly_size; i += 3) {
+        const u8* b = public_key + i;
+        if ((b[0] | (b[1] & 15u) << 8) >= q || (b[1] >> 4 | u32(b[2]) << 4) >= q)
+            return false;
+    }
+    u8 key_hash[32];
+    Sponge(Sponge::Kind::sha3_256).add({public_key, public_size}).take(key_hash);
+    crypto::Secret<64> results;
+    u8* const both = results.resize(64).data();
+    hash_to_two(both, {random, 32}, key_hash);
+    encrypt_message(answer, public_key, random, both + 32);
+    copy_bytes(shared, both, shared_size);
+    return true;
 }

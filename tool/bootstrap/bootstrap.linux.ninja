@@ -140,6 +140,8 @@ build $o/cxx: link $
     $o/crypto-secret.o $
     $o/crypto-signature.cpp.o $
     $o/crypto-signature.o $
+    $o/crypto-signing.cpp.o $
+    $o/crypto-signing.o $
     $o/net-address.cpp.o $
     $o/net-address.o $
     $o/net.o $
@@ -155,6 +157,8 @@ build $o/cxx: link $
     $o/x509-der.cpp.o $
     $o/x509-der.o $
     $o/x509-error.o $
+    $o/x509-key.cpp.o $
+    $o/x509-key.o $
     $o/x509.o $
     $o/x509-pem.cpp.o $
     $o/x509-pem.o $
@@ -164,15 +168,24 @@ build $o/cxx: link $
     $o/x509-verify.o $
     $o/tls-client.cpp.o $
     $o/tls-client.o $
+    $o/tls-connection.cpp.o $
+    $o/tls-connection.o $
     $o/tls-error.o $
     $o/tls-handshake.cpp.o $
     $o/tls-handshake.o $
     $o/tls-handshake_12.cpp.o $
     $o/tls-handshake_13.cpp.o $
+    $o/tls-identity.cpp.o $
+    $o/tls-identity.o $
     $o/tls-keys.o $
     $o/tls.o $
+    $o/tls-negotiation.cpp.o $
+    $o/tls-negotiation.o $
     $o/tls-record.cpp.o $
     $o/tls-record.o $
+    $o/tls-server.cpp.o $
+    $o/tls-server.o $
+    $o/tls-session.o $
     $o/tls-wire.o $
     $o/zlib-checksum.cpp.o $
     $o/zlib-checksum.o $

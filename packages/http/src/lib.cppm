@@ -1,5 +1,5 @@
 // Package `http`: getting files from web servers, sending requests to them, and answering requests,
-// with HTTP/1.1 (RFC 9112). The client can use TLS.
+// with HTTP/1.1 (RFC 9112). Both can use TLS.
 //
 //     http::Client client;
 //     text::String page;

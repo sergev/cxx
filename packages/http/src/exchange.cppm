@@ -79,6 +79,12 @@ private:
 // Tells a client that it cannot have what it wants.
 void refuse_request(io::Writer& output, u16 status);
 
+// Where the requests come from.
+struct Origin {
+    net::SocketAddress remote;
+    bool is_secure;
+};
+
 // Why the requests have ended.
 enum class Ending : u8 {
     done,      // everything was sent, and the client knows that this is the end
@@ -86,5 +92,4 @@ enum class Ending : u8 {
     broken,
 };
 Ending serve_all(io::Reader& input, io::Writer& output, http::Handler handler,
-                 const http::ServerOptions& options, const net::SocketAddress& remote,
-                 Watcher& watcher);
+                 const http::ServerOptions& options, const Origin& origin, Watcher& watcher);

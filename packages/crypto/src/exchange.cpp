@@ -238,4 +238,32 @@ core::Option<KeyPair::Shared> KeyPair::agree(Span<const u8> public_key) const {
     return result;
 }
 
+core::Option<KeyAnswer> KeyAnswer::create(Group group, Span<const u8> public_key) {
+    KeyAnswer result;
+    if (group == Group::x25519_mlkem768) {
+        if (public_key.size() != mlkem::public_size + 32)
+            return core::none;
+        const auto own = KeyPair::create(Group::x25519);
+        const auto second = own.agree(public_key.slice_from(mlkem::public_size));
+        Secret<32> random;
+        sys::random_bytes(random.resize(32));
+        u8* const both = result.shared_.resize(mlkem::shared_size + 32).data();
+        if (!second ||
+            !mlkem::encrypt(public_key.data(), random.bytes().data(), result.public_key_, both))
+            return core::none;
+        copy_bytes(both + mlkem::shared_size, second->bytes().data(), 32);
+        copy_bytes(result.public_key_ + mlkem::answer_size, own.public_key().data(), 32);
+        result.public_size_ = mlkem::answer_size + 32;
+        return result;
+    }
+    const auto own = KeyPair::create(group);
+    const auto shared = own.agree(public_key);
+    if (!shared)
+        return core::none;
+    result.shared_ = *shared;
+    result.public_size_ = own.public_key().size();
+    copy_bytes(result.public_key_, own.public_key().data(), result.public_size_);
+    return result;
+}
+
 }  // namespace crypto

@@ -196,7 +196,7 @@ build $o/crypto-integer.o | $o/crypto-integer.pcm: module ../packages/crypto/src
 build $o/crypto-keccak.cpp.o: object ../packages/crypto/src/keccak.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-keccak.o | $o/crypto-keccak.pcm: module ../packages/crypto/src/keccak.cppm | $o/core.pcm $o/crypto-bits.pcm
   pcm = $o/crypto-keccak.pcm
-build $o/crypto.o | $o/crypto.pcm: module ../packages/crypto/src/lib.cppm | $o/crypto-bits.pcm $o/crypto-cipher.pcm $o/crypto-curve.pcm $o/crypto-engine.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm $o/crypto-hmac.pcm $o/crypto-integer.pcm $o/crypto-keccak.pcm $o/crypto-mlkem.pcm $o/crypto-secret.pcm $o/crypto-signature.pcm
+build $o/crypto.o | $o/crypto.pcm: module ../packages/crypto/src/lib.cppm | $o/crypto-bits.pcm $o/crypto-cipher.pcm $o/crypto-curve.pcm $o/crypto-engine.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm $o/crypto-hmac.pcm $o/crypto-integer.pcm $o/crypto-keccak.pcm $o/crypto-mlkem.pcm $o/crypto-secret.pcm $o/crypto-signature.pcm $o/crypto-signing.pcm
   pcm = $o/crypto.pcm
 build $o/crypto-mlkem.cpp.o: object ../packages/crypto/src/mlkem.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-mlkem.o | $o/crypto-mlkem.pcm: module ../packages/crypto/src/mlkem.cppm | $o/core.pcm $o/crypto-bits.pcm
@@ -206,6 +206,9 @@ build $o/crypto-secret.o | $o/crypto-secret.pcm: module ../packages/crypto/src/s
 build $o/crypto-signature.cpp.o: object ../packages/crypto/src/signature.cpp | $o/core.pcm $o/crypto.pcm
 build $o/crypto-signature.o | $o/crypto-signature.pcm: module ../packages/crypto/src/signature.cppm | $o/core.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm
   pcm = $o/crypto-signature.pcm
+build $o/crypto-signing.cpp.o: object ../packages/crypto/src/signing.cpp | $o/core.pcm $o/crypto.pcm
+build $o/crypto-signing.o | $o/crypto-signing.pcm: module ../packages/crypto/src/signing.cppm | $o/core.pcm $o/crypto-exchange.pcm $o/crypto-hash.pcm $o/crypto-secret.pcm
+  pcm = $o/crypto-signing.pcm
 build $o/net-address.cpp.o: object ../packages/net/src/address.cpp | $o/core.pcm $o/fmt.pcm $o/net.pcm $o/sys.pcm $o/text.pcm
 build $o/net-address.o | $o/net-address.pcm: module ../packages/net/src/address.cppm | $o/core.pcm $o/fmt.pcm $o/sys.pcm $o/text.pcm
   pcm = $o/net-address.pcm
@@ -230,7 +233,10 @@ build $o/x509-der.o | $o/x509-der.pcm: module ../packages/x509/src/der.cppm | $o
   pcm = $o/x509-der.pcm
 build $o/x509-error.o | $o/x509-error.pcm: module ../packages/x509/src/error.cppm | $o/core.pcm
   pcm = $o/x509-error.pcm
-build $o/x509.o | $o/x509.pcm: module ../packages/x509/src/lib.cppm | $o/x509-certificate.pcm $o/x509-der.pcm $o/x509-error.pcm $o/x509-pem.pcm $o/x509-roots.pcm $o/x509-verify.pcm
+build $o/x509-key.cpp.o: object ../packages/x509/src/key.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/text.pcm $o/x509.pcm
+build $o/x509-key.o | $o/x509-key.pcm: module ../packages/x509/src/key.cppm | $o/core.pcm $o/crypto.pcm $o/x509-error.pcm
+  pcm = $o/x509-key.pcm
+build $o/x509.o | $o/x509.pcm: module ../packages/x509/src/lib.cppm | $o/x509-certificate.pcm $o/x509-der.pcm $o/x509-error.pcm $o/x509-key.pcm $o/x509-pem.pcm $o/x509-roots.pcm $o/x509-verify.pcm
   pcm = $o/x509.pcm
 build $o/x509-pem.cpp.o: object ../packages/x509/src/pem.cpp | $o/collections.pcm $o/core.pcm $o/text.pcm $o/x509.pcm
 build $o/x509-pem.o | $o/x509-pem.pcm: module ../packages/x509/src/pem.cppm | $o/collections.pcm $o/core.pcm $o/x509-error.pcm
@@ -241,9 +247,12 @@ build $o/x509-roots.o | $o/x509-roots.pcm: module ../packages/x509/src/roots.cpp
 build $o/x509-verify.cpp.o: object ../packages/x509/src/verify.cpp | $o/core.pcm $o/sys.pcm $o/text.pcm $o/time.pcm $o/x509.pcm
 build $o/x509-verify.o | $o/x509-verify.pcm: module ../packages/x509/src/verify.cppm | $o/core.pcm $o/time.pcm $o/x509-certificate.pcm $o/x509-error.pcm $o/x509-roots.pcm
   pcm = $o/x509-verify.pcm
-build $o/tls-client.cpp.o: object ../packages/tls/src/client.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/io.pcm $o/tls.pcm $o/x509.pcm
-build $o/tls-client.o | $o/tls-client.pcm: module ../packages/tls/src/client.cppm | $o/alloc.pcm $o/core.pcm $o/crypto.pcm $o/io.pcm $o/time.pcm $o/tls-error.pcm $o/x509.pcm
+build $o/tls-client.cpp.o: object ../packages/tls/src/client.cpp | $o/alloc.pcm $o/core.pcm $o/io.pcm $o/tls.pcm $o/x509.pcm
+build $o/tls-client.o | $o/tls-client.pcm: module ../packages/tls/src/client.cppm | $o/alloc.pcm $o/core.pcm $o/io.pcm $o/time.pcm $o/tls-connection.pcm $o/tls-error.pcm $o/x509.pcm
   pcm = $o/tls-client.pcm
+build $o/tls-connection.cpp.o: object ../packages/tls/src/connection.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/io.pcm $o/tls.pcm $o/x509.pcm
+build $o/tls-connection.o | $o/tls-connection.pcm: module ../packages/tls/src/connection.cppm | $o/alloc.pcm $o/core.pcm $o/crypto.pcm $o/io.pcm $o/tls-error.pcm
+  pcm = $o/tls-connection.pcm
 build $o/tls-error.o | $o/tls-error.pcm: module ../packages/tls/src/error.cppm | $o/core.pcm $o/io.pcm $o/x509.pcm
   pcm = $o/tls-error.pcm
 build $o/tls-handshake.cpp.o: object ../packages/tls/src/handshake.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/sys.pcm $o/text.pcm $o/tls.pcm $o/x509.pcm
@@ -251,13 +260,24 @@ build $o/tls-handshake.o | $o/tls-handshake.pcm: module ../packages/tls/src/hand
   pcm = $o/tls-handshake.pcm
 build $o/tls-handshake_12.cpp.o: object ../packages/tls/src/handshake_12.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls.pcm $o/x509.pcm
 build $o/tls-handshake_13.cpp.o: object ../packages/tls/src/handshake_13.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls.pcm $o/x509.pcm
+build $o/tls-identity.cpp.o: object ../packages/tls/src/identity.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm $o/tls.pcm $o/x509.pcm
+build $o/tls-identity.o | $o/tls-identity.pcm: module ../packages/tls/src/identity.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/text.pcm $o/tls-error.pcm $o/x509.pcm
+  pcm = $o/tls-identity.pcm
 build $o/tls-keys.o | $o/tls-keys.pcm: module ../packages/tls/src/keys.cppm | $o/core.pcm $o/crypto.pcm $o/tls-wire.pcm
   pcm = $o/tls-keys.pcm
-build $o/tls.o | $o/tls.pcm: module ../packages/tls/src/lib.cppm | $o/tls-client.pcm $o/tls-error.pcm $o/tls-handshake.pcm $o/tls-keys.pcm $o/tls-record.pcm $o/tls-wire.pcm
+build $o/tls.o | $o/tls.pcm: module ../packages/tls/src/lib.cppm | $o/tls-client.pcm $o/tls-connection.pcm $o/tls-error.pcm $o/tls-handshake.pcm $o/tls-identity.pcm $o/tls-keys.pcm $o/tls-negotiation.pcm $o/tls-record.pcm $o/tls-server.pcm $o/tls-session.pcm $o/tls-wire.pcm
   pcm = $o/tls.pcm
+build $o/tls-negotiation.cpp.o: object ../packages/tls/src/negotiation.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/sys.pcm $o/text.pcm $o/tls.pcm $o/x509.pcm
+build $o/tls-negotiation.o | $o/tls-negotiation.pcm: module ../packages/tls/src/negotiation.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/text.pcm $o/tls-error.pcm $o/tls-handshake.pcm $o/tls-identity.pcm $o/tls-keys.pcm $o/tls-record.pcm $o/tls-server.pcm $o/tls-wire.pcm
+  pcm = $o/tls-negotiation.pcm
 build $o/tls-record.cpp.o: object ../packages/tls/src/record.cpp | $o/core.pcm $o/crypto.pcm $o/io.pcm $o/tls.pcm
 build $o/tls-record.o | $o/tls-record.pcm: module ../packages/tls/src/record.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/io.pcm $o/tls-error.pcm $o/tls-keys.pcm $o/tls-wire.pcm
   pcm = $o/tls-record.pcm
+build $o/tls-server.cpp.o: object ../packages/tls/src/server.cpp | $o/alloc.pcm $o/core.pcm $o/io.pcm $o/tls.pcm
+build $o/tls-server.o | $o/tls-server.pcm: module ../packages/tls/src/server.cppm | $o/alloc.pcm $o/core.pcm $o/io.pcm $o/tls-connection.pcm $o/tls-error.pcm $o/tls-identity.pcm
+  pcm = $o/tls-server.pcm
+build $o/tls-session.o | $o/tls-session.pcm: module ../packages/tls/src/session.cppm | $o/core.pcm $o/io.pcm $o/tls-error.pcm $o/tls-handshake.pcm $o/tls-record.pcm
+  pcm = $o/tls-session.pcm
 build $o/tls-wire.o | $o/tls-wire.pcm: module ../packages/tls/src/wire.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls-error.pcm
   pcm = $o/tls-wire.pcm
 build $o/zlib-checksum.cpp.o: object ../packages/zlib/src/checksum.cpp | $o/core.pcm $o/zlib.pcm
@@ -315,8 +335,8 @@ build $o/http.o | $o/http.pcm: module ../packages/http/src/lib.cppm | $o/http-bo
 build $o/http-proxy.cpp.o: object ../packages/http/src/proxy.cpp | $o/collections.pcm $o/core.pcm $o/env.pcm $o/fmt.pcm $o/http.pcm $o/sys.pcm $o/text.pcm $o/x509.pcm
 build $o/http-proxy.o | $o/http-proxy.pcm: module ../packages/http/src/proxy.cppm | $o/core.pcm $o/http-error.pcm $o/http-url.pcm $o/text.pcm
   pcm = $o/http-proxy.pcm
-build $o/http-server.cpp.o: object ../packages/http/src/server.cpp | $o/core.pcm $o/http.pcm $o/io.pcm $o/net.pcm $o/sync.pcm $o/sys.pcm $o/text.pcm $o/thread.pcm $o/time.pcm
-build $o/http-server.o | $o/http-server.pcm: module ../packages/http/src/server.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/http-client.pcm $o/http-error.pcm $o/io.pcm $o/net.pcm $o/sync.pcm $o/text.pcm $o/time.pcm
+build $o/http-server.cpp.o: object ../packages/http/src/server.cpp | $o/collections.pcm $o/core.pcm $o/http.pcm $o/io.pcm $o/net.pcm $o/sync.pcm $o/sys.pcm $o/text.pcm $o/thread.pcm $o/time.pcm $o/tls.pcm
+build $o/http-server.o | $o/http-server.pcm: module ../packages/http/src/server.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/http-client.pcm $o/http-error.pcm $o/io.pcm $o/net.pcm $o/sync.pcm $o/text.pcm $o/time.pcm $o/tls.pcm
   pcm = $o/http-server.pcm
 build $o/http-syntax.cpp.o: object ../packages/http/src/syntax.cpp | $o/core.pcm $o/http.pcm $o/text.pcm
 build $o/http-syntax.o | $o/http-syntax.pcm: module ../packages/http/src/syntax.cppm | $o/core.pcm

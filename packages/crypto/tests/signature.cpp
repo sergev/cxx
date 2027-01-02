@@ -133,3 +133,97 @@ static test::Case chacha20{"ChaCha20-Poly1305 of Python", [] {
         test::check(tag == part(6));
     }
 }};
+
+static HashKind hash_of(Str name) {
+    return name == "sha256" ? HashKind::sha256 : name == "sha384" ? HashKind::sha384 : HashKind::sha512;
+}
+
+static test::Case signing{"signing", [] {
+    // RFC 6979, section A.2.5
+    auto known = *crypto::SigningKey::from_secret(
+        Group::p256, bytes("c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"));
+    test::check(crypto::is_same_secret(
+        known.public_key().slice(1, 33),
+        bytes("60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6")));
+    const auto digest = crypto::hash(HashKind::sha256, core::bytes_of("sample"));
+    const auto signature = known.sign(HashKind::sha256, digest);
+    test::check(crypto::is_same_secret(
+        signature.bytes(),
+        bytes("3046022100efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716"
+              "022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8")));
+
+    // The same signatures as OpenSSL
+    for (const auto& parts : lines_with({"signed"})) {
+        auto key = *crypto::SigningKey::from_secret(group_of(parts[1]), bytes(parts[3]));
+        const auto own = key.sign(hash_of(parts[2]), crypto::Digest(bytes(parts[4])));
+        test::check(crypto::is_same_secret(own.bytes(), bytes(parts[5])));
+    }
+
+    for (const auto& parts : lines_with({"no-secret"}))
+        test::check(!crypto::SigningKey::from_secret(group_of(parts[1]), bytes(parts[2])));
+    test::check(!crypto::SigningKey::from_secret(Group::x25519, Vec<u8>::filled(32, 1)));
+    test::panics([&] { (void)known.sign(HashKind::sha384, digest); },
+                 "the hash has another size than its kind");
+}};
+
+// All sizes of the numbers in a signature, and keys at the edge
+static test::Case many_signatures{"signing: many", [] {
+    for (Group group : {Group::p256, Group::p384}) {
+        const usize size = group == Group::p256 ? 32 : 48;
+        usize shortest = 1000;
+        for (u8 i = 1; i <= 40; i++) {
+            Vec<u8> secret = Vec<u8>::filled(size, 0);
+            secret[size - 1] = i;  // the smallest keys
+            if (i % 2)
+                secret[i % (size - 1)] = i;
+            auto key = *crypto::SigningKey::from_secret(group, secret);
+            for (HashKind kind : {HashKind::sha256, HashKind::sha384, HashKind::sha512}) {
+                const auto digest = crypto::hash(kind, secret);
+                const auto signature = key.sign(kind, digest);
+                test::check(crypto::verify_ecdsa(group, key.public_key(), digest, signature.bytes()));
+                shortest = core::min(shortest, signature.bytes().size());
+            }
+        }
+        test::check(shortest < 2 * size + 7);  // some numbers begin with a zero
+        // The largest hash is more than the order of the curve.
+        auto key = *crypto::SigningKey::from_secret(group, Vec<u8>::filled(size, 7));
+        for (u8 byte : {u8(0), u8(0xff)}) {
+            const crypto::Digest digest(Vec<u8>::filled(64, byte));
+            const auto signature = key.sign(HashKind::sha512, digest);
+            test::check(crypto::verify_ecdsa(group, key.public_key(), digest, signature.bytes()));
+        }
+    }
+}};
+
+static test::Case answers{"exchange: the second side", [] {
+    for (Group group : {Group::x25519, Group::p256, Group::p384, Group::x25519_mlkem768}) {
+        for (int i = 0; i < 5; i++) {
+            auto first = KeyPair::create(group);
+            auto second = crypto::KeyAnswer::create(group, first.public_key());
+            auto other = crypto::KeyAnswer::create(group, first.public_key());
+            test::check(!(second->public_key() == other->public_key()));
+            test::check(crypto::is_same_secret(first.agree(second->public_key())->bytes(),
+                                               second->shared().bytes()));
+        }
+        test::check(!crypto::KeyAnswer::create(group, {}));
+        test::check(!crypto::KeyAnswer::create(group, Vec<u8>::filled(1215, 1)));
+        const Vec<u8> zeros = Vec<u8>::filled(KeyPair::create(group).public_key().size(), 0);
+        test::check(!crypto::KeyAnswer::create(group, zeros));
+    }
+    for (const auto& parts : lines_with({"no-exchange"}))
+        test::check(!crypto::KeyAnswer::create(group_of(parts[1]), bytes(parts[2])));
+    // Each of the 768 numbers in a key for ML-KEM must be less than 3329 = 0xd01.
+    const auto good = KeyPair::create(Group::x25519_mlkem768);
+    for (usize i : {usize(0), usize(1), usize(1150), usize(1151)}) {
+        Vec<u8> key;
+        key.append(good.public_key());
+        if (i % 3 == 0) {
+            key[i] = 1;
+            key[i + 1] = static_cast<u8>((key[i + 1] & 0xf0) | 0xd);
+        } else {
+            key[i] |= 0xf0;
+            key[i + 1] = 0xff;
+        }
+        test::check(!crypto::KeyAnswer::create(Group::x25519_mlkem768, key));
+    }
+}};

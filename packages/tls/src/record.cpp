@@ -114,6 +114,8 @@ Option<Span<u8>> Protection::open(u8* header, Span<u8> body, Content& type) {
 
 tls::Error Records::lost(io::Error error) {
     problem_ = tls::Error(error);
+    if (side_ == Side::server && error.is_unexpected_end())
+        problem_ = tls::Error(tls::ErrorKind::connection_lost, "the client has cut the connection");
     return *problem_;
 }
 
@@ -128,7 +130,8 @@ tls::Error Records::fail(Alert alert, tls::Error error) {
 
 tls::Result<void> Records::count_useless() {
     if (++useless_ > most_useless)
-        return fail(Alert::unexpected_message, "the server sends only records without meaning");
+        return fail(Alert::unexpected_message, say("the server sends only records without meaning",
+                                                        "the client sends only records without meaning"));
     return {};
 }
 
@@ -140,12 +143,16 @@ tls::Result<void> Records::fill(usize size) {
         start_ = 0;
     }
     while (end_ - start_ < size) {
-        // The server may be waiting for what we have to say.
+        // The other side may be waiting for what we have to say.
         if (auto r = flush(); !r)
             return r;
         auto count = source_.read({in_ + end_, sizeof in_ - end_});
-        if (!count)
+        if (!count) {
+            // Nothing is lost if the other side is only slow, so this can be tried again.
+            if (count.error().is(io::ErrorKind::timed_out))
+                return tls::Error(count.error());
             return lost(count.error());
+        }
         if (*count == 0)
             return lost(io::Error::unexpected_end());
         end_ += *count;
@@ -167,7 +174,7 @@ tls::Result<bool> Records::handle_alert(Span<const u8> data) {
     const bool is_warning = reading.is_13() ? alert == static_cast<u8>(Alert::user_canceled)
                                             : data[0] == 1;
     if (!is_warning) {
-        problem_ = error_of_alert(alert);
+        problem_ = error_of_alert(side_, alert);
         return *problem_;
     }
     if (auto r = count_useless(); !r)
@@ -187,7 +194,8 @@ tls::Result<Option<Record>> Records::read() {
         Content type = static_cast<Content>(header[0]);
         const usize size = usize(header[3]) << 8 | header[4];
         if (header[0] < 20 || header[0] > 23 || header[1] != 3)
-            return fail(Alert::unexpected_message, "the server does not speak TLS");
+            return fail(Alert::unexpected_message, say("the server does not speak TLS",
+                                                        "the client does not speak TLS"));
         if (size > largest_plain + (reading.is_active() ? 256 : 0))
             return fail(Alert::record_overflow, "a record is too long");
         if (auto r = fill(header_size + size); !r)
@@ -203,7 +211,27 @@ tls::Result<Option<Record>> Records::read() {
                 return r.error();
             continue;
         }
+        // Data that came too early. Before the keys they look like data that are not encrypted.
+        const bool can_be_early =
+            type == Content::application && size > 0 && size <= early_bytes_;
+        if (can_be_early && !reading.is_active()) {
+            early_bytes_ -= size;
+            continue;
+        }
+        // If our first message has made no sense to the client, its alert is not encrypted.
+        if (side_ == Side::server && type == Content::alert && reading.is_13() && ignores_change &&
+            size == 2) {
+            auto goes_on = handle_alert(body);
+            if (!goes_on)
+                return goes_on.error();
+            continue;
+        }
         auto data = reading.open(header, body, type);
+        if (!data && can_be_early) {
+            early_bytes_ -= size;
+            continue;
+        }
+        early_bytes_ = 0;
         if (!data)
             return fail(Alert::bad_record_mac, "somebody has changed the data");
         if (data->size() > largest_plain)

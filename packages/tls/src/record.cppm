@@ -57,22 +57,23 @@ struct Record {
 // Reads and writes records, and looks after alerts. After an error nothing works any more.
 class Records {
 public:
-    Records(io::Reader& source, io::Writer& target) : source_(source), target_(target) {}
+    Records(Side side, io::Reader& source, io::Writer& target)
+        : side_(side), source_(source), target_(target) {}
     Records(const Records&) = delete;
 
-    // The next record that is not empty or an alert without meaning. Nothing after the server has
-    // said that no more will come.
+    // The next record that is not empty or an alert without meaning. Nothing after the other side
+    // has said that no more will come.
     tls::Result<Option<Record>> read();
     tls::Result<void> write(Content type, Span<const u8> data);
 
-    // Tells the server what is wrong, and returns the error. Later calls of `read` and `write` return
+    // Tells the other side what is wrong, and returns the error. Later calls of `read` and `write` return
     // it too.
     tls::Error fail(Alert alert, tls::Error error);
     tls::Error fail(Alert alert, Str text) {
         return fail(alert, tls::Error(tls::ErrorKind::protocol, text));
     }
     // Everything that can be repeated without an effect is counted until something useful comes, so
-    // that a server cannot keep us busy.
+    // that nobody can keep us busy.
     tls::Result<void> count_useless();
     // Says that no more will come. Then `write` fails.
     tls::Result<void> close();
@@ -80,6 +81,15 @@ public:
 
     const Option<tls::Error>& problem() const { return problem_; }
     bool is_closed() const { return is_closed_; }
+
+    Side side() const { return side_; }
+    // The same with the name of the other side.
+    Str say(Str about_server, Str about_client) const {
+        return side_ == Side::client ? about_server : about_client;
+    }
+    // A client can send data before it has an answer, with a key from an earlier connection. We have
+    // no such keys, so its records are left out, until one can be decrypted.
+    void expect_early_data() { early_bytes_ = most_early_bytes; }
 
     Protection reading, writing;
     // Whether records `change_cipher_spec` mean nothing. They are left from TLS 1.2, and 1.3 sends
@@ -91,11 +101,15 @@ private:
     tls::Error lost(io::Error error);
     tls::Result<bool> handle_alert(Span<const u8> data);
 
+    static constexpr usize most_early_bytes = 65536;
+
+    Side side_;
     io::Reader& source_;
     io::Writer& target_;
     Option<tls::Error> problem_;
     bool has_ended_ = false, is_closed_ = false;
     int useless_ = 0;
+    usize early_bytes_ = 0;  // how many can still be left out
     usize start_ = 0, end_ = 0;  // what was received, but not used
     // The largest record, and a part of the next one
     u8 in_[header_size + largest_plain + 256 + 16384];

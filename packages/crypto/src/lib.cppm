@@ -1,5 +1,4 @@
-// Package `crypto`: hashes, encryption, key exchange and checking of signatures, as far as a client
-// for TLS needs them.
+// Package `crypto`: hashes, encryption, key exchange and signatures, as far as TLS needs them.
 //
 //     auto digest = crypto::hash(crypto::HashKind::sha256, core::bytes_of("abc"));
 //
@@ -13,7 +12,7 @@
 //
 // Everything that handles secrets takes the same time for all of them, so that nobody can find them
 // out with a clock. Functions that only handle public data, such as checking a signature, do not
-// promise this. Signing is not supported.
+// promise this. Signing with RSA is not supported.
 //
 // Most algorithms are those of BearSSL by Thomas Pornin. This is an altered version and not the
 // original; see LICENSE.
@@ -31,3 +30,4 @@ export import :hmac;
 export import :cipher;
 export import :exchange;
 export import :signature;
+export import :signing;

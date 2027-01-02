@@ -116,7 +116,9 @@ http://127.0.0.1:8000/
 - What starts with a dot, such as `.git`, is never sent. Nor is a file outside of the directory to
   which a symbolic link leads.
 - **Everybody who can connect can read all files.** So it listens only to programs on the same
-  computer, unless `--listen` says something else. There is no encryption.
+  computer, unless `--listen` says something else.
+- With `--certificate` and `--key` it uses `https://`. After `kill -HUP` it reads both files again,
+  because certificates expire.
 
 ## Where they come from
 

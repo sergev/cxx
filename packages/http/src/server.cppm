@@ -9,6 +9,7 @@ import net;
 import sync;
 import text;
 import time;
+import tls;
 import :client;
 import :error;
 
@@ -36,6 +37,7 @@ struct ServerRequest {
     // What the client sends, for example with "POST". Reading fails with "too long" after
     // ServerOptions::body_limit, and with "timed out" if the client is too slow.
     io::Reader& body;
+    bool is_secure = false;  // whether the connection is encrypted
 
     // The value of the first header with this name. Small and large letters are the same.
     Option<Str> header(Str name) const;
@@ -126,7 +128,10 @@ struct ServerOptions {
 //         (void)response.send_text(text::concat("You want ", request.path));
 //     });
 //
-// There is no encryption. For strangers, put a proxy with TLS before it.
+// This alone has no encryption. For https://, call `use_tls` before `run`:
+//
+//     auto identity = tls::Identity::load("fullchain.pem", "privkey.pem");
+//     server.use_tls(*core::move(identity));
 class Server {
 public:
     // Panics if a limit in the options is 0.
@@ -135,6 +140,12 @@ public:
     Server(const Server&) = delete;
     Server& operator=(const Server&) = delete;
     ~Server();
+
+    // From now on, clients must use https://, with TLS 1.3. Each gets the first certificate that is
+    // for the name that it wants, or else the first one. Can be called again while the server runs,
+    // if there are new certificates; then only new connections use them. Panics if there are none.
+    void use_tls(tls::Identity identity);
+    void use_tls(Vec<tls::Identity> identities, Location at = Location::here());
 
     // Answers requests until `shut_down`. Then finishes those that have begun, and returns. A
     // handler that never returns keeps it waiting. Panics if the system does not allow even one
@@ -153,6 +164,10 @@ private:
         ServerConnection* first = nullptr;
         usize count = 0;
     };
+    struct Certificates {
+        Vec<tls::Identity> identities;
+        Vec<const tls::Identity*> pointers;
+    };
     void finish_all();
 
     net::TcpListener listener_;
@@ -160,6 +175,7 @@ private:
     sync::Atomic<bool> is_stopping_;
     mutable sync::Mutex<Connections> connections_;
     sync::Condition changed_;
+    sync::Mutex<Option<sync::Arc<Certificates>>> certificates_;
 };
 
 // Answers the requests that come from a reader, one after the other, until it ends or something is

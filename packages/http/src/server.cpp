@@ -1,6 +1,7 @@
 module http;
 
 import core;
+import collections;
 import io;
 import net;
 import sync;
@@ -8,6 +9,7 @@ import sys;
 import text;
 import thread;
 import time;
+import tls;
 
 using time::Duration, time::Instant;
 
@@ -132,7 +134,24 @@ void ServerConnection::serve(Handler handler) {
     const auto remote = stream_.remote_address();
     if (!remote)
         return;  // it is gone already
-    if (serve_all(*this, *this, handler, server_.options_, *remote, *this) == Ending::unread)
+    auto certificates = *server_.certificates_.lock();
+    if (!certificates) {
+        if (serve_all(*this, *this, handler, server_.options_, {*remote, false}, *this) ==
+            Ending::unread)
+            wait_for_end();
+        return;
+    }
+    start_head();  // the handshake has the same limit as the headers
+    const Str protocols[] = {"http/1.1"};
+    auto secure = tls::Server::accept(*this, *this, (*certificates)->pointers,
+                                      {.protocols = protocols});
+    certificates = core::none;  // they can be replaced in the meantime
+    if (!secure)
+        return wait_for_end();
+    const Ending ending =
+        serve_all(*secure, *secure, handler, server_.options_, {*remote, true}, *this);
+    (void)secure->finish_writing();
+    if (ending == Ending::unread)
         wait_for_end();
 }
 
@@ -152,6 +171,21 @@ Server::Server(net::TcpListener listener, const ServerOptions& options, Location
 Server::~Server() = default;
 
 usize Server::connection_count() const { return connections_.lock()->count; }
+
+void Server::use_tls(Vec<tls::Identity> identities, Location at) {
+    core::check(!identities.is_empty(), "a server needs a certificate for TLS", at);
+    auto all = sync::Arc<Certificates>::make();
+    all->identities = core::move(identities);
+    for (const tls::Identity& identity : all->identities)
+        all->pointers.push(&identity);
+    *certificates_.lock() = core::move(all);
+}
+
+void Server::use_tls(tls::Identity identity) {
+    Vec<tls::Identity> all;
+    all.push(core::move(identity));
+    use_tls(core::move(all));
+}
 
 void Server::shut_down() {
     is_stopping_.store(true);

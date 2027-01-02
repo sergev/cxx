@@ -1,7 +1,7 @@
 # http
 
 Getting files from web servers, sending requests to them, and answering requests, with HTTP/1.1.
-The client can use TLS, and the server cannot yet.
+Both sides can use TLS.
 
 ```toml
 [dependencies]
@@ -198,6 +198,7 @@ int serve() {
 | Call | Result |
 |---|---|
 | `Server(listener)`, `Server(listener, options)` | Panics if a limit is 0 |
+| `s.use_tls(identity)`, `s.use_tls(identities)` | From now on, clients must use `https://`. Panics if there are none |
 | `s.run(handler)` | Calls the function for each request, until `shut_down` |
 | `s.shut_down()` | Ends `run` after the requests that have begun. Any thread may call this, also a handler |
 | `s.address()` | Where it listens |
@@ -206,9 +207,34 @@ int serve() {
 
 - **The handler is called in several threads at the same time.** Data that it changes need a
   [`sync::Mutex`](../sync/README.md). A `Handler` is any function or lambda with these parameters.
-- **There is no encryption.** For strangers, put a proxy with TLS before it, such as nginx.
+- **Without `use_tls` there is no encryption.**
 - The server refuses everything in a request that is not clear, and closes the connection then.
 - A panic in a handler ends the whole program, as everywhere.
+
+For `https://`, give the server its certificate and key. They must be for P-256 or P-384; see
+[`tls::Identity`](../tls/README.md#identity). Clients need TLS 1.3, which all browsers since 2020
+have.
+
+```cpp
+import core;
+import http;
+import io;
+import tls;
+
+bool use_certificates(http::Server& server) {
+    auto identity = tls::Identity::load("fullchain.pem", "privkey.pem");
+    if (!identity) {
+        io::eprintln("{}", identity.error());
+        return false;
+    }
+    server.use_tls(*core::move(identity));
+    return true;
+}
+```
+
+Certificates expire after some weeks or months. Call `use_tls` again with the new ones, also while
+the server runs; then new connections use them. With several identities, each client gets the one
+for the name that it wants.
 
 To end it with Ctrl-C, call `shut_down` after [`process::Signals`](../process/README.md#signals) has
 got a signal. [`examples/site`](https://github.com/sergev/cxx/tree/main/examples/site) does this.
@@ -226,6 +252,7 @@ got a signal. [`examples/site`](https://github.com/sergev/cxx/tree/main/examples
 | `r.body_size` | An `Option` with its size, if it is known before |
 | `r.target` | The address as it was sent |
 | `r.host` | The name by which the client knows the server |
+| `r.is_secure` | Whether the connection is encrypted |
 | `r.remote` | The address of the client, or of a proxy in between |
 
 A path never has the parts `.` and `..`, or control characters. So it is safe to append it to the

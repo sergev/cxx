@@ -10,10 +10,10 @@ For people who work on `crypto`, `x509` and `tls`.
 
 | Package | From | New here |
 |---|---|---|
-| `crypto` | BearSSL 0.6 | SHA-2, HMAC, HKDF, how the parts are combined, and `engine.cpp` with the instructions of the processor |
+| `crypto` | BearSSL 0.6, also for signing | SHA-2, HMAC, HKDF, how the parts are combined, and `engine.cpp` with the instructions of the processor |
 | `crypto`: `keccak.cpp`, `mlkem.cpp` | Written after FIPS 202 and FIPS 203 | Everything |
-| `x509` | Mbed TLS 4.3.0, commit `597f393055` | The search for another chain, name constraints |
-| `tls` | Mbed TLS 4.3.0, commit `597f393055` | The structure: one function for each version, which expects one message after the other |
+| `x509` | Mbed TLS 4.3.0, commit `597f393055` | The search for another chain, name constraints, and reading private keys (`key.cpp`) |
+| `tls` | Mbed TLS 4.3.0, commit `597f393055` | The structure: one function for each version, which expects one message after the other. The side of the server (`negotiation.cpp`) was written after RFC 8446 |
 
 `x509` and `tls` have the Apache License 2.0. A program that contains them must come with its text.
 
@@ -39,6 +39,21 @@ For people who work on `crypto`, `x509` and `tls`.
   user has added to the keychain are not seen. `SSL_CERT_FILE` can name a file with others.
 - **Not checked:** whether a certificate was withdrawn (OCSP and CRL).
 
+For the server:
+
+- **Only TLS 1.3.** All browsers have it since 2020, and the older version needs much more code. The
+  client still has TLS 1.2, because it cannot choose its servers.
+- **Only keys for P-256 and P-384.** Every authority signs certificates for them. Signing with RSA is
+  slower, and it is hard to do it in the same time for all keys.
+- **Signatures do not depend on chance** (RFC 6979). With ECDSA, a bad random number gives the key away.
+- **The client chooses the cipher,** because it knows which one is fast for it. We choose the group, and
+  take X25519MLKEM768 if the client has sent a key for it. Only if it has sent none that we can use, it
+  is asked for another one.
+- **No tickets for later connections.** So early data never have a key that we know. They are left out,
+  up to 64 KB, as RFC 8446 demands.
+- **Everything that is not clear is refused,** also what other servers let pass, such as an extension
+  that is there twice. Unknown extensions, ciphers and groups are no problem.
+
 ## Following the originals
 
 Mbed TLS publishes its security problems in `ChangeLog`. Look at each new one that concerns clients or
@@ -60,8 +75,10 @@ certificates. These were known when the code was written:
 ## Reviews
 
 Somebody who knows cryptography has read the code and tried it with OpenSSL, in revision `6366caf`.
-Whether secrets always take the same time was not part of it, and `engine.cpp`,
-`keccak.cpp` and `mlkem.cpp` are newer. All that was found is corrected:
+Whether secrets always take the same time was not part of it. **Newer, and not
+reviewed:** `engine.cpp`, `keccak.cpp`, `mlkem.cpp` and `signing.cpp` of `crypto`, `key.cpp` of `x509`, and
+the side of the server in `tls`: `negotiation.cpp`, `identity.cpp`, and the changes for it in
+`record.cpp` and `connection.cpp`. All that was found is corrected:
 
 | Found | Test |
 |---|---|
@@ -79,6 +96,9 @@ Whether secrets always take the same time was not part of it, and `engine.cpp`,
 | The same results as OpenSSL for 4 MiB | `bench/run.py crypto` |
 | 300 chains of certificates, good and bad | `packages/x509/tests` |
 | Connections to OpenSSL, and to a server that breaks the rules | `packages/tls/tests/interop.py` |
+| Connections of OpenSSL, Python, and a client that breaks the rules | `packages/tls/tests/server_interop.py` |
+| The same signatures as OpenSSL | `crypto`: "signing" |
 | Changed input, which goes past the encryption | `fuzz/run.py`; see [fuzzing.md](fuzzing.md) |
 
-When you add a check, also add a test that fails without it.
+When you add a check, also add a test that fails without it. For `negotiation.cpp` and `record.cpp`, each
+check was removed once, to see that `server_interop.py` notices it.

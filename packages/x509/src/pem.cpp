@@ -17,6 +17,7 @@ static core::i32 value_of(char c) {
 
 static Result<Vec<u8>> decode_base64(Str text) {
     Vec<u8> result;
+    result.reserve(text.size());  // a key must not be left in memory that was too small
     u32 collected = 0;
     usize digits = 0, padding = 0;
     for (char c : text) {

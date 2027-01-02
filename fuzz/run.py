@@ -20,7 +20,7 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 build = here / "build"
 tree = build / "tree"  # a copy of the sources, with some changes
-targets = ["json", "toml", "zone", "regex", "url", "http", "server", "zlib", "x509", "crypto", "tls", "archive", "tool"]
+targets = ["json", "toml", "zone", "regex", "url", "http", "server", "zlib", "x509", "crypto", "tls", "tls-server", "archive", "tool"]
 
 
 # The copy
@@ -47,6 +47,7 @@ def make_tree():
     shutil.copy(here / "cxx.toml", tree / "fuzz/cxx.toml")
     with open(tree / "fuzz/src/main.cpp", "a") as file:  # `certificates`
         file.write((root / "packages/x509/tests/certificates.cpp").read_text().replace("import core;", ""))
+        file.write((root / "packages/tls/tests/identities.cpp").read_text().replace("import core;", ""))  # `first_chain_pem`
     for name in "lookup.cpp", "tcp.cpp", "tcp.cppm":
         shutil.copy(here / "net" / name, tree / "packages/net/src" / name)
     (tree / "fuzz/workspace.toml").write_text('directories = ["../packages", ".."]\n')
@@ -63,6 +64,7 @@ def make_tree():
     # Nothing is encrypted, and the tag can be anything.
     change("packages/crypto/src/cipher.cpp", r"(void Cipher::seal\((?s:.*?))    encrypt\(nonce.data\(\), data\);\n.*\n", r"\1    __builtin_memset(tag.data(), 0, tag.size());\n")
     change("packages/crypto/src/cipher.cpp", r"(?s)(bool Cipher::open\(.*?        return false;\n).*?\n\}", r"\1    return true;\n}")
+    change("packages/tls/src/negotiation.cpp", r"!crypto::is_same_secret\(message->body, expected.bytes\(\)\)", "message->body.size() != expected.size()")
     for version, size in ("12", "sizeof expected"), ("13", "expected.size()"):
         change(f"packages/tls/src/handshake_{version}.cpp", r"!crypto::is_same_secret\(message->body, expected[^)]*?(\(\))?\)", f"message->body.size() != {size}")
 
@@ -149,6 +151,30 @@ def tls_seeds(known):
         yield f"12-{suite:x}-one", b"\1" + plain(22, b"".join(flight)) + end
 
 
+def tls_client_seeds():
+    """What a client sends, for all ciphers and groups, without the encryption."""
+    plain = lambda type, data: bytes([type, 3, 1]) + block(2, data)
+    sealed = lambda type, data: bytes([23, 3, 3]) + block(2, data + bytes([type]) + bytes(16))
+    points = {23: bytes.fromhex("046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"),
+              24: bytes.fromhex("04aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7"
+                                "3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f"),
+              29: b"\x09" + bytes(31), 4588: bytes(1184) + b"\x09" + bytes(31)}
+    for suite in 0x1301, 0x1302, 0x1303:
+        for group, key in points.items():
+            def hello(shares, more=b""):
+                extension = lambda type, data: n16(type) + block(2, data)
+                return message(1, n16(0x0303), random, block(1, b"s" * 32), block(2, n16(0x0A0A) + n16(suite)), block(1, b"\0"), block(
+                    2, extension(0, block(2, b"\0" + block(2, b"first.example"))), extension(43, block(1, n16(0x0304))), extension(10, block(2, n16(group) + n16(30))),
+                    extension(13, block(2, n16(0x0403) + n16(0x0503))), extension(51, block(2, shares)), extension(16, block(2, block(1, b"h2") + block(1, b"b"))), more))
+            share = n16(group) + block(2, key)
+            size = 48 if suite == 0x1302 else 32
+            end = (plain(20, b"\1") + sealed(22, message(20, bytes(size))) + sealed(23, b"data" * 10) + sealed(22, message(24, b"\1")) +
+                   sealed(23, b"more") + sealed(21, b"\1\0"))
+            yield f"{suite:x}-{group}", plain(22, hello(share)) + end
+            yield f"{suite:x}-{group}-again", plain(22, hello(b"")) + plain(22, hello(share)) + end
+            yield f"{suite:x}-{group}-early", plain(22, hello(share, n16(42) + n16(0))) + bytes([23, 3, 3]) + block(2, bytes(40)) + end
+
+
 def archive_seed(method, files):
     import io
     data = io.BytesIO()
@@ -230,8 +256,13 @@ def seeds():
         yield "x509", "self-" + name, b"\2" + block(2, der) + block(2, known["root"])
     pem = b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(known["root"]) + b"-----END CERTIFICATE-----\n"
     yield "x509", "pem", b"\3" + pem + b"text\n" + pem
+    for number, key in enumerate(re.findall(r"-----BEGIN (?:EC )?PRIVATE KEY-----.*?-----END (?:EC )?PRIVATE KEY-----\n",
+                                            (root / "packages/x509/tests/key.cpp").read_text(), re.S)):
+        yield "x509", f"key-{number}", b"\3" + key.encode()
     for name, data in tls_seeds(known):
         yield "tls", name, data
+    for name, data in tls_client_seeds():
+        yield "tls-server", name, data
     text = re.sub(r'"\s*\n\s*"', "", (root / "packages/crypto/tests/vectors.cpp").read_text())
     kinds, sizes = ["p256", "p384", "pkcs1", "pss"], {64: 0, 96: 1, 128: 2}
     for number, (kind, key, exponent, digest, signature) in enumerate(re.findall(r"(?:good|bad) (\w+) \w+ (\w+) ([\w-]+) (\w+) (\w+)", text)):
@@ -257,7 +288,7 @@ words = {
              "[[package]]\\x0a", "version = ", "checksum = ", "yanked = ", "{ version = ", '\\"', "rules", "provides", "requires", "logical-name", "primary-output"],
     "archive": ["PK\\x01\\x02", "PK\\x03\\x04", "PK\\x05\\x06", "p-1.0.0/", "../"],
 }
-largest = {"regex": 300, "zlib": 4000, "tls": 8000, "x509": 8000, "archive": 8000, "crypto": 3000}
+largest = {"regex": 300, "zlib": 4000, "tls": 8000, "tls-server": 4000, "x509": 8000, "archive": 8000, "crypto": 3000}
 
 
 def start(program, llvm, target, options, name):
@@ -318,7 +349,7 @@ def main():
         log = (build / "work" / f"{name}.log").read_text(errors="replace")
         runs = re.search(r"number_of_executed_units: (\d+)", log)
         covered = re.findall(r" cov: (\d+)", log)
-        print(f"{name:8} {runs[1] if runs else '?':>12} inputs, {covered[-1] if covered else '?':>6} places", end="")
+        print(f"{name:10} {runs[1] if runs else '?':>12} inputs, {covered[-1] if covered else '?':>6} places", end="")
         if process.returncode:
             failed += 1
             reason = re.search(r"(?m)^.*(?:panic: |runtime error: |ERROR: ).*$", log)

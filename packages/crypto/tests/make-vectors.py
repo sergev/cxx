@@ -199,6 +199,16 @@ for curve in curves:
             add("good", form, kind, key, "-", digests[kind], signature)
     add("bad", form, "sha256", key, "-", digests["sha384"][:32], signature)
 
+    # Signatures that do not depend on chance (RFC 6979)
+    text = openssl("pkey", "-in", "key.pem", "-noout", "-text").decode()
+    secret = bytes.fromhex(text.split("priv:")[1].split("pub:")[0].replace(":", "").replace(" ", "").replace("\n", ""))[-size:].rjust(size, b"\0")
+    for kind in kinds:
+        for i in range(4):
+            with open("other", "wb") as file:
+                file.write(bytes([i]))
+            signature = openssl("dgst", f"-{kind}", "-sigopt", "nonce-type:1", "-sign", "key.pem", "other")
+            add("signed", form, kind, secret, hashlib.new(kind, bytes([i])).digest(), signature)
+
     # Our own signatures
     def sign(d, e, k):
         r = curve.multiply(k, g)[0] % n
@@ -359,6 +369,7 @@ for size in 0, 1, 15, 16, 17, 63, 64, 65, 300:
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.cpp"), "w") as file:
     file.write("// Written by make-vectors.py.\n//\n"
                "//   good|bad pkcs1|pss|p256|p384 <hash> <key> <exponent|-> <digest> <signature>\n"
+               "//   signed p256|p384 <hash> <secret> <digest> <signature>\n"
                "//   exchange <group> <secret> <public key of the other side> <own public key> <result>\n"
                "//   no-exchange <group> <public key of the other side>\n"
                "//   no-secret <group> <secret>\n"

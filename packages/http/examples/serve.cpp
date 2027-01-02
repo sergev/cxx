@@ -1,8 +1,9 @@
 // A server that answers a few addresses, until Ctrl-C:
 //
-//   serve <address>
+//   serve <address> [<certificates> <key>]
 //
-// For example: serve 127.0.0.1:8080. Without an address it answers one request of its own.
+// For example: serve 127.0.0.1:8080. With certificates it uses https://, and reads them again after
+// `kill -HUP`. Without an address it answers one request of its own.
 import core;
 import env;
 import fmt;
@@ -12,6 +13,7 @@ import net;
 import process;
 import text;
 import thread;
+import tls;
 
 using core::Str;
 
@@ -39,11 +41,23 @@ static void answer(http::ServerRequest& request, http::ServerResponse& response)
     }
 }
 
+// Returns whether it was possible.
+static bool load_certificates(http::Server& server, Str certificates, Str key) {
+    auto identity = tls::Identity::load(certificates, key);
+    if (!identity) {
+        io::eprintln("error: {}", identity.error());
+        return false;
+    }
+    server.use_tls(*core::move(identity));
+    return true;
+}
+
 int main() {
     auto arguments = env::arguments();
     auto address = net::SocketAddress::parse(arguments.is_empty() ? Str("127.0.0.1:0") : arguments[0]);
-    if (!address) {
-        io::eprintln("usage: serve <address>");
+    const bool is_secure = arguments.size() == 3;
+    if (!address || (arguments.size() > 1 && !is_secure)) {
+        io::eprintln("usage: serve <address> [<certificates> <key>]");
         return 2;
     }
     auto listener = net::TcpListener::bind(*address);
@@ -52,15 +66,20 @@ int main() {
         return 1;
     }
     http::Server server(*core::move(listener), {.body_limit = 1'000'000'000});
-    io::println("http://{}/", *server.address());
+    if (is_secure && !load_certificates(server, arguments[1], arguments[2]))
+        return 1;
+    io::println("{}://{}/", is_secure ? Str("https") : Str("http"), *server.address());
     (void)io::stdout().flush();
     using process::Signal;
-    auto signals = process::Signals::create({Signal::interrupt, Signal::terminate});
+    auto signals = process::Signals::create({Signal::interrupt, Signal::terminate, Signal::hang_up});
     if (!signals)
         return 1;
     auto other = thread::spawn([&] {
         if (!arguments.is_empty()) {
-            (void)signals->wait();
+            // If the new files are damaged, the old certificates stay.
+            while (signals->wait() == Signal::hang_up)
+                if (is_secure)
+                    (void)load_certificates(server, arguments[1], arguments[2]);
         } else {
             http::Client client;
             (void)client.get(fmt::format("http://{}/hello?name=you", *server.address()), io::stdout());

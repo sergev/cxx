@@ -46,6 +46,7 @@ enum class Alert : u8 {
     no_renegotiation = 100,
     missing_extension = 109,
     unsupported_extension = 110,
+    no_application_protocol = 120,
 };
 
 enum class Extension : u16 {
@@ -55,6 +56,8 @@ enum class Extension : u16 {
     signature_algorithms = 13,
     protocols = 16,  // ALPN
     extended_master_secret = 23,
+    pre_shared_key = 41,
+    early_data = 42,
     supported_versions = 43,
     cookie = 44,
     key_share = 51,
@@ -62,6 +65,12 @@ enum class Extension : u16 {
 };
 
 constexpr u16 version_12 = 0x0303, version_13 = 0x0304;
+
+// The random number of a request to start again (RFC 8446, section 4.1.3)
+constexpr u8 retry_random[32] = {0xcf, 0x21, 0xad, 0x74, 0xe5, 0x9a, 0x61, 0x11,
+                                 0xbe, 0x1d, 0x8c, 0x02, 0x1e, 0x65, 0xb8, 0x91,
+                                 0xc2, 0xa2, 0x11, 0x16, 0x7a, 0xbb, 0x8c, 0x5e,
+                                 0x07, 0x9e, 0x09, 0xe2, 0xc8, 0xa8, 0x33, 0x9c};
 
 struct Suite {
     u16 number;
@@ -208,9 +217,25 @@ private:
     Vec<u8> data_;
 };
 
-// What the server means with an alert that ends the connection.
-inline tls::Error error_of_alert(u8 alert) {
+// Which side we are.
+enum class Side : u8 { client, server };
+
+// What the other side means with an alert that ends the connection.
+inline tls::Error error_of_alert(Side side, u8 alert) {
     auto refused = [](Str text) { return tls::Error(tls::ErrorKind::refused, text); };
+    if (side == Side::server) {
+        switch (alert) {
+        case 40:
+        case 47:
+        case 70: return refused("the client refuses the connection: nothing that both sides support");
+        case 42:
+        case 43:
+        case 46: return refused("the client refuses the connection: it does not accept the certificate");
+        case 45: return refused("the client refuses the connection: the certificate has expired");
+        case 48: return refused("the client refuses the connection: it does not know who has signed the certificate");
+        }
+        return refused("the client refuses the connection");
+    }
     switch (alert) {
     case 40: return refused("the server refuses the connection: nothing that both sides support");
     case 70: return refused("the server refuses the connection: it has no TLS 1.2 or 1.3");
