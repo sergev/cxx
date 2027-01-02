@@ -12,6 +12,8 @@
 # way than bootstrap.ninja. This is the result.
 # Stage 3, which only `check` needs, is built by stage 2 and must be identical to it.
 set -eu
+# Each stage must compile everything itself.
+export CXX_SHARED=0
 cd "$(dirname "$0")/.."
 mode=${1:-}
 

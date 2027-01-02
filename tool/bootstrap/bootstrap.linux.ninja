@@ -293,6 +293,8 @@ build $o/cxx: link $
     $o/cxx-scan.o $
     $o/cxx-select.cpp.o $
     $o/cxx-select.o $
+    $o/cxx-shared.cpp.o $
+    $o/cxx-shared.o $
     $o/cxx-toolchain.cpp.o $
     $o/cxx-toolchain.o $
     $o/cxx-tree.cpp.o $

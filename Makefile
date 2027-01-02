@@ -41,9 +41,12 @@ test: all
 	packages/test.sh --release
 	packages/manuals.py
 	tool/tests/start.py
-	packages/tls/tests/interop.py
-	packages/tls/tests/server_interop.py
-	packages/http/tests/interop.py
+	@# These mostly wait, so they run together.
+	@status=0; pids=; \
+	for script in tls/tests/interop.py tls/tests/server_interop.py http/tests/interop.py; do \
+	    echo packages/$$script; packages/$$script & pids="$$pids $$!"; \
+	done; \
+	for pid in $$pids; do wait $$pid || status=1; done; exit $$status
 
 manual:
 	tool/make-manuals.py --preview tool/build/manual

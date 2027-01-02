@@ -11,7 +11,9 @@ export namespace cxx {
 struct Unit {
     usize package = 0;  // index in the list of packages
     SourceKind kind = SourceKind::library;
-    String path{};        // relative to the main package, such as "../text/src/lib.cppm"
+    // Relative to the main package, such as "../shape/src/lib.cppm". Absolute for a package from
+    // the workspace or a repository.
+    String path{};
     String hash{};        // SHA-256 of the contents and of `flags`
     ModuleInfo module{};  // set after the scan
     // Indexes of the files that provide the imported modules, set by sort_units.
@@ -21,6 +23,14 @@ struct Unit {
     String result{};
     String shown{};        // the path for messages
     Vec<String> flags{};   // for this file only
+    // Options that replace paths in the results. Set by set_path_flags.
+    Vec<String> path_flags{};
+    // The results are the same in all projects. Set by set_path_flags.
+    bool is_portable = false;
+    // The directory for the results, if other projects use them too. Otherwise "". See
+    // `SharedResults`.
+    String place{};
+    bool is_done = false;  // the shared results are there, so nothing has to be compiled
 };
 
 // Lists the files to compile: everything in the main package, which is the last one, and
@@ -35,9 +45,14 @@ Result<void> check_modules(const Vec<Package>& packages, const Vec<Unit>& units)
 // the contents. `directory` is the main package, for messages.
 Result<Vec<Unit>> sort_units(Vec<Unit> units, Str directory);
 
+// Makes the places that panics report short, and the same on every machine. Sets `path_flags` and
+// `is_portable`. `units` must be sorted.
+void set_path_flags(const Vec<Package>& packages, Vec<Unit>& units);
+
 // Names the results of each file after a hash of everything that affects them: the source,
 // the compiler, its flags, and the same for all imported modules. So a file with the right
-// name is never out of date. `units` must be sorted; `compiler` has the version and flags.
+// name is never out of date. `units` must be sorted and have path flags; `compiler` has the version
+// and flags.
 void name_results(const Vec<Package>& packages, Vec<Unit>& units, Str compiler);
 
 // The line with the module declaration (`keyword` is "module") or the import of `name`.

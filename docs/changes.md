@@ -4,6 +4,8 @@ What is new in each version of `cxx`. The packages of the library have versions 
 
 ## Next
 
+- The library files of a workspace member are compiled only once, in the directory `build` of the member,
+  and not again for each package that uses it, its tests and its examples. `CXX_SHARED=0` turns this off.
 - `cxx.toml` and the other files can use all of TOML 1.1.
 - `cxx build --help` describes one command, and `cxx help build` does the same. After a wrong name,
   `cxx` suggests a similar one. `--features=a,b` is the same as `--features a,b`.

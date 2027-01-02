@@ -2,6 +2,7 @@
 # End-to-end tests: run the cxx program in temporary directories.
 #
 #   tool/tests/e2e.sh [filter]     run the tests whose names contain the filter
+#   TIMES=1 tool/tests/e2e.sh      also show how long each one takes
 #
 # A test is a function called test_*. It runs in its own empty directory, and fails as
 # soon as a check in it fails. CXX_TOOL selects the program to test.
@@ -1164,6 +1165,9 @@ test_examples() {
     expect 42 "$cxx" run --example sum
     expect 42 "$cxx" run --release --example sum
     expect 3 "$cxx" run --example args -- a b   # may use [dev-dependencies]
+    touch ../before
+    expect 42 "$cxx" run --example sum
+    [ ! build/example/sum -nt ../before ] || fail "another example has removed the results"
     expect 1 "$cxx" run --example nothing
     contains "$err" "the package has no example 'nothing'"
     contains "$err" "note: it has: args, sum"
@@ -1611,6 +1615,7 @@ EOF
 }
 
 test_builds_at_once() {
+    export CXX_SHARED=0  # test_shared_at_once has shared results
     own_home
     package app
     printf 'io = "0.1"\n\n[dev-dependencies]\ntest = "0.1"\n' >>app/cxx.toml
@@ -1663,6 +1668,147 @@ for i in range(600):
     expect 0 "$cxx" clean
     wait "$pids" || fail "$(cat ../one)"
     expect 0 "$cxx" run
+}
+
+# members <value>: a workspace with the libraries `low` and `mid`, and the programs `one` and `two`,
+# which return the value and use both. Nobody else has their results.
+members() {
+    mkdir -p members
+    (
+        cd members || exit 1
+        package low
+        printf 'export module low;\nexport import :part;\n' >low/src/lib.cppm
+        printf 'export module low:part;\nexport namespace low { int value(); }\n' >low/src/part.cppm
+        printf 'module low;\nint low::value() { return %s; }\n' "$1" >low/src/value.cpp
+        package mid
+        echo 'low = "0.1"' >>mid/cxx.toml
+        printf 'export module mid;\nimport low;\nexport namespace mid { inline int value() { return low::value(); } }\n' >mid/src/lib.cppm
+    ) || exit 1
+    echo 'directories = ["members"]' >workspace.toml
+    local name
+    for name in one two; do
+        package $name
+        echo 'mid = "0.1"' >>$name/cxx.toml
+        printf 'import mid;\nint main() { return mid::value(); }\n' >$name/src/main.cpp
+    done
+}
+
+test_shared_results() {
+    own_home
+    members 5
+    cd one
+    expect 0 "$cxx" build
+    equal "$(compiled)" "low/src/lib.cppm low/src/part.cppm low/src/value.cpp mid/src/lib.cppm src/main.cpp "
+    equal "$(ls build/debug/obj)" one
+    expect 0 "$cxx" build
+    contains "$out" "no work to do"
+    expect 5 build/debug/one
+
+    # The other programs and the package itself have nothing to do but their own files.
+    cd ../two
+    expect 0 "$cxx" build
+    equal "$(compiled)" "src/main.cpp "
+    expect 5 build/debug/two
+    cd ../members/low
+    expect 0 "$cxx" build
+    contains "$out" "no work to do"
+    cd ../../two
+    expect 0 "$cxx" build --release
+    contains "$out" "Compiling low/src/part.cppm"
+
+    # A change reaches everybody, and is compiled once. The old result stays, since others may use
+    # it.
+    (cd .. && members 6)
+    cd ../one
+    expect 6 "$cxx" run
+    cd ../two
+    expect 0 "$cxx" build
+    equal "$(compiled)" ""
+    expect 6 build/debug/two
+    cd ../members/low
+    equal "$(ls build/debug/obj/low/value-*.done | wc -l | tr -d ' ')" 2
+
+    # After a month it goes, when something is compiled there.
+    old=$(ls -t build/debug/obj/low/value-*.done | tail -1)
+    touch -t 202001010000 "${old%.done}".*
+    (cd ../.. && members 7)
+    expect 0 "$cxx" build
+    [ ! -e "$old" ] && [ ! -e "${old%.done}.o" ] || fail "an old result is left"
+    equal "$(ls build/debug/obj/low/value-*.done | wc -l | tr -d ' ')" 2
+
+    # Results that were used long ago are still good, and somebody uses them again now.
+    touch -t 202001010000 build/debug/obj/low/* ../mid/build/debug/obj/mid/*
+    cd ../../two
+    expect 0 "$cxx" build
+    equal "$(compiled)" ""
+    cd ../members/low
+    equal "$(find build/debug/obj/low -name 'value-*.done' -mtime -1 | wc -l | tr -d ' ')" 1
+
+    # A result without its marker may be a part of one.
+    for file in build/debug/obj/low/part-*.pcm; do echo broken >"$file"; done
+    rm build/debug/obj/low/part-*.done
+    cd ../../one
+    expect 7 "$cxx" run
+
+    # Without sharing everything is compiled, into the project.
+    cd ../two
+    expect 0 env CXX_SHARED=0 "$cxx" build
+    contains "$out" "Compiling low/src/part.cppm"
+    equal "$(ls build/debug/obj | tr '\n' ' ')" "low mid two "
+    expect 7 build/debug/two
+
+    # The same if the directory of the member cannot be written.
+    if [ "$(id -u)" != 0 ]; then
+        rm -rf build ../members/low/build
+        chmod a-w ../members/low
+        expect 7 "$cxx" run
+        chmod u+w ../members/low
+        [ -d build/debug/obj/low ] || fail "no results in the project"
+    fi
+
+    # ~/.cxx has only sources.
+    equal "$(find "$CXX_HOME" -name '*.o' -o -name '*.pcm' -o -name '*.done')" ""
+}
+
+test_shared_after_failure() {
+    own_home
+    members 5
+    echo 'int wrong() { return x; }' >>members/low/src/value.cpp
+    cd one
+    expect 1 "$cxx" build
+    contains "$out" "low/src/value.cpp:3:"
+    equal "$(find ../members -name 'value-*.done')" ""
+    cd ..
+    members 5
+    cd two
+    expect 0 "$cxx" build
+    # What could be compiled is not compiled again.
+    contains "$(compiled)" "low/src/value.cpp "
+    case $(compiled) in *part.cppm*) fail "part.cppm was compiled again" ;; esac
+    expect 5 build/debug/two
+    cd ../one
+    expect 5 "$cxx" run
+}
+
+test_shared_at_once() {
+    own_home
+    members 5
+    local i name pids=
+    for i in 1 2; do
+        for name in one two members/low members/mid; do
+            (cd $name && exec "$cxx" build) >"log-$i-$(basename $name)" 2>&1 &
+            pids="$pids $!"
+            (cd $name && exec "$cxx" build --release) >"log-$i-$(basename $name)-release" 2>&1 &
+            pids="$pids $!"
+        done
+    done
+    for i in $pids; do
+        wait "$i" || fail "$(cat log-*)"
+    done
+    expect 5 one/build/debug/one
+    expect 5 two/build/release/two
+    # Each file was compiled once for each profile.
+    equal "$(cat log-* | grep -c 'Compiling low/src/part.cppm\|Compiling src/part.cppm')" 2
 }
 
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
@@ -1789,7 +1935,9 @@ test_unusual_directory_name() {
 if [ "${1:-}" = --one ]; then
     tmp=$all/$2
     mkdir "$tmp" "$tmp/work"
+    SECONDS=0
     (cd "$tmp/work" && $2 && touch "$tmp/passed") >"$tmp/log" 2>&1
+    [ -z "${TIMES:-}" ] || echo "$SECONDS s $2"
     exit 0
 fi
 
@@ -1802,8 +1950,23 @@ local_repository
 printf 'directories = ["%s"]\n' "$packages" >"$all/workspace.toml"
 
 names=$(declare -F | sed -n 's/^declare -f \(test_.*\)/\1/p' | grep -- "${1:-}")
-# A few at a time. They have their own files, so they cannot disturb each other.
-echo "$names" | xargs -P 6 -n 1 bash tests/e2e.sh --one
+# They share the results of the library packages. Make them first, so that no test has to wait for
+# another one, and says so.
+if [ "$(echo "$names" | wc -l)" -gt 1 ]; then
+    mkdir "$all/first"
+    (
+        cd "$all/first" && package app && cd app && mkdir tests
+        printf '\n[dev-dependencies]\ntest = "0.1"\n' >>cxx.toml
+        sed -i.bak 's/^\[dependencies\]$/&\nio = "0.1"\nenv = "0.1"/' cxx.toml
+        echo 'int main() {}' >src/main.cpp
+        echo 'import test;' >tests/a.cpp
+        "$cxx" test && "$cxx" test --release
+    ) >"$all/first/log" 2>&1 || { cat "$all/first/log"; exit 1; }
+fi
+# As many at a time as there are processors, but at least 6, because some only wait. They have their
+# own files, so they cannot disturb each other.
+processors=$(getconf _NPROCESSORS_ONLN)
+echo "$names" | xargs -P $((processors > 6 ? processors : 6)) -n 1 bash tests/e2e.sh --one
 
 count=0 failed=0
 for name in $names; do

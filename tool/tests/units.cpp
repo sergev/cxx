@@ -43,6 +43,50 @@ static test::Case listing{"list_units", [] {
     test::equal(list_units(packages)[0].path, "../b/src/lib.cppm");
 }};
 
+static test::Case members{"list_units of a workspace", [] {
+    auto packages = two_packages();
+    for (Package& package : packages)
+        package.is_member = true;
+    auto units = list_units(packages);
+    test::equal(units[0].path, "/w/b/src/lib.cppm");
+    test::equal(units[0].shown, "b/src/lib.cppm");
+    // The library is the same for everybody, and the program is only for us.
+    test::equal(units[1].path, "/w/a/src/lib.cppm");
+    test::equal(units[1].shown, "src/lib.cppm");
+    test::equal(units[2].path, "src/main.cpp");
+}};
+
+static test::Case paths{"set_path_flags", [] {
+    using enum SourceKind;
+    auto packages = two_packages();
+    auto set = [&] {
+        auto units = Vec<Unit>::of(unit(0, library, "/w/b/src/lib.cppm", "b"), unit(1, library, "/w/a/src/lib.cppm", "a"),
+                                   unit(1, program, "src/main.cpp", ""));
+        units[1].dependencies.push(0);
+        units[2].dependencies.push(1);
+        set_path_flags(packages, units);
+        return units;
+    };
+    auto units = set();
+    test::check(!units[0].is_portable && !units[1].is_portable && !units[2].is_portable);
+    test::check(units[0].path_flags == strings({"-fmacro-prefix-map=/w/a/="}));
+
+    packages[0].is_member = packages[1].is_member = true;
+    units = set();
+    test::check(units[0].is_portable && units[1].is_portable && !units[2].is_portable);
+    // Only what the file needs, so that it does not matter who uses it.
+    test::check(units[0].path_flags == strings({"-fdebug-compilation-dir=/", "-fmacro-prefix-map=/w/b/=b/"}));
+    test::check(units[1].path_flags == strings({"-fdebug-compilation-dir=/", "-fmacro-prefix-map=/w/a/=a/",
+                                                "-fmacro-prefix-map=/w/b/=b/"}));
+    test::check(units[2].path_flags == strings({"-fmacro-prefix-map=/w/a/=", "-fmacro-prefix-map=/w/a/=a/",
+                                                "-fmacro-prefix-map=/w/b/=b/"}));
+
+    // What imports something from the project belongs to the project.
+    packages[0].is_member = false;
+    units = set();
+    test::check(!units[0].is_portable && !units[1].is_portable);
+}};
+
 static test::Case modules{"check_modules", [] {
     using enum SourceKind;
     auto b = [] { return unit(0, library, "../b/src/lib.cppm", "b"); };

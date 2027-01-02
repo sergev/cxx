@@ -116,9 +116,12 @@ private:
                     return r;
         }
         String name = manifest->name.clone();
+        auto member = members_.find(name);
+        bool is_member = member && *member == from.directory;
         packages_.insert(core::move(name), {.directory = from.directory.clone(),
                                             .manifest = *core::move(manifest),
-                                            .label = from.label.clone()});
+                                            .label = from.label.clone(),
+                                            .is_member = is_member});
         return {};
     }
 

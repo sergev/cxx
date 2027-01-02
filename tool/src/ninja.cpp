@@ -8,12 +8,18 @@ import text;
 
 namespace cxx {
 
+static String result_path(const Plan& plan, const Unit& unit, Str ending) {
+    if (!unit.place.is_empty())
+        return fmt::format("{}/{}{}", unit.place, unit.result, ending);
+    return fmt::format("{}/obj/{}{}", plan.directory, unit.result, ending);
+}
+
 String object_path(const Plan& plan, const Unit& unit) {
-    return fmt::format("{}/obj/{}.o", plan.directory, unit.result);
+    return result_path(plan, unit, ".o");
 }
 
 String module_path(const Plan& plan, const Unit& unit) {
-    return fmt::format("{}/obj/{}.pcm", plan.directory, unit.result);
+    return result_path(plan, unit, ".pcm");
 }
 
 // For a place where Ninja expects a path.
@@ -86,6 +92,7 @@ Vec<String> compile_arguments(const Plan& plan, const Toolchain& toolchain, usiz
     auto result = toolchain.compile_flags(plan.profile);
     result.append(plan.flags);
     result.append(unit.flags);
+    result.append(unit.path_flags);
     append(result, {"-fcolor-diagnostics"});  // Ninja removes colors if necessary
     for (usize dependency : all_dependencies(plan.units, index)) {
         const Unit& other = plan.units[dependency];
@@ -134,6 +141,11 @@ String generate_ninja(const Plan& plan, const Toolchain& toolchain) {
     Vec<String> link;
     for (auto [i, unit] : algo::enumerate(plan.units)) {
         String object = object_path(plan, unit);
+        if (unit.is_done) {
+            fmt::append(objects, " {}", escape_path(object));
+            link.push(core::move(object));
+            continue;
+        }
         bool is_module = !unit.module.provides.is_empty();
         String inputs, outputs = escape_path(
             plan.only_checks && is_module ? module_path(plan, unit) : object.clone());

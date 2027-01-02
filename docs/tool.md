@@ -39,6 +39,8 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 | `build/<profile>/obj/<package>/<file>-<hash>` | Object file (`.o`) and compiled module (`.pcm`) |
 | `build/<profile>/scan.json` | Modules provided and imported by each source file |
 
+- The library files of a [workspace](repository.md#workspaces) member are compiled only once, for
+  everybody who uses it: see [below](#shared-results).
 - The profile is `debug` or `release`; for tests and examples `test` or `example`, with
   `-release` added for `--release`. For `cxx check` it is `check`: this has only the compiled
   modules, and an empty `.o` for each other file without errors. With `--sanitize`, the names of the
@@ -50,10 +52,32 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 - Editing an implementation file compiles only that file. Editing a module interface or a
   partition also compiles everything that imports it, directly or not, even if only a
   comment changed. Put code that changes often into implementation files.
-- A successful build removes results that it does not use.
+- A successful build removes results that it does not use, except shared ones.
 - Only files whose contents changed are scanned again.
 - The compiler gets its arguments in a file, `<result>.rsp`, because Ninja shows the whole command after
   an error. The file stays in that case, so the command that is shown can be run again.
+
+### Shared results
+
+The results for the library of a workspace member are in the directory of the member, and not in
+that of the project: in `<member>/build/<profile>/obj/<member>/`, where `cxx build` in the member
+has them too. All projects with this member use the same files, and so do its own tests and
+examples. The code is in `shared.cpp`.
+
+- The profile is `debug` or `release`, also for tests and examples. Sanitizers have their own
+  directories. `cxx check` shares nothing.
+- The results must be the same in all projects. So these files have absolute paths, and only get the
+  options for the packages that they import. In panics they are called `core/src/option.cppm`. A
+  member that imports something from outside the workspace is not shared.
+- `<file>-<hash>.done` says that the results are complete, and its time says when they were used.
+  Then `build.ninja` has no rule for the file. Results without it may come from a build that was
+  interrupted, so the next one removes them and compiles the file again.
+- A build that misses something locks the directories where it is, always in the order of their
+  paths. If everything is there, it locks nothing.
+- What nobody has used for 30 days is removed when something is compiled there.
+- If the directory of a member cannot be written, its results go into the project.
+- `CXX_SHARED=0` turns this off, so that a build compiles everything itself.
+- Do not run `cxx clean` in a member while a project with it is built.
 
 ## Code
 
@@ -78,7 +102,8 @@ the old results are still there. So an editor works best when it is needed most.
 ## Bootstrap
 
 The tool needs itself to be built. `tool/bootstrap/bootstrap.sh` solves this on a new machine, in
-two stages and about 10 seconds. The files named below are in `tool/bootstrap/`.
+two stages and about 10 seconds. Each stage compiles everything itself, with `CXX_SHARED=0`. The
+files named below are in `tool/bootstrap/`.
 
 | Stage | What | Built by |
 |---|---|---|

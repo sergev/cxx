@@ -177,19 +177,27 @@ static test::Case garbage{"random clients", [] {
     const Str protocols[] = {"a"};
     (void)Client::connect(nothing, hello, "first.example", {.roots = trusted, .protocols = protocols});
     random::Generator generator(1);
+    Vec<Vec<u8>> messages;
     for (int i = 0; i < 1500; i++) {
         Vec<u8> data = hello.written.clone();
         if (i > 0)
             data[generator.below(i % 2 ? 400 : data.size())] = static_cast<u8>(generator.below(256));
         for (usize k = i > 0 ? generator.below(60) : 0; k > 0; k--)
             data.push(static_cast<u8>(generator.below(256)));
-        io::MemoryReader reader(data);
-        Recorder answer;
-        auto server = Server::accept(reader, answer, first);
-        test::check(!server);
-        // If the message is not complete, there is nobody who could get an answer.
-        test::check(!answer.written.is_empty() || server.error().kind == ErrorKind::connection_lost);
-        if (i == 0)
-            test::check(server.error().kind == ErrorKind::connection_lost && answer.written.size() > 1000);
+        messages.push(core::move(data));
     }
+    // Without optimization this takes seconds.
+    constexpr usize threads = 4;
+    thread::parallel(threads, [&](usize start) {
+        for (usize i = start; i < messages.size(); i += threads) {
+            io::MemoryReader reader(messages[i]);
+            Recorder answer;
+            auto server = Server::accept(reader, answer, first);
+            test::check(!server);
+            // If the message is not complete, there is nobody who could get an answer.
+            test::check(!answer.written.is_empty() || server.error().kind == ErrorKind::connection_lost);
+            if (i == 0)
+                test::check(server.error().kind == ErrorKind::connection_lost && answer.written.size() > 1000);
+        }
+    });
 }};

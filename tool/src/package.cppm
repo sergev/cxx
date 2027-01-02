@@ -31,7 +31,13 @@ struct Package {
     // "core-0.1.0" for a package from a repository or from Git, where the directory has a long
     // name that says nothing. Otherwise "".
     String label{};
+    // Comes from the workspace. Then other projects can use the results of its library files.
+    bool is_member = false;
     Vec<String> features{};  // that are enabled, sorted
+
+    // What its files are called in messages and panics, or "" if they have a path that is relative
+    // to the main package.
+    Str shown_name() const { return label.is_empty() && is_member ? manifest.name.as_str() : label.as_str(); }
 
     bool has(SourceKind kind) const;
 };

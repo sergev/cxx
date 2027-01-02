@@ -48,6 +48,8 @@ To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The 
   `tool/bootstrap/*.ninja` by hand.
 - After changing what a package exports, change its manual `packages/<name>/README.md` too.
 - Experiments must not touch the real `~/.cxx`. Set `CXX_HOME` to a temporary directory.
+- All packages share the compiled library in `packages/*/build/{debug,release}*`; "Shared results"
+  in docs/tool.md. To be sure that everything is compiled again, set `CXX_SHARED=0`.
 - There is no formatter or linter.
 
 CI runs `bootstrap.sh check` and all tests on macOS, Linux x86-64 and Linux arm64. Code in
@@ -78,7 +80,7 @@ heap do not import `alloc`. `src/lib.cppm` only re-exports partitions and descri
 3. `toolchain` finds the compiler and has all flags.
 4. `scan` runs `clang-scan-deps`; `units` checks the modules and imports against the manifests.
 5. `ninja` writes `build.ninja`, with a hash of source, flags and imports in each object's name.
-6. `build` connects these steps and runs Ninja.
+6. `build` connects these steps and runs Ninja; `shared` lets projects use the same results.
 
 Everything except `main.cpp` is in the module, so that unit tests can use it. Files and programs are
 used through `os`, which adds what the user should read to errors.

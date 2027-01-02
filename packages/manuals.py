@@ -9,6 +9,7 @@ somewhere. docs/style.md has the rules, under "Manuals". CXX_TOOL selects the cx
 Python 3.11.
 """
 
+import concurrent.futures
 import os
 import pathlib
 import re
@@ -338,8 +339,10 @@ def check_examples(manuals):
         output = re.sub(r"^\[\d+/\d+\] .*\n", "", built.stdout + built.stderr, flags=re.M)
         problems.append(f"{output}error: the examples do not compile")
         return 0
-    for manual, block, name, output in programs:
-        result = run("run", "--example", name)
+    # Linking a program and starting it for the first time take longer than compiling it.
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda program: run("run", "--example", program[2]), programs))
+    for (manual, block, name, output), result in zip(programs, results):
         if result.returncode != 0 and "error: the build failed" in result.stderr:
             problem(manual.file, block.line, f"the program cannot be built:\n{result.stdout}{result.stderr}")
             break  # the others probably have the same reason

@@ -667,7 +667,8 @@ def run(item):
 
 
 failed = 0
-with concurrent.futures.ThreadPoolExecutor(8) as pool:
+# Most of them wait for something, and not for the processor.
+with concurrent.futures.ThreadPoolExecutor(24) as pool:
     for name, problem in pool.map(run, selected.items()):
         if problem:
             failed += 1

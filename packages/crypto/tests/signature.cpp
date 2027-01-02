@@ -5,6 +5,7 @@ import crypto;
 import fmt;
 import test;
 import text;
+import thread;
 
 using collections::Vec;
 using core::Str, core::u8, core::usize;
@@ -138,6 +139,9 @@ static HashKind hash_of(Str name) {
     return name == "sha256" ? HashKind::sha256 : name == "sha384" ? HashKind::sha384 : HashKind::sha512;
 }
 
+// Without optimization, signatures take long.
+static constexpr usize threads = 4;
+
 static test::Case signing{"signing", [] {
     // RFC 6979, section A.2.5
     auto known = *crypto::SigningKey::from_secret(
@@ -153,11 +157,15 @@ static test::Case signing{"signing", [] {
               "022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8")));
 
     // The same signatures as OpenSSL
-    for (const auto& parts : lines_with({"signed"})) {
-        auto key = *crypto::SigningKey::from_secret(group_of(parts[1]), bytes(parts[3]));
-        const auto own = key.sign(hash_of(parts[2]), crypto::Digest(bytes(parts[4])));
-        test::check(crypto::is_same_secret(own.bytes(), bytes(parts[5])));
-    }
+    const auto lines = lines_with({"signed"});
+    thread::parallel(threads, [&](usize first) {
+        for (usize i = first; i < lines.size(); i += threads) {
+            const auto& parts = lines[i];
+            auto key = *crypto::SigningKey::from_secret(group_of(parts[1]), bytes(parts[3]));
+            const auto own = key.sign(hash_of(parts[2]), crypto::Digest(bytes(parts[4])));
+            test::check(crypto::is_same_secret(own.bytes(), bytes(parts[5])));
+        }
+    });
 
     for (const auto& parts : lines_with({"no-secret"}))
         test::check(!crypto::SigningKey::from_secret(group_of(parts[1]), bytes(parts[2])));
@@ -170,21 +178,26 @@ static test::Case signing{"signing", [] {
 static test::Case many_signatures{"signing: many", [] {
     for (Group group : {Group::p256, Group::p384}) {
         const usize size = group == Group::p256 ? 32 : 48;
-        usize shortest = 1000;
-        for (u8 i = 1; i <= 40; i++) {
-            Vec<u8> secret = Vec<u8>::filled(size, 0);
-            secret[size - 1] = i;  // the smallest keys
-            if (i % 2)
-                secret[i % (size - 1)] = i;
-            auto key = *crypto::SigningKey::from_secret(group, secret);
-            for (HashKind kind : {HashKind::sha256, HashKind::sha384, HashKind::sha512}) {
-                const auto digest = crypto::hash(kind, secret);
-                const auto signature = key.sign(kind, digest);
-                test::check(crypto::verify_ecdsa(group, key.public_key(), digest, signature.bytes()));
-                shortest = core::min(shortest, signature.bytes().size());
+        usize shortest[threads];  // in each thread
+        thread::parallel(threads, [&](usize first) {
+            shortest[first] = 1000;
+            for (usize i = 1 + first; i <= 40; i += threads) {
+                Vec<u8> secret = Vec<u8>::filled(size, 0);
+                secret[size - 1] = static_cast<u8>(i);  // the smallest keys
+                if (i % 2)
+                    secret[i % (size - 1)] = static_cast<u8>(i);
+                auto key = *crypto::SigningKey::from_secret(group, secret);
+                for (HashKind kind : {HashKind::sha256, HashKind::sha384, HashKind::sha512}) {
+                    const auto digest = crypto::hash(kind, secret);
+                    const auto signature = key.sign(kind, digest);
+                    test::check(crypto::verify_ecdsa(group, key.public_key(), digest, signature.bytes()));
+                    shortest[first] = core::min(shortest[first], signature.bytes().size());
+                }
             }
-        }
-        test::check(shortest < 2 * size + 7);  // some numbers begin with a zero
+        });
+        for (usize i = 1; i < threads; i++)
+            shortest[0] = core::min(shortest[0], shortest[i]);
+        test::check(shortest[0] < 2 * size + 7);  // some numbers begin with a zero
         // The largest hash is more than the order of the curve.
         auto key = *crypto::SigningKey::from_secret(group, Vec<u8>::filled(size, 7));
         for (u8 byte : {u8(0), u8(0xff)}) {

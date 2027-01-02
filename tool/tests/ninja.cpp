@@ -37,6 +37,20 @@ static test::Case file{"generate_ninja", [] {
     test::check(contains("build build/debug/a: run ", bo));
     test::check(contains(" -O0 -g "));
 
+    // Shared results are somewhere else, and are only used if they are there.
+    plan.units[0].place = String("/w/b/build/debug/obj");
+    plan.units[0].path_flags = strings({"-DP"});
+    text = generate_ninja(plan, toolchain);
+    test::check(contains("build /w/b/build/debug/obj/b/lib-1.o | /w/b/build/debug/obj/b/lib-1.pcm: run"));
+    test::check(contains(" -DP "));
+    plan.units[0].is_done = true;
+    text = generate_ninja(plan, toolchain);
+    test::check(!contains("build /w/b/"));
+    test::check(contains("-fmodule-file=b=/w/b/build/debug/obj/b/lib-1.pcm "));
+    test::check(contains("build build/debug/a: run /w/b/build/debug/obj/b/lib-1.o "));
+    plan.units[0].place = String();
+    plan.units[0].is_done = false;
+
     toolchain.clang = String("/my 'own'/$c");
     test::check(text::contains(generate_ninja(plan, toolchain),
                                "  command = '/my '\\''own'\\''/$$c' @$out.rsp\n"));

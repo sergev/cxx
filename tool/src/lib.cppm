@@ -13,6 +13,7 @@ export import :contents;
 export import :repository;
 export import :lock;
 export import :select;
+export import :shared;
 export import :package;
 export import :workspace;
 export import :fetch;

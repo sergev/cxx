@@ -20,21 +20,30 @@ static String feature_flag(Str name) {
     return flag;
 }
 
+static bool is_library(SourceKind kind) {
+    return kind == SourceKind::library || kind == SourceKind::partition ||
+           kind == SourceKind::implementation;
+}
+
 Vec<Unit> list_units(const Vec<Package>& packages) {
     Str root = packages.last()->directory;
     Vec<Unit> units;
     for (auto [i, package] : algo::enumerate(packages)) {
         // Messages of the compiler have these paths. From a project to ~/.cxx, a relative one would be
         // long, and in a template the compiler even puts the absolute path of the project before it.
-        String directory = package.label.is_empty() ? fs::relative_path(root, package.directory)
-                                                    : package.directory.clone();
+        // The library files of a workspace member need the same path in every project.
+        String relative = package.label.is_empty() ? fs::relative_path(root, package.directory)
+                                                   : package.directory.clone();
         for (const Source& source : package.sources) {
             if (source.kind == SourceKind::program && i != packages.size() - 1)
                 continue;
             Unit unit{.package = i, .kind = source.kind};
+            bool is_shared = package.is_member && is_library(source.kind);
+            Str directory = is_shared ? package.directory : relative;
             unit.path = directory == "." ? source.path.clone() : fs::join(directory, source.path);
-            unit.shown = package.label.is_empty() ? unit.path.clone()
-                                                  : fs::join(package.label, source.path);
+            unit.shown = i == packages.size() - 1                ? source.path.clone()
+                         : package.shown_name().is_empty() ? unit.path.clone()
+                                                           : fs::join(package.shown_name(), source.path);
             for (Str name : package.features)
                 if (name != "default")
                     unit.flags.push(feature_flag(name));
@@ -196,12 +205,50 @@ Result<Vec<Unit>> sort_units(Vec<Unit> units, Str directory) {
     return sorted;
 }
 
+void set_path_flags(const Vec<Package>& packages, Vec<Unit>& units) {
+    // The last option that matches wins, so that a package inside another one must come later.
+    auto order = algo::collect<Vec<usize>>(algo::numbers(packages.size()));
+    algo::sort_by_key(order, [&](usize i) -> Str { return packages[i].directory; });
+    auto add_names = [&](Vec<String>& flags, auto is_needed) {
+        for (usize i : order)
+            if (Str name = packages[i].shown_name(); !name.is_empty() && is_needed(i))
+                flags.push(fmt::format("-fmacro-prefix-map={}/={}/", packages[i].directory, name));
+    };
+    // In a template the places come from a compiled module, and then the compiler makes them
+    // absolute. So every file needs the flags for all packages.
+    Vec<String> general;
+    general.push(fmt::format("-fmacro-prefix-map={}/=", packages.last()->directory));
+    add_names(general, [](usize) { return true; });
+
+    Vec<Vec<bool>> used;  // the packages that each file needs
+    for (Unit& unit : units) {
+        auto needed = Vec<bool>::filled(packages.size(), false);
+        needed[unit.package] = true;
+        unit.is_portable = packages[unit.package].is_member && is_library(unit.kind);
+        for (usize dependency : unit.dependencies) {
+            unit.is_portable &= units[dependency].is_portable;
+            for (usize i = 0; i < packages.size(); i++)
+                needed[i] |= used[dependency][i];
+        }
+        if (unit.is_portable) {
+            // Nothing here may depend on the project. The compiler would write down where it runs.
+            unit.path_flags.push(String("-fdebug-compilation-dir=/"));
+            add_names(unit.path_flags, [&](usize i) { return needed[i]; });
+        } else {
+            unit.path_flags = general.clone();
+        }
+        used.push(core::move(needed));
+    }
+}
+
 void name_results(const Vec<Package>& packages, Vec<Unit>& units, Str compiler) {
     Vec<String> keys;
     for (Unit& unit : units) {
         // The path is part of the result too: in messages and in debug information.
         crypto::Hasher hasher;
         hasher.add(compiler).add("\n").add(unit.path).add("\n").add(unit.hash);
+        for (Str flag : unit.path_flags)
+            hasher.add("\n").add(flag);
         for (usize dependency : unit.dependencies)
             hasher.add("\n").add(keys[dependency]);
         keys.push(hex_of(hasher.finish()));

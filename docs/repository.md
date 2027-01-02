@@ -19,6 +19,9 @@ ideas; this file has the details.
 The environment variable `CXX_HOME` replaces `~/.cxx`. Everything except `config.toml`,
 `repo/` and `bin/` can be deleted at any time; `cxx` gets it again when it is needed.
 
+Libraries are here only as source. Their compiled files are in the directory `build` of each
+project.
+
 `config.toml` has one setting, the absolute path of a local repository, or the address of a
 [remote one](#remote-repositories):
 
@@ -342,6 +345,9 @@ The paths are relative to the file, or absolute. So a project elsewhere can use 
 library packages by listing their directory.
 
 While a build uses a member, `cxx.lock` is not changed.
+
+The library files of a member are compiled into its own directory `build`, once for all projects
+that use it. [tool.md](tool.md#shared-results) has the details.
 
 ## Versions of the library
 

@@ -37,10 +37,13 @@ esac
 # Both print one line for each source file: its path, the module that it defines or "-", and its
 # imports.
 from_scan() {
-    awk -F '"' '/"provides"/ {
+    awk -F '"' -v root="$(cd .. && pwd -P)/" '/"provides"/ {
         line = $2 " " ($10 == "" ? "-" : $10)
         for (i = 14; i < NF; i += 2)
             line = line " " $i
+        # Library files have absolute paths.
+        if (index(line, root) == 1)
+            line = "../" substr(line, length(root) + 1)
         print line
     }' build/release/scan.json
 }

@@ -6,6 +6,7 @@ import random;
 import sys;
 import test;
 import text;
+import thread;
 import tls;
 import x509;
 
@@ -102,6 +103,7 @@ static test::Case errors{"errors", [] {
 // Random records that look right from the outside
 static test::Case garbage{"random answers", [] {
     random::Generator generator(1);
+    Vec<Vec<u8>> answers;
     for (int i = 0; i < 2000; i++) {
         Vec<u8> answer;
         for (usize records = generator.below(4) + 1; records > 0; records--) {
@@ -117,7 +119,14 @@ static test::Case garbage{"random answers", [] {
                     answer[start + k] = header[k];
             }
         }
-        Recorder recorder;
-        connect(answer, recorder);
+        answers.push(core::move(answer));
     }
+    // Without optimization this takes seconds.
+    constexpr usize threads = 4;
+    thread::parallel(threads, [&](usize first) {
+        for (usize i = first; i < answers.size(); i += threads) {
+            Recorder recorder;
+            connect(answers[i], recorder);
+        }
+    });
 }};

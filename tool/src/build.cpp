@@ -4,6 +4,7 @@ import core;
 import collections;
 import crypto;
 import algo;
+import env;
 import fmt;
 import fs;
 import json;
@@ -102,38 +103,41 @@ static Result<void> scan_units(const Toolchain& toolchain, Str directory, Str bu
     return cache.save();
 }
 
-// Removes results of earlier builds that this one does not use.
-static Result<void> remove_old_results(Str directory, const Plan& plan) {
+// Removes results of earlier builds that this one does not use. Leaves those of the package `shared`
+// alone: other projects may use them. Also leaves those of other examples, which have the same
+// directory, so that they need not be compiled again after each other.
+static Result<void> remove_old_results(Str directory, const Plan& plan, Str shared,
+                                       const BuildOptions& options) {
+    Vec<String> others;
+    if (!options.goal.example.is_empty()) {
+        auto entries = os::list_directory(fs::join(directory, "examples"));
+        if (!entries)
+            return entries.error();
+        for (const fs::Entry& entry : *entries)
+            if (Str name = fs::stem(entry.name); name != options.goal.example)
+                others.emplace(name);
+    }
     Set<Str> used;
     for (const Unit& unit : plan.units)
-        used.insert(unit.result);
+        if (unit.place.is_empty())
+            used.insert(unit.result);
     String results = fmt::format("{}/{}/obj", directory, plan.directory);
     auto files = os::list_files(results);
     if (!files)
         return files.error();
     for (Str file : *files) {
+        if (!shared.is_empty() && text::starts_with(file, text::concat(shared, "/")))
+            continue;
+        // "<package>/<name>-<hash>"
+        auto end = text::last_position_of(file, "-");
+        if (end && algo::contains(others, fs::file_name(file.slice(0, *end))))
+            continue;
         auto point = text::last_position_of(file, ".");
         if (!used.contains(file.slice(0, point.value_or(file.size()))))
             if (auto r = os::remove_file(fs::join(results, file)); !r)
                 return r;
     }
     return {};
-}
-
-// Makes the places that panics report short, and the same on every machine. In a template they
-// come from a compiled module, and then the compiler makes them absolute. So every file needs
-// the flags for all packages. The last one that matches wins. Packages with a label have absolute
-// paths; see `list_units`.
-static Vec<String> path_flags(const Vec<Package>& packages) {
-    Str root = packages.last()->directory;
-    Vec<String> flags;
-    flags.push(fmt::format("-fmacro-prefix-map={}/=", root));
-    for (const Package& package : packages) {
-        if (package.label.is_empty())
-            continue;
-        flags.push(fmt::format("-fmacro-prefix-map={}/={}/", package.directory, package.label));
-    }
-    return flags;
 }
 
 // For editors. One file for all kinds of builds, where clangd looks for it.
@@ -150,6 +154,17 @@ static Result<void> write_database(Str directory, const Plan& plan, const Toolch
     return os::write_file(file, text);
 }
 
+static String add_sanitizers(String name, const BuildOptions& options) {
+    for (Str sanitizer : options.sanitizers)
+        fmt::append(name, "-{}", sanitizer);
+    return name;
+}
+
+// For programs, and for the library files of workspace members.
+static String program_directory(const BuildOptions& options) {
+    return add_sanitizers(String(options.release ? Str("build/release") : Str("build/debug")), options);
+}
+
 // Tests and examples have their own directories: each build removes the results that it does not
 // use.
 static String directory_name(const BuildOptions& options) {
@@ -157,12 +172,10 @@ static String directory_name(const BuildOptions& options) {
                : options.goal.tests               ? Str("test")
                : !options.goal.example.is_empty() ? Str("example")
                                                   : Str();
-    String name = kind.is_empty() ? String(options.release ? Str("build/release") : Str("build/debug"))
-                                  : fmt::format("build/{}{}", kind,
-                                                options.release ? Str("-release") : Str());
-    for (Str sanitizer : options.sanitizers)
-        fmt::append(name, "-{}", sanitizer);
-    return name;
+    if (kind.is_empty())
+        return program_directory(options);
+    return add_sanitizers(fmt::format("build/{}{}", kind, options.release ? Str("-release") : Str()),
+                          options);
 }
 
 static Result<void> check_sanitizers(const Vec<String>& sanitizers, const Vec<Package>& packages) {
@@ -198,8 +211,10 @@ Result<String> build(Str directory, const BuildOptions& options) {
     if (auto r = os::make_directories(fs::join(directory, plan.directory)); !r)
         return r.error();
     // Until the end of this function. Whoever started another build gets the same results later.
-    auto lock = os::lock_file(fs::join(fs::join(directory, plan.directory), ".lock"), plan.directory);
-    if (!lock)
+    Vec<fs::File> own_lock;
+    if (auto lock = os::lock_file(fs::join(fs::join(directory, plan.directory), ".lock"), plan.directory); lock)
+        own_lock.push(*core::move(lock));
+    else
         return lock.error();
     if (options.goal.check)
         plan.only_checks = true;
@@ -229,12 +244,29 @@ Result<String> build(Str directory, const BuildOptions& options) {
     if (!sorted)
         return sorted.error();
     plan.units = *core::move(sorted);
-    plan.flags = path_flags(*packages);
     plan.link_flags = sanitizer_flags(options.sanitizers);
-    plan.flags.append(plan.link_flags);
+    plan.flags = plan.link_flags.clone();
+    set_path_flags(*packages, plan.units);
     String compiler = text::concat(toolchain->version, "\n", text::join(plan.flags, "\n"), "\n",
                                    text::join(toolchain->compile_flags(plan.profile), "\n"));
+    // The compiler looks at it too.
+    if (auto target = env::variable("MACOSX_DEPLOYMENT_TARGET"); target && os::is_macos)
+        fmt::append(compiler, "\n{}", *target);
     name_results(*packages, plan.units, compiler);
+
+    String shared_directory = program_directory(options);
+    SharedResults shared(*packages, plan.units, shared_directory);
+    // Whether other projects find results in the directory of this build.
+    bool has_shared = main_package.is_member && plan.directory == shared_directory;
+    if (!options.goal.check)
+        shared.find();
+    if (!shared.are_ready()) {
+        // All locks are taken in the same order, also this one.
+        if (has_shared)
+            own_lock.clear();
+        if (auto r = shared.lock(has_shared ? plan.directory.as_str() : Str()); !r)
+            return r.error();
+    }
 
     String ninja_file = fs::join(plan.directory, "build.ninja");
     if (auto r = os::write_file(fs::join(directory, ninja_file), generate_ninja(plan, *toolchain)); !r)
@@ -248,9 +280,12 @@ Result<String> build(Str directory, const BuildOptions& options) {
                           options.quiet ? os::Stdout::to_stderr : os::Stdout::inherit);
     if (!status)
         return status.error();
+    if (auto r = shared.finish(); !r)
+        return r.error();
     // After a failure the old results stay, and the editor can use them.
     if (*status == 0)
-        if (auto r = remove_old_results(directory, plan); !r)
+        if (auto r = remove_old_results(directory, plan, has_shared ? manifest.name.as_str() : Str(), options);
+            !r)
             return r.error();
     if (options.sanitizers.is_empty())
         if (auto r = write_database(directory, plan, *toolchain); !r)
