@@ -36,15 +36,16 @@ The Command Line Tools (`xcode-select --install`) are also needed, for the SDK.
 **Debian and Ubuntu.** Use the packages from [apt.llvm.org](https://apt.llvm.org):
 
 ```
-sudo apt install wget gnupg lsb-release g++
+sudo apt install wget gnupg lsb-release
 wget https://apt.llvm.org/llvm.sh
 sudo bash llvm.sh 23
 sudo apt install clang-tools-23 ninja-build
 ```
 
 `clang-scan-deps` is in `clang-tools-23`. The programs have a version suffix, such as
-`clang++-23`. `g++` provides the C library and the C++ library for building the tool
-itself. These steps were tried on Debian 13.
+`clang++-23`. On Ubuntu 24.04, `llvm.sh` also needs the package `software-properties-common`.
+CI follows these steps on empty machines with Debian 13 and Ubuntu 24.04; see
+[start.md](start.md).
 
 Ubuntu 26.04 has Clang 21 in its own packages, which is enough:
 

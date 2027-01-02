@@ -26,7 +26,14 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 TEXT = ROOT / "docs/start.md"
-SYSTEM = {"Darwin": "macOS", "Linux": "Debian and Ubuntu"}[os.uname().sysname]
+
+
+def system():
+    """The title of the section about this system."""
+    if os.uname().sysname == "Darwin":
+        return "macOS"
+    release = pathlib.Path("/etc/os-release").read_text()
+    return {"debian": "Debian", "ubuntu": "Ubuntu"}[re.search(r"^ID=(\w+)", release, re.M)[1]]
 
 
 class Block:
@@ -119,7 +126,7 @@ def main():
             (home / "bin/cxx").symlink_to(tool)
             reader.environment["PATH"] = f"{home}/bin:{reader.environment['PATH']}"
         for block in read_blocks():
-            if block.section == "Install Clang and Ninja" and (mode != "--install" or block.subsection != SYSTEM):
+            if block.section == "Install Clang and Ninja" and (mode != "--install" or block.subsection != system()):
                 continue
             if block.section == "Install `cxx`" and not mode:
                 continue

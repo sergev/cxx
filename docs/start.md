@@ -16,11 +16,21 @@ also installs the Command Line Tools of Apple. Apple's own Clang is not enough.
 brew install llvm ninja
 ```
 
-### Debian and Ubuntu
+### Debian
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y wget curl gnupg lsb-release
+wget https://apt.llvm.org/llvm.sh
+sudo bash llvm.sh 23
+sudo apt-get install -y clang-tools-23 ninja-build
+```
+
+### Ubuntu
+
+```sh
+sudo apt-get update
+sudo apt-get install -y wget curl gnupg lsb-release software-properties-common
 wget https://apt.llvm.org/llvm.sh
 sudo bash llvm.sh 23
 sudo apt-get install -y clang-tools-23 ninja-build
