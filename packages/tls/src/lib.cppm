@@ -14,8 +14,8 @@
 // have its own certificate, which is added to the roots.
 //
 // Supported are the ciphers ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM, with a new key for every
-// connection, which is agreed upon with X25519, P-256 or P-384. Not supported: servers, certificates
-// for clients, and continuing an earlier connection.
+// connection, which is agreed upon with X25519MLKEM768, X25519, P-256 or P-384. Not supported:
+// servers, certificates for clients, and continuing an earlier connection.
 //
 // This is an altered version of parts of Mbed TLS and not the original; see LICENSE.
 export module tls;

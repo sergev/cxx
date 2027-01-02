@@ -215,10 +215,10 @@ def seeds():
     for number, (kind, key, exponent, digest, signature) in enumerate(re.findall(r"(?:good|bad) (\w+) \w+ (\w+) ([\w-]+) (\w+) (\w+)", text)):
         key, exponent = bytes.fromhex(key), bytes.fromhex(exponent.replace("-", "000000"))
         if len(exponent) == 3 and len(digest) in sizes:
-            yield "crypto", f"{kind}-{number}", (bytes([kinds.index(kind) + 7 * sizes[len(digest)]]) + n16(len(key)) + key + exponent +
+            yield "crypto", f"{kind}-{number}", (bytes([kinds.index(kind) + 8 * sizes[len(digest)]]) + n16(len(key)) + key + exponent +
                                                  bytes.fromhex(digest) + bytes.fromhex(signature))
-    for number, (group, secret, other) in enumerate(re.findall(r"(x25519|p256|p384) ([0-9a-f]{64,96}) ([0-9a-f]{64,194}) ", text)):
-        yield "crypto", f"{group}-{number}", bytes([4 + ["x25519", "p256", "p384"].index(group)]) + bytes.fromhex(secret) + bytes.fromhex(other)
+    for number, (group, secret, other) in enumerate(re.findall(r"(x25519|p256|p384|x25519_mlkem768) ([0-9a-f]{64,192}) ([0-9a-f]{64,2240}) ", text)):
+        yield "crypto", f"{group}-{number}", bytes([4 + ["x25519", "p256", "p384", "x25519_mlkem768"].index(group)]) + bytes.fromhex(secret) + bytes.fromhex(other)
     for method in zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED:
         for number, files in enumerate([[("cxx.toml", b"x")], [("", b""), ("src/", b""), ("src/lib.cppm", b"hello " * 20), ("a/b/c", b"")]]):
             yield "archive", f"{method}-{number}", archive_seed(method, files)

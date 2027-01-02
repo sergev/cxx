@@ -150,6 +150,7 @@ Version Client::version() const {
     return state_->outcome.suite->is_13 ? Version::tls_1_3 : Version::tls_1_2;
 }
 crypto::CipherKind Client::cipher() const { return state_->outcome.suite->cipher; }
+crypto::Group Client::group() const { return state_->outcome.group; }
 Str Client::protocol() const { return state_->outcome.protocol; }
 
 }  // namespace tls

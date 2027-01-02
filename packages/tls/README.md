@@ -56,7 +56,10 @@ int show_page() {
 
 - **The server must always prove who it is.** Nothing can turn this off. A server for tests can have
   its own certificate, which is added to the roots.
-- Ciphers: ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM. Key exchange: X25519, P-256 and P-384.
+- Ciphers: ChaCha20-Poly1305, AES-128-GCM and AES-256-GCM. Key exchange: X25519MLKEM768, X25519,
+  P-256 and P-384.
+- With TLS 1.3 and X25519MLKEM768, what is sent today stays secret even if somebody keeps it until
+  there are large quantum computers. Many large servers support it.
 - **Not supported:** servers, certificates for clients, and continuing an earlier connection.
 
 ## `Client`
@@ -72,7 +75,7 @@ An `io::Reader` and an `io::Writer`, so everything from [`io`](../io/README.md) 
 | `c.flush()` | |
 | `c.finish_writing()` | Tells the server that no more data will come. Reading is still possible |
 | `c.problem()` | An `Option` with what was wrong, more precise than the `io::Error` |
-| `c.version()`, `c.cipher()` | What both have agreed on |
+| `c.version()`, `c.cipher()`, `c.group()` | What both have agreed on. The group is how they made the key |
 | `c.protocol()` | What the server has chosen from the `protocols`, or `""` |
 
 `source` and `target` are usually the same `TcpStream`. They must live longer, and must not be used

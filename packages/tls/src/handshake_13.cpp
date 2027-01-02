@@ -17,9 +17,10 @@ tls::Result<void> Handshake::retry(const ServerHello& hello, const Received& mes
         const NamedGroup* group = find_number(groups, input.u16_());
         if (!input.is_complete())
             return bad_message();
-        if (!group || group->group == key_pair_->group())
+        if (!group || find_key(group->group))
             return illegal("the server wants to start again with a wrong group");
-        key_pair_ = crypto::KeyPair::create(group->group);
+        key_pairs_.clear();
+        key_pairs_.push(crypto::KeyPair::create(group->group));
     }
     if (hello.cookie)
         cookie_.append(*hello.cookie);
@@ -56,9 +57,11 @@ tls::Result<void> Handshake::run_13(const ServerHello& hello) {
     const auto server_key = share.block(2);
     if (!share.is_complete())
         return bad_message();
-    if (!group || group->group != key_pair_->group())
+    const auto* key = group ? find_key(group->group) : nullptr;
+    if (!key)
         return illegal("the server has sent a key of another group");
-    const auto shared = key_pair_->agree(server_key);
+    outcome_.group = group->group;
+    const auto shared = key->agree(server_key);
     if (!shared)
         return illegal("the server has sent a wrong key");
     const Digest handshake_secret =

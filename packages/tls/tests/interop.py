@@ -143,21 +143,22 @@ tests = {}
 names_13 = {"TLS_CHACHA20_POLY1305_SHA256": "ChaCha20-Poly1305", "TLS_AES_128_GCM_SHA256": "AES-128-GCM",
             "TLS_AES_256_GCM_SHA384": "AES-256-GCM"}
 names_12 = {"CHACHA20-POLY1305": "ChaCha20-Poly1305", "AES128-GCM-SHA256": "AES-128-GCM", "AES256-GCM-SHA384": "AES-256-GCM"}
-for group in "X25519", "P-256", "P-384":
+for group in "X25519MLKEM768", "X25519", "P-256", "P-384":
     for suite, name in names_13.items():
         tests[f"openssl 1.3 {group} {name}"] = with_openssl(["-tls1_3", "-groups", group, "-ciphersuites", suite],
-                                                            succeeds("TLS 1.3", name))
-    for suite, name in names_12.items():
+                                                            succeeds("TLS 1.3", name, f" {group},"))
+    for suite, name in names_12.items() if group != "X25519MLKEM768" else ():
         for key, kind in ("p256", "ECDSA"), ("rsa2048", "RSA"):
             tests[f"openssl 1.2 {group} {name} {kind}"] = with_openssl(
-                ["-tls1_2", "-groups", group, "-cipher", f"ECDHE-{kind}-{suite}"], succeeds("TLS 1.2", name), key)
+                ["-tls1_2", "-groups", group, "-cipher", f"ECDHE-{kind}-{suite}"], succeeds("TLS 1.2", name, f" {group},"), key)
 # The server takes our first choice, which depends on the processor.
 if platform.system() == "Darwin":
     has_aes = platform.machine() == "arm64" or b" AES " in subprocess.run(["sysctl", "-n", "machdep.cpu.features"], stdout=subprocess.PIPE).stdout + b" "
 else:
     has_aes = " aes " in pathlib.Path("/proc/cpuinfo").read_text().replace("\n", " ")
 for version in "-tls1_3", "-tls1_2":
-    tests[f"openssl {version} first choice"] = with_openssl([version], succeeds("AES-128-GCM" if has_aes else "ChaCha20-Poly1305"))
+    tests[f"openssl {version} first choice"] = with_openssl([version], succeeds(
+        "AES-128-GCM" if has_aes else "ChaCha20-Poly1305", "X25519MLKEM768" if version == "-tls1_3" else "X25519,"))
 for version in "-tls1_3", "-tls1_2":
     for key in "p256", "p384", "rsa2048", "rsa4096":
         tests[f"openssl {version} {key}"] = with_openssl([version], succeeds(), key)
@@ -396,13 +397,13 @@ class Server:
             self.hello()
             assert self.extensions[44] == block(2, b"a cookie")
         share = self.extensions[51]
-        assert share[2:6] == n16(29) + n16(32) and len(share) == 38
+        assert share[2:6] == n16(4588) + n16(1216) and share[1222:1226] == n16(29) + n16(32) and len(share) == 1258
         secret = os.urandom(32)
         own = self.change("share", x25519(secret, (9).to_bytes(32, "little")))
         self.send("hello", self.server_hello("hello", os.urandom(32), 0x1303, [(43, n16(0x0304)), (51, n16(29) + block(2, own))]))
         zeros, nothing = bytes(32), sha(b"")
         derive = lambda key, label: expand_label(key, label, sha(self.transcript))
-        handshake = mac(expand_label(mac(zeros, zeros), b"derived", nothing), x25519(secret, share[6:]))
+        handshake = mac(expand_label(mac(zeros, zeros), b"derived", nothing), x25519(secret, share[1226:]))
         client, server = derive(handshake, b"c hs traffic"), derive(handshake, b"s hs traffic")
         if self.change("encryption", True):
             self.writing = Direction(secret=server)
@@ -627,6 +628,7 @@ only_13 = {
     "retry twice": (fails("twice"), {"with retry": True, "before hello": lambda s: s.record(22, s.server_hello("x", sha(b"HelloRetryRequest"), 0x1303, [(43, n16(0x0304)), (44, block(2, b"x"))]))}),
     "retry without a change": (fails("without a change"), {"with retry": True, "retry extensions": [(43, n16(0x0304))]}),
     "retry with the same group": (fails("wrong group"), {"with retry": True, "retry extensions": [(43, n16(0x0304)), (51, n16(29))]}),
+    "retry with the other group": (fails("wrong group"), {"with retry": True, "retry extensions": [(43, n16(0x0304)), (51, n16(4588))]}),
     "retry with an unknown group": (fails("wrong group"), {"with retry": True, "retry extensions": [(43, n16(0x0304)), (51, n16(30))]}),
     "retry with an empty cookie": (fails("wrong cookie"), {"with retry": True, "retry extensions": [(43, n16(0x0304)), (44, block(2))]}),
     "retry with TLS 1.2": (fails("changed the version"), {"with retry": True, "retry extensions": [], "retry suite": 0xCCA9}),
@@ -638,6 +640,10 @@ only_13 = {
     "cipher of 1.2": (fails("cipher that was not offered"), {"hello suite": 0xCCA9}),
     "no share": (fails("no key"), {"hello extensions": lambda old: old[:1]}),
     "other group": (fails("another group"), {"hello extensions": lambda old: [old[0], (51, n16(23) + block(2, bytes(65)))]}),
+    "mlkem: another secret": (fails(changed), {"hello extensions": lambda old: [old[0], (51, n16(4588) + block(2, bytes(1088), b"\x09" * 32))]}),
+    "mlkem: short": (fails("wrong key"), {"hello extensions": lambda old: [old[0], (51, n16(4588) + block(2, bytes(1087), b"\x09" * 32))]}),
+    "mlkem: a key and no answer": (fails("wrong key"), {"hello extensions": lambda old: [old[0], (51, n16(4588) + block(2, b"\x09" * 1216))]}),
+    "mlkem: zero share": (fails("wrong key"), {"hello extensions": lambda old: [old[0], (51, n16(4588) + block(2, os.urandom(1088), bytes(32)))]}),
     "other session": (fails("another message"), {"hello session": bytes(32)}),
     "no session": (fails("another message"), {"hello session": b""}),
     "extension of 1.2": (fails("mixes"), {"hello extensions": add((23, b""))}),
@@ -697,6 +703,7 @@ only_12 = {
     "name with data": (fails("wrong form"), {"hello extensions": add((0, b"x"))}),
     "name for an address": (fails("was not asked"), {**address, "hello extensions": add((0, b""))}),
     "other group": (fails("group that was not offered"), {"params": lambda old: b"\3" + n16(30) + old[3:]}),
+    "group of 1.3": (fails("group that was not offered"), {"params": lambda old: b"\3" + n16(4588) + old[3:]}),
     "explicit curve": (fails("group that was not offered"), {"params": lambda old: b"\1" + old[1:]}),
     "no exchange": (fails(unexpected), {"exchange": None}),
     "no done": (fails(unexpected), {"done": None, "before done": raw(20, b"\1")}),

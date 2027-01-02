@@ -224,7 +224,7 @@ extern "C" bool fuzz_accepts_signatures;
 // Checking signatures as it really is, and agreeing on a key.
 static void try_crypto(Span<const u8> data) {
     using crypto::Group, crypto::HashKind;
-    const usize choice = take_choice(data), hash = choice / 7 % 3;
+    const usize choice = take_choice(data), hash = choice / 8 % 3;
     const HashKind kind = hash == 0   ? HashKind::sha256
                           : hash == 1 ? HashKind::sha384
                                       : HashKind::sha512;
@@ -233,11 +233,12 @@ static void try_crypto(Span<const u8> data) {
         data = data.slice_from(result.size());
         return result;
     };
-    if (choice % 7 >= 4) {
-        const Group group = choice % 7 == 4   ? Group::x25519
-                            : choice % 7 == 5 ? Group::p256
-                                              : Group::p384;
-        const usize size = group == Group::x25519 ? 32 : group == Group::p256 ? 32 : 48;
+    if (choice % 8 >= 4) {
+        const Group group = choice % 8 == 4   ? Group::x25519
+                            : choice % 8 == 5 ? Group::p256
+                            : choice % 8 == 6 ? Group::p384
+                                              : Group::x25519_mlkem768;
+        const usize size = choice % 8 <= 5 ? 32 : choice % 8 == 6 ? 48 : 96;
         if (auto pair = crypto::KeyPair::from_secret(group, take(size)))
             (void)pair->agree(data);
         return;
@@ -246,7 +247,7 @@ static void try_crypto(Span<const u8> data) {
     const auto key = take(high << 8 | low), exponent = take(3);
     const crypto::Digest digest(take(hash == 0 ? 32 : hash == 1 ? 48 : 64));
     fuzz_accepts_signatures = false;
-    switch (choice % 7) {
+    switch (choice % 8) {
     case 0: (void)crypto::verify_ecdsa(Group::p256, key, digest, data); break;
     case 1: (void)crypto::verify_ecdsa(Group::p384, key, digest, data); break;
     case 2: (void)crypto::verify_rsa_pkcs1({key, exponent}, kind, digest, data); break;

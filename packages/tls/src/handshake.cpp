@@ -88,6 +88,13 @@ tls::Result<Messages::Received> Handshake::expect(Message type) {
     return message;
 }
 
+const crypto::KeyPair* Handshake::find_key(crypto::Group group) const {
+    for (const auto& key : key_pairs_)
+        if (key.group() == group)
+            return &key;
+    return nullptr;
+}
+
 // ClientHello: what we support, and our half of the key for TLS 1.3.
 tls::Result<void> Handshake::send_hello() {
     auto hello = Output::message(Message::client_hello, [&](Output& out) {
@@ -133,9 +140,10 @@ tls::Result<void> Handshake::send_hello() {
             out.extension(Extension::key_share, [&] {
                 out.block(2, [&] {
                     for (const NamedGroup& group : groups)
-                        if (group.group == key_pair_->group())
+                        if (const auto* key = find_key(group.group)) {
                             out.u16_(group.number);
-                    out.block(2, [&] { out.bytes(key_pair_->public_key()); });
+                            out.block(2, [&] { out.bytes(key->public_key()); });
+                        }
                 });
             });
             if (!cookie_.is_empty())
@@ -360,7 +368,9 @@ tls::Result<Outcome> Handshake::run() {
         return tls::Error(x509::ErrorKind::wrong_name);  // no name is so long
     sys::random_bytes(client_random_);
     sys::random_bytes(session_);
-    key_pair_ = crypto::KeyPair::create(crypto::Group::x25519);
+    for (const NamedGroup& group : groups)
+        if (group.is_first)
+            key_pairs_.push(crypto::KeyPair::create(group.group));
     if (auto r = send_hello(); !r)
         return r.error();
     for (;;) {

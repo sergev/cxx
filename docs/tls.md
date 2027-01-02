@@ -11,6 +11,7 @@ For people who work on `crypto`, `x509` and `tls`.
 | Package | From | New here |
 |---|---|---|
 | `crypto` | BearSSL 0.6 | SHA-2, HMAC, HKDF, how the parts are combined, and `engine.cpp` with the instructions of the processor |
+| `crypto`: `keccak.cpp`, `mlkem.cpp` | Written after FIPS 202 and FIPS 203 | Everything |
 | `x509` | Mbed TLS 4.3.0, commit `597f393055` | The search for another chain, name constraints |
 | `tls` | Mbed TLS 4.3.0, commit `597f393055` | The structure: one function for each version, which expects one message after the other |
 
@@ -25,6 +26,11 @@ For people who work on `crypto`, `x509` and `tls`.
   them. `hide` in `crypto/src/bits.cppm` stops the compiler from adding a jump.
 - **The fastest cipher comes first.** That is AES if the processor has instructions for it, and
   otherwise ChaCha20. The server makes the choice.
+- **Keys that quantum computers do not find.** Somebody could keep today's messages until there are
+  such computers. So TLS 1.3 first offers X25519MLKEM768, which is secret as long as one of its two
+  parts is. The first message also has a key for X25519, for servers that do not know it, and is then
+  about 1700 bytes long. Certificates are still signed in the old ways: forging those helps only
+  while the connection is made.
 - **Two ways for AES and SHA-256.** `engine.cpp` uses the instructions of the processor, whose time
   does not depend on the data. The code without them stays for other processors. Tests compare both,
   since most computers use only one.
@@ -54,8 +60,8 @@ certificates. These were known when the code was written:
 ## Reviews
 
 Somebody who knows cryptography has read the code and tried it with OpenSSL, in revision `6366caf`.
-Whether secrets always take the same time was not part of it, and `engine.cpp` is newer. All that
-was found is corrected:
+Whether secrets always take the same time was not part of it, and `engine.cpp`,
+`keccak.cpp` and `mlkem.cpp` are newer. All that was found is corrected:
 
 | Found | Test |
 |---|---|
@@ -68,6 +74,7 @@ was found is corrected:
 | What | Where |
 |---|---|
 | Known results, and signatures of OpenSSL | `packages/crypto/tests` |
+| ML-KEM against OpenSSL, also with wrong answers | `crypto`: "exchange" |
 | The same results with and without instructions | `crypto`: "cipher: the same with and without instructions", and all tests of hashes |
 | The same results as OpenSSL for 4 MiB | `bench/run.py crypto` |
 | 300 chains of certificates, good and bad | `packages/x509/tests` |

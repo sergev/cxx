@@ -50,6 +50,7 @@ private:
 // Everything that the connection needs later.
 struct Outcome {
     const Suite* suite = nullptr;
+    crypto::Group group = crypto::Group::x25519;
     String protocol;
 };
 
@@ -76,6 +77,8 @@ private:
     tls::Result<void> read_protocol(Span<const u8> data);
     tls::Result<void> read_certificates(Input& list, bool has_extensions);
     tls::Error refuse(x509::Error error);
+    // Our key for a group, or null if the server has got none.
+    const crypto::KeyPair* find_key(crypto::Group group) const;
     bool verify(const SignatureScheme& scheme, Span<const u8> data, Span<const u8> signature) const;
     tls::Error bad_message() {
         return records_.fail(Alert::decode_error, "a message of the server has a wrong form");
@@ -102,7 +105,7 @@ private:
     Outcome outcome_;
     Vec<u8> first_messages_;  // before the kind of hash is known
     Option<crypto::Hasher> hasher_;
-    Option<crypto::KeyPair> key_pair_;
+    Vec<crypto::KeyPair> key_pairs_;  // for different groups
     Vec<u8> cookie_;
     Vec<x509::Certificate> certificates_;
     u8 client_random_[32], server_random_[32], session_[32];

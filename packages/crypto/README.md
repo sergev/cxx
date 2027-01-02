@@ -137,15 +137,23 @@ false
 
 ## Key exchange
 
-Two sides agree on a secret, while everybody can listen. `Group` is `x25519`, which is the fastest,
-`p256` or `p384`.
+Two sides agree on a secret, while everybody can listen.
+
+| `Group` | |
+|---|---|
+| `x25519` | The fastest |
+| `p256`, `p384` | Curves of NIST, which every server knows |
+| `x25519_mlkem768` | X25519 together with ML-KEM-768. Quantum computers do not help against it, as far as known |
+
+With `x25519_mlkem768`, `agree` only works for the side that begins. The other side does not send a
+public key, but an answer to ours, and this package cannot make one.
 
 | Call | Result |
 |---|---|
 | `KeyPair::create(group)` | A new random number. Use each one only once |
 | `k.public_key()` | The bytes to send to the other side |
 | `k.agree(public_key)` | The secret of both, from what the other side has sent. Nothing if that is not valid |
-| `k.group()` | |
+| `k.group()`, `name(group)` | The group, and its name, such as "X25519" |
 | `KeyPair::from_secret(group, secret)` | With a known number, for tests |
 
 `agree` returns an `Option<KeyPair::Shared>`, which is a `Secret`. It is not evenly distributed, so

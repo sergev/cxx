@@ -69,6 +69,7 @@ Homebrew. Below 1 in the last column, this library is faster.
 - **SHA-512 and ChaCha20.** They use no special instructions. Few processors have those for SHA-512,
   and TLS needs it only for small data. ChaCha20 is used where AES has no instructions.
 
+A key for TLS takes 0.11 ms with X25519, and 0.19 ms with X25519MLKEM768, which is the first choice.
 Without the instructions, `crypto` needs 20 ms for SHA-256 and 26 ms for AES-128-GCM.
 
 ## A build of 200 files

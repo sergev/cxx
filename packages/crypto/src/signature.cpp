@@ -117,7 +117,7 @@ static core::Option<Span<const u8>> take_number(Span<const u8>& data) {
 }
 
 bool verify_ecdsa(Group group, Span<const u8> key, const Digest& digest, Span<const u8> signature) {
-    if (group == Group::x25519 || digest.size() == 0)
+    if ((group != Group::p256 && group != Group::p384) || digest.size() == 0)
         return false;
     const Curve& curve = group == Group::p256 ? curve_p256 : curve_p384;
     if (key.size() != curve.point_size())

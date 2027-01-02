@@ -2,7 +2,7 @@
 //
 //   client <host> <port> [<address> [lines]]
 //
-// Connects to the address, or else to the host. With "lines", it waits for an answer after each line. Shows the version and the cipher, or what is wrong,
+// Connects to the address, or else to the host. With "lines", it waits for an answer after each line. Shows the version, the cipher and the group, or what is wrong,
 // on standard error. Without arguments it does nothing.
 import core;
 import crypto;
@@ -45,8 +45,8 @@ int main() {
                                        {.roots = *roots, .protocols = protocols});
     if (!client)
         return fail(client.error().message());
-    io::eprintln("{}, {}, '{}'", tls::name(client->version()), crypto::name(client->cipher()),
-                 client->protocol());
+    io::eprintln("{}, {}, {}, '{}'", tls::name(client->version()), crypto::name(client->cipher()),
+                 crypto::name(client->group()), client->protocol());
 
     io::HandleReader input(sys::standard_input);
     io::HandleWriter output(sys::standard_output);

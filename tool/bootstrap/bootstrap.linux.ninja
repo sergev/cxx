@@ -124,7 +124,11 @@ build $o/cxx: link $
     $o/crypto-hmac.o $
     $o/crypto-integer.cpp.o $
     $o/crypto-integer.o $
+    $o/crypto-keccak.cpp.o $
+    $o/crypto-keccak.o $
     $o/crypto.o $
+    $o/crypto-mlkem.cpp.o $
+    $o/crypto-mlkem.o $
     $o/crypto-secret.o $
     $o/crypto-signature.cpp.o $
     $o/crypto-signature.o $

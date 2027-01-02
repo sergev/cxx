@@ -87,9 +87,17 @@ constexpr Suite suites[] = {
 struct NamedGroup {
     u16 number;
     crypto::Group group;
+    bool is_only_13 = false;
+    bool is_first = false;  // the first message has a key for it
 };
+// In the order in which we like them. X25519MLKEM768 is from draft-ietf-tls-ecdhe-mlkem. Nearly
+// all servers without it know X25519, so with keys for both, a second attempt is rare.
 constexpr NamedGroup groups[] = {
-    {29, crypto::Group::x25519}, {23, crypto::Group::p256}, {24, crypto::Group::p384}};
+    {4588, crypto::Group::x25519_mlkem768, true, true},
+    {29, crypto::Group::x25519, false, true},
+    {23, crypto::Group::p256},
+    {24, crypto::Group::p384},
+};
 
 struct SignatureScheme {
     u16 number;

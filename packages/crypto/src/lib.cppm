@@ -15,13 +15,15 @@
 // out with a clock. Functions that only handle public data, such as checking a signature, do not
 // promise this. Signing is not supported.
 //
-// The algorithms are those of BearSSL by Thomas Pornin. This is an altered version and not the
+// Most algorithms are those of BearSSL by Thomas Pornin. This is an altered version and not the
 // original; see LICENSE.
 export module crypto;
 
 import :bits;
 import :integer;
 import :curve;
+import :keccak;
+import :mlkem;
 export import :secret;
 export import :engine;
 export import :hash;

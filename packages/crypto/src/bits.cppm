@@ -4,7 +4,8 @@ export module crypto:bits;
 
 import core;
 
-using core::i128, core::i32, core::Span, core::u128, core::u32, core::u64, core::u8, core::usize;
+using core::i128, core::i32, core::Span, core::u128, core::u16, core::u32;
+using core::u64, core::u8, core::usize;
 
 inline u32 load_le32(const u8* p) {
     return u32(p[0]) | u32(p[1]) << 8 | u32(p[2]) << 16 | u32(p[3]) << 24;

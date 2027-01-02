@@ -47,7 +47,7 @@ tls::Result<void> Handshake::run_12(const ServerHello& hello) {
         const auto signature = input.block(2);
         if (!input.is_complete())
             return bad_message();
-        if (kind != 3 || !group)
+        if (kind != 3 || !group || group->is_only_13)
             return illegal("the server has chosen a group that was not offered");
         if (!scheme)
             return illegal("the server has signed in a way that was not offered");
@@ -58,12 +58,14 @@ tls::Result<void> Handshake::run_12(const ServerHello& hello) {
             return records_.fail(Alert::decrypt_error,
                                  tls::Error(tls::ErrorKind::certificate,
                                             "the server does not have the key of its certificate"));
-        if (group->group != key_pair_->group())
-            key_pair_ = crypto::KeyPair::create(group->group);
+        if (!find_key(group->group))
+            key_pairs_.push(crypto::KeyPair::create(group->group));
+        outcome_.group = group->group;
         cookie_.clear();
         cookie_.append(server_key);
     }
-    const auto shared = key_pair_->agree(cookie_);
+    const crypto::KeyPair& key = *find_key(outcome_.group);
+    const auto shared = key.agree(cookie_);
     if (!shared)
         return illegal("the server has sent a wrong key");
     add_to_transcript(message->whole);
@@ -93,7 +95,7 @@ tls::Result<void> Handshake::run_12(const ServerHello& hello) {
             return r;
     if (auto r = send(Output::message(Message::client_key_exchange,
                                       [&](Output& out) {
-                                          out.block(1, [&] { out.bytes(key_pair_->public_key()); });
+                                          out.block(1, [&] { out.bytes(key.public_key()); });
                                       }));
         !r)
         return r;

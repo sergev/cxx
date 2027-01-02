@@ -58,6 +58,8 @@ public:
 
     Version version() const;
     crypto::CipherKind cipher() const;
+    // How both have agreed on the key. X25519MLKEM768 is safe from quantum computers too.
+    crypto::Group group() const;
     // What the server has chosen from Options::protocols, or "".
     Str protocol() const;
 

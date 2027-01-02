@@ -21,7 +21,10 @@ static Vec<u8> bytes(Str hex) {
 }
 
 static Group group_of(Str name) {
-    return name == "x25519" ? Group::x25519 : name == "p256" ? Group::p256 : Group::p384;
+    return name == "x25519" ? Group::x25519
+           : name == "p256" ? Group::p256
+           : name == "p384" ? Group::p384
+                            : Group::x25519_mlkem768;
 }
 
 static Vec<Vec<Str>> lines_with(std::initializer_list<Str> names) {
@@ -75,6 +78,33 @@ static test::Case exchange{"exchange", [] {
         test::check(!(a.public_key() == b.public_key()));
         test::check(a.agree(b.public_key())->bytes() == b.agree(a.public_key())->bytes());
     }
+}};
+
+static test::Case hybrid{"X25519MLKEM768: wrong answers", [] {
+    auto pair = KeyPair::create(Group::x25519_mlkem768);
+    test::equal(crypto::name(pair.group()), "X25519MLKEM768");
+    test::equal(pair.public_key().size(), 1216);
+    test::check(!(pair.public_key() == KeyPair::create(pair.group()).public_key()));
+    test::check(!pair.agree(pair.public_key()));  // this is not an answer
+    Vec<u8> answer = Vec<u8>::filled(1120, 9);
+    test::check(!pair.agree(answer.slice(0, 1119)));
+    // ML-KEM has no errors: a wrong answer gives a secret that only depends on it and the key.
+    auto shared = pair.agree(answer);
+    test::check(shared && shared->size() == 64);
+    test::check(crypto::is_same_secret(shared->bytes(), pair.agree(answer)->bytes()));
+    answer[0] ^= 1;
+    auto other = pair.agree(answer);
+    test::check(!(other->bytes().slice(0, 32) == shared->bytes().slice(0, 32)));
+    test::check(other->bytes().slice(32, 64) == shared->bytes().slice(32, 64));
+    // The part with X25519 is checked as usual.
+    for (usize i = 1088; i < 1120; i++)
+        answer[i] = 0;
+    test::check(!pair.agree(answer));
+
+    const Vec<u8> seed = Vec<u8>::filled(96, 1);
+    test::check(!KeyPair::from_secret(Group::x25519_mlkem768, seed.slice(0, 95)));
+    const auto digest = crypto::hash(HashKind::sha256, seed);
+    test::check(!crypto::verify_ecdsa(Group::x25519_mlkem768, pair.public_key(), digest, seed));
 }};
 
 // RFC 7748, section 5.2

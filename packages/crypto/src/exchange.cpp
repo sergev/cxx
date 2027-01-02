@@ -146,18 +146,35 @@ static void x25519(const u8* scalar, const u8* point, u8* result) {
 
 namespace crypto {
 
+static usize secret_size(Group group) {
+    switch (group) {
+    case Group::x25519:
+    case Group::p256: return 32;
+    case Group::p384: return 48;
+    case Group::x25519_mlkem768: return mlkem::seed_size + 32;
+    }
+    return 0;
+}
+
 static const Curve& curve_of(Group group) { return group == Group::p256 ? curve_p256 : curve_p384; }
 
 core::Option<KeyPair> KeyPair::from_secret(Group group, Span<const u8> secret) {
     KeyPair result;
     result.group_ = group;
-    if (secret.size() != (group == Group::p384 ? 48 : 32))
+    if (secret.size() != secret_size(group))
         return core::none;
     result.secret_.assign(secret);
+    const u8 generator[32] = {9};
     if (group == Group::x25519) {
-        const u8 generator[32] = {9};
         result.public_size_ = 32;
         x25519(secret.data(), generator, result.public_key_);
+        return result;
+    }
+    if (group == Group::x25519_mlkem768) {
+        result.public_size_ = mlkem::public_size + 32;
+        mlkem::make_public_key(secret.data(), result.public_key_);
+        x25519(secret.data() + mlkem::seed_size, generator,
+               result.public_key_ + mlkem::public_size);
         return result;
     }
     const Curve& curve = curve_of(group);
@@ -174,8 +191,8 @@ core::Option<KeyPair> KeyPair::from_secret(Group group, Span<const u8> secret) {
 }
 
 KeyPair KeyPair::create(Group group) {
-    Secret<48> secret;
-    Span<u8> bytes = secret.resize(group == Group::p384 ? 48 : 32);
+    Secret<96> secret;
+    Span<u8> bytes = secret.resize(secret_size(group));
     for (;;) {
         sys::random_bytes(bytes);
         if (auto result = from_secret(group, bytes))  // nearly always
@@ -183,15 +200,30 @@ KeyPair KeyPair::create(Group group) {
     }
 }
 
+// Some points make the result 0, whatever the secret is. Then this returns false.
+static bool agree_x25519(const u8* secret, const u8* public_key, u8* result) {
+    x25519(secret, public_key, result);
+    const u8 zeros[32] = {};
+    return !is_same_secret({result, 32}, zeros);
+}
+
 core::Option<KeyPair::Shared> KeyPair::agree(Span<const u8> public_key) const {
     Shared result;
+    const u8* const secret = secret_.bytes().data();
+    if (group_ == Group::x25519_mlkem768) {
+        if (public_key.size() != mlkem::answer_size + 32)
+            return core::none;
+        u8* const both = result.resize(mlkem::shared_size + 32).data();
+        mlkem::decrypt(secret, public_key_, public_key.data(), both);
+        if (!agree_x25519(secret + mlkem::seed_size, public_key.data() + mlkem::answer_size,
+                          both + mlkem::shared_size))
+            return core::none;
+        return result;
+    }
     if (public_key.size() != public_size_)
         return core::none;
     if (group_ == Group::x25519) {
-        x25519(secret_.bytes().data(), public_key.data(), result.resize(32).data());
-        // Some points make the result 0, whatever the secret is.
-        const u8 zeros[32] = {};
-        if (is_same_secret(result.bytes(), zeros))
+        if (!agree_x25519(secret, public_key.data(), result.resize(32).data()))
             return core::none;
         return result;
     }

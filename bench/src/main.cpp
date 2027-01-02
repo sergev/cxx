@@ -333,6 +333,22 @@ static void measure_crypto(Str directory) {
             return sum;
         });
     };
+    auto measure_exchange = [&](Str name, crypto::Group group, usize secret_size,
+                                usize answer_size) {
+        measure(name, [&] {
+            const auto secret = Vec<u8>::filled(secret_size, 1);
+            const auto answer = Vec<u8>::filled(answer_size, 9);
+            u64 sum = 0;
+            for (int i = 0; i < 100; i++) {
+                const auto pair = *crypto::KeyPair::from_secret(group, secret);
+                sum += first_bytes(pair.agree(answer)->bytes());
+            }
+            return sum;
+        });
+    };
+    measure_exchange("crypto: 100 keys with X25519", crypto::Group::x25519, 32, 32);
+    measure_exchange("crypto: 100 keys with X25519MLKEM768", crypto::Group::x25519_mlkem768, 96,
+                     1120);
     measure_hash("crypto: SHA-256", crypto::HashKind::sha256);
     measure_hash("crypto: SHA-256, portable", crypto::HashKind::sha256, Engine::portable);
     measure_hash("crypto: SHA-512", crypto::HashKind::sha512);

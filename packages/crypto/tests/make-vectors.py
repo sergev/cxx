@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Writes tests/vectors.cpp: signatures made by OpenSSL, and results of calculations in Python, which
-# has large numbers of its own. This includes cases that do not happen by chance.
+# has large numbers of its own. Needs OpenSSL 3.5. This includes cases that do not happen by chance.
 #
 #   packages/crypto/tests/make-vectors.py
 #
@@ -289,6 +289,34 @@ for u in [2, 9, 16, p - 2, p + 2, p + 3, p + 18, 2**255 + 9, 2**256 - 1, 2**252 
     add("exchange", "x25519", secret, u, x25519(secret, (9).to_bytes(32, "little")), x25519(secret, u))
 for u in 0, 1, p - 1, p, p + 1, 2**255, 2**255 + 1:  # points of a small group
     add("no-exchange", "x25519", u.to_bytes(32, "little"))
+
+# X25519MLKEM768. OpenSSL calculates ML-KEM, and the changed answers show what it gets from wrong ones.
+
+
+def file_with(data):
+    with open("answer", "wb") as file:
+        file.write(data)
+    return "answer"
+
+
+for i in range(6):
+    seed, secret, other = os.urandom(64), os.urandom(32), os.urandom(32)
+    openssl("genpkey", "-algorithm", "ML-KEM-768", "-pkeyopt", f"hexseed:{seed.hex()}", "-out", "kem.pem")
+    public = openssl("pkey", "-in", "kem.pem", "-pubout", "-outform", "DER")[-1184:] + x25519(secret, (9).to_bytes(32, "little"))
+    openssl("pkeyutl", "-encap", "-inkey", "kem.pem", "-secret", "shared", "-out", "answer")
+    with open("answer", "rb") as file:
+        answer = bytearray(file.read())
+    if i == 3:
+        answer[0] ^= 1
+    elif i == 4:
+        answer[-1] ^= 128
+    elif i == 5:
+        answer = bytearray(b"\xff" * 1088)
+    openssl("pkeyutl", "-decap", "-inkey", "kem.pem", "-in", file_with(answer), "-secret", "shared")
+    with open("shared", "rb") as file:
+        shared = file.read()
+    add("exchange", "x25519_mlkem768", seed + secret, bytes(answer) + x25519(other, (9).to_bytes(32, "little")), public,
+        shared + x25519(other, public[-32:]))
 
 # ChaCha20-Poly1305, also in the simplest way
 
