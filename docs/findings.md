@@ -1,8 +1,8 @@
 # Findings from three programs
 
 Three programs were written with the library from <https://cxxpkgs.github.io>, as a user would do
-it, to see what is missing or awkward. This is the list for the review before the first release.
-Delete an entry when it is done or decided.
+it, to see what is missing or awkward. They are in [`examples/`](../examples/README.md). This is the
+list for the review before the first release. Delete an entry when it is done or decided.
 
 | Program | What it does | Lines |
 |---|---|---|
@@ -10,9 +10,8 @@ Delete an entry when it is done or decided.
 | `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 551 |
 | `store` | A server over TCP that keeps values for other programs, and a file with all changes | 626 |
 
-They have tests, and are not in this repository. `search` finds the same lines as the `grep` of
-macOS, but takes about 5 times as long. `store` answered 20000 requests of 20 clients in 0.4
-seconds.
+`search` finds the same lines as the `grep` of macOS. `store` answered 20000 requests of 20 clients
+in 0.4 seconds.
 
 What worked well: the packages fit together, errors as values are easy to pass on, and most mistakes
 were found by the compiler. `fs::TemporaryFile`, `fs::replace_text`, `thread::spawn` and

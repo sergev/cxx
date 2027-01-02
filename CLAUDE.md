@@ -17,7 +17,7 @@ make test                             # everything below, in debug and release
 make update                           # write the file lists in tool/bootstrap again
 
 tool/tests/e2e.sh [filter]            # end-to-end tests whose function name contains the filter
-packages/test.sh [--release]          # unit tests and examples of packages/ and tool/
+packages/test.sh [--release]          # unit tests of packages/, tool/ and examples/
 packages/test.sh --sanitize address,undefined   # the same with sanitizers; docs/sanitizers.md
 packages/manuals.py [name...]         # the manuals: names, links, and their examples
 tool/tests/start.py                   # docs/start.md: its commands, files and output
@@ -61,7 +61,7 @@ lists, and stage 1 builds the final tool. So a mistake in a low package such as 
 tool that is needed to test it, and a new compiler flag must go into both `bootstrap.sh` and
 `tool/src/toolchain.cpp`. Packages that the tool uses cannot have features.
 
-**Packages find each other through `workspace.toml`** (in `packages/` and `tool/`), which replaces
+**Packages find each other through `workspace.toml`** (in `packages/`, `tool/` and `examples/`), which replaces
 published versions by local directories. Projects elsewhere get
 the published library from the web, unless `make publish` and `config.toml` give them this one.
 

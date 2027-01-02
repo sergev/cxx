@@ -1,0 +1,2 @@
+# The programs are always built with the library packages from this repository.
+directories = ["../packages"]

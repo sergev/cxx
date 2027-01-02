@@ -19,7 +19,7 @@ Start with what [docs/findings.md](docs/findings.md) and the first users miss mo
 - [ ] **E6** Signals and the size of the terminal, for interactive programs.
 - [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.
 
-**Done when** the three programs in `docs/findings.md` use these packages instead of their own code.
+**Done when** the three programs in [examples/](examples/README.md) use these packages instead of their own code.
 
 ## Open questions
 

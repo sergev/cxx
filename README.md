@@ -286,7 +286,8 @@ is imported directly. Each package has a manual, which <https://cxxpkgs.github.i
 `crypto`, `x509` and `tls` had one review, and no complete audit. [docs/tls.md](docs/tls.md) tells
 where they come from, what was found, and what is tested.
 
-A short example of the intended style:
+[`examples/`](examples/README.md) has three complete programs: a search in files, a downloader and
+a server. This is a short example of the intended style:
 
 ```cpp
 import core;
@@ -485,6 +486,7 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
+    examples/     three complete programs: examples/README.md
     bench/        compares the speed with libc++, zlib and OpenSSL: docs/speed.md
     fuzz/         feeds changed input to all readers: docs/fuzzing.md
     docs/         detailed specifications

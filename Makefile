@@ -62,4 +62,4 @@ update: $(CXX_TOOL)
 	tool/bootstrap/update-bootstrap.sh
 
 clean:
-	rm -rf tool/build packages/*/build
+	rm -rf tool/build packages/*/build examples/*/build

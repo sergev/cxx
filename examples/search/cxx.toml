@@ -1,0 +1,21 @@
+[package]
+name = "search"
+version = "0.1.0"
+description = "Finds lines in files"
+license = "MIT"
+
+[dependencies]
+core = "0.1"
+algo = "0.1"
+collections = "0.1"
+env = "0.1"
+fmt = "0.1"
+fs = "0.1"
+io = "0.1"
+sync = "0.1"
+sys = "0.1"
+text = "0.1"
+thread = "0.1"
+
+[dev-dependencies]
+test = "0.1"

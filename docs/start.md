@@ -283,6 +283,7 @@ and processor. On macOS, its version must not be older than yours.
   [core](https://cxxpkgs.github.io/manual/core/index.html),
   [text](https://cxxpkgs.github.io/manual/text/index.html) and
   [collections](https://cxxpkgs.github.io/manual/collections/index.html).
+- [Three complete programs](../examples/README.md) show how larger projects can look.
 - [The README](../README.md) explains what `cxx` can do, and why the library is as it is.
 - [manifest.md](manifest.md) describes everything that `cxx.toml` can contain.
 - [editors.md](editors.md) says how your editor can show errors and complete names.

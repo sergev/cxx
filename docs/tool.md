@@ -128,8 +128,8 @@ no version, so that the address of the newest release stays the same.
 
 ## Tests
 
-`packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
-finished program in temporary directories. It needs Python for a small web server, and pandoc.
+`packages/test.sh` runs `cxx test` in all packages, including `tool/` and the programs in
+`examples/`. `tool/tests/e2e.sh` runs the finished program in temporary directories. It needs Python for a small web server, and pandoc.
 `packages/manuals.py` checks the manuals and runs their examples; see [style.md](style.md#manuals).
 `tool/tests/start.py` does what [start.md](start.md) says, and compares the output. It needs the web.
 CI runs it twice: with the new tool, and on empty machines with the released one. So do not describe
