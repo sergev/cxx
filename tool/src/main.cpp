@@ -45,7 +45,7 @@ static Result<int> execute(const Options& options) {
         io::print("{}", help_text);
         return exit_success;
     case Command::version:
-        io::println("cxx 0.1.0");
+        io::println("cxx 0.2.0");
         return exit_success;
     case Command::build:
         return build_and(options, {}, false, [](Str, Str) -> Result<int> { return exit_success; });

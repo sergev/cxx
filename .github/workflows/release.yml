@@ -21,6 +21,7 @@ jobs:
               echo "error: the tag is $GITHUB_REF_NAME, but tool/cxx.toml has version $version"
               exit 1
           }
+          grep -qx "## $version" docs/changes.md || { echo "error: docs/changes.md has no $version"; exit 1; }
 
   test:
     needs: version
@@ -32,6 +33,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           pattern: cxx-*
@@ -46,7 +48,12 @@ jobs:
           [ "$(ls cxx-*.tar.gz | wc -l)" -eq 3 ] || { ls; exit 1; }
           sha256sum cxx-*.tar.gz | tee SHA256SUMS
           page=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME
-          cat >../notes.md <<EOF
+          # The section about this version
+          awk -v title="## ${GITHUB_REF_NAME#cxx-}" \
+              '/^## / { inside = $0 == title; next } inside' ../docs/changes.md >../notes.md
+          cat >>../notes.md <<EOF
+          **Download**
+
           Programs for macOS 14.4 or later on arm64, and for Linux on x86-64 and arm64.
 
           They need Clang 21 or later and Ninja: [how to install these]($page/docs/toolchain.md#installing),

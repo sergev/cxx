@@ -1,0 +1,29 @@
+# Changes of the tool
+
+What is new in each version of `cxx`. The packages of the library have versions of their own.
+
+## 0.2.0
+
+**Commands**
+
+- `cxx add` and `cxx remove` change the dependencies in `cxx.toml`, and keep its comments.
+- `cxx update` asks for the newest compatible versions.
+- `cxx tree` shows which packages are used, and `cxx tree <name>` who needs one.
+- `cxx check` finds the errors in all files, also in tests and examples, without making a program.
+- `cxx clean` removes the results of all builds.
+- `cxx install` builds a program from the repository and puts it into `~/.cxx/bin`.
+- `--sanitize` lets a program look for its own mistakes with memory, numbers and threads.
+
+**Other changes**
+
+- Each build writes `build/compile_commands.json`, so that editors with `clangd` understand a
+  project.
+- Two builds in the same directory wait for each other.
+- `cxx` says so if a test program was killed by a signal.
+
+Nothing has to be changed in packages. Use `cxx update` to get the library packages 0.1.1, which
+`--sanitize address` needs to find mistakes with memory from the heap.
+
+## 0.1.0
+
+The first version: `cxx new`, `build`, `run`, `test` and `publish`.

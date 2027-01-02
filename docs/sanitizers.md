@@ -1,7 +1,7 @@
 # Sanitizers
 
 With `--sanitize`, a program looks for its own mistakes while it runs. `cxx build`, `cxx run` and
-`cxx test` have this option. Release 0.1.0 does not.
+`cxx test` have this option.
 
 ```
 cxx test --sanitize address,undefined

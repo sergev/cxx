@@ -1,8 +1,7 @@
 # Editors
 
 Every build writes `build/compile_commands.json`. With it, `clangd` can show errors while you type,
-go to definitions, also in other packages, and complete names. Most editors can use `clangd`. This
-is not in `cxx` 0.1.0 yet, so build the tool from its sources.
+go to definitions, also in other packages, and complete names. Most editors can use `clangd`.
 
 - **Run `cxx check` first.** It knows all files, also tests and examples. Then open the directory
   with `cxx.toml`.

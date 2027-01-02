@@ -145,7 +145,7 @@ these is used. Only packages for the present system are shown.
 puts it into `~/.cxx/bin`. Add this directory to your `PATH`. Run it again to get a newer version.
 To remove the program, delete the file.
 
-Release 0.1.0 has only `new`, `build`, `run`, `test` and `publish`.
+[docs/changes.md](docs/changes.md) lists what is new in each version.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.
