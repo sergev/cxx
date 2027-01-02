@@ -4,43 +4,19 @@ The plan for `cxx`, its library and its repository; the [README](README.md) desc
 
 The tool builds itself, the library has 25 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The first release is
-out, and [docs/start.md](docs/start.md) shows how to begin. The next step is
-therefore: packages by others.
+out, and [docs/start.md](docs/start.md) shows how to begin. The next steps are
+therefore: a safer and faster library, and then a wider one. Packages by others come last.
 
 - Do the stages in order, and the tasks of a stage too, unless a task says otherwise.
 - Delete a task when it is done, in the same commit. What is worth knowing goes into `docs/`.
 - A stage is finished when its **Done when** is true on macOS and Linux.
 
-## Stage C: Packages by others
-
-[docs/publishing.md](docs/publishing.md) has a design: pull requests on GitHub, checked by GitHub
-Actions.
-
-- [ ] **C1** Decide whether to build that design, or a server of our own with accounts and tokens.
-      The tasks below are for the first.
-- [ ] **C2** Write the program that checks a request and makes the index entry. Use the code of
-      `cxx` for archives, manifests and names, so that both always have the same rules.
-- [ ] **C3** Test it with requests that break each rule in the design.
-- [ ] **C4** Add the workflow to a private copy of the repository and try it there, with a second
-      account as the stranger.
-- [ ] **C5** Protect `main` in the public repository, require two-factor authentication, add the
-      owners of the library packages, and turn the workflow on.
-- [ ] **C6** `cxx publish` for the remote repository: make the archive, push it to the fork of the
-      author, and print the address that opens the request.
-- [ ] **C7** `cxx yank <name> <version>`, and `--undo`.
-- [ ] **C8** `cxx search <words>`, and a list of all packages on the web site. Both need one file
-      with names and descriptions, made by the service.
-- [ ] **C9** Publish `json` and `toml` as the first packages outside the library. `json` needs
-      writing, and `toml` the rest of the language.
-
-**Done when** a second author has published a package, and a new version of it, without help from a
-maintainer except the approval of the name.
-
 ## Stage D: A safer and faster library
 
-These tasks do not depend on each other. The first two matter most, because `cxx` itself reads data
+These tasks do not depend on each other. D1 and D2 matter most, because `cxx` itself reads data
 from the network with this code.
 
+- [ ] **D0** Complete `json` and `toml`: `json` needs writing, and `toml` the rest of the language.
 - [ ] **D1** Feed random and damaged input to everything that reads data from outside: `zlib`,
       `x509`, `tls`, `http`, `toml`, `json`, and the archives in the tool. Keep what fails as tests.
 - [ ] **D2** Find somebody who knows cryptography to review `crypto`, `x509` and `tls`.
@@ -77,3 +53,26 @@ Each needs a short written answer before any code. None of them blocks a stage.
 - **Windows.** What must change in `sys`? Its interface has no system types, so the rest should
   carry over.
 - **GCC.** It needs a second module format, other flags and other built-ins. Is it worth that?
+
+## Stage F: Packages by others
+
+[docs/publishing.md](docs/publishing.md) has a design: pull requests on GitHub, checked by GitHub
+Actions.
+
+- [ ] **F1** Decide whether to build that design, or a server of our own with accounts and tokens.
+      The tasks below are for the first.
+- [ ] **F2** Write the program that checks a request and makes the index entry. Use the code of
+      `cxx` for archives, manifests and names, so that both always have the same rules.
+- [ ] **F3** Test it with requests that break each rule in the design.
+- [ ] **F4** Add the workflow to a private copy of the repository and try it there, with a second
+      account as the stranger.
+- [ ] **F5** Protect `main` in the public repository, require two-factor authentication, add the
+      owners of the library packages, and turn the workflow on.
+- [ ] **F6** `cxx publish` for the remote repository: make the archive, push it to the fork of the
+      author, and print the address that opens the request.
+- [ ] **F7** `cxx yank <name> <version>`, and `--undo`.
+- [ ] **F8** `cxx search <words>`, and a list of all packages on the web site. Both need one file
+      with names and descriptions, made by the service.
+
+**Done when** a second author has published a package, and a new version of it, without help from a
+maintainer except the approval of the name.
