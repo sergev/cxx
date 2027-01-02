@@ -285,6 +285,11 @@ lower and is **compatible**: the first number is the same and, if that is 0, the
 Dependencies for all systems and the `[dev-dependencies]` of the main package take part, so
 that `cxx.lock` is the same everywhere. Only the packages that a build needs are fetched.
 
+So a new version in the repository changes nothing by itself. `cxx update` raises the requirements
+in `cxx.toml` to the newest compatible versions that are not yanked, and then selects again. It does
+not change what the dependencies ask for: to get a newer version of a package that only they use,
+add it with `cxx add`.
+
 A package from a local directory, from Git or from a workspace takes the place of every
 version in the repository. It must have a version that the others accept.
 

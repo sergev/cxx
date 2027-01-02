@@ -57,13 +57,16 @@ static Result<int> execute(const Options& options) {
         return exit_success;
     }
     case Command::add:
-    case Command::remove: {
+    case Command::remove:
+    case Command::update: {
         auto directory = find_package_root(current_directory());
         if (!directory)
             return directory.error();
         auto messages = options.command == Command::add
                             ? add_packages(*directory, options.packages, options.dev)
-                            : remove_packages(*directory, options.packages);
+                        : options.command == Command::remove
+                            ? remove_packages(*directory, options.packages)
+                            : update_packages(*directory, options.packages);
         if (!messages)
             return messages.error();
         for (Str message : *messages)

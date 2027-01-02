@@ -1343,6 +1343,62 @@ test_add_and_remove() {
     equal "$out" "Added near 0.1 to [dependencies]"
 }
 
+test_update() {
+    own_home
+    release low 0.1.0 1
+    release mid 0.1.0 10 low 0.1
+    release far 0.1.0 100
+    program low 0.1 mid 0.1 far 0.1
+    cd app
+    sed -i.bak 's/^low = .*/low = "0.1"  # the lowest/' cxx.toml
+    printf '\n[dev-dependencies]\nlow = "0.1.0"\n' >>cxx.toml
+    expect 112 "$cxx" run
+    expect 0 "$cxx" update
+    equal "$out" "Nothing to update"
+
+    cd ..
+    release low 0.1.2 2
+    release low 0.1.3 3
+    release mid 0.1.1 20 low 0.1.2
+    release far 0.1.1 200
+    release far 0.2.0 300
+    cd app
+    # A new version alone changes nothing.
+    expect 112 "$cxx" run
+    expect 0 "$cxx" update mid
+    equal "$out" "Updated mid from 0.1 to 0.1.1"
+    equal "$(locked)" "far 0.1.0 low 0.1.2 mid 0.1.1 "
+    expect 124 "$cxx" run
+    expect 0 "$cxx" update
+    equal "$out" $'Updated low from 0.1 to 0.1.3\nUpdated far from 0.1 to 0.1.1\nfar 0.2.0 is incompatible; \'cxx add far@0.2\' changes to it'
+    contains "$(cat cxx.toml)" 'low = "0.1.3"  # the lowest'
+    contains "$(cat cxx.toml)" $'[dev-dependencies]\nlow = "0.1.3"'
+    expect 226 "$cxx" run
+
+    # A version that is yanked is not used.
+    cd ..
+    release low 0.1.4 4
+    awk '/^version/ { last = /0.1.4/ } last { sub("yanked = false", "yanked = true") } 1' \
+        "$CXX_HOME/repo/index/low.toml" >low.toml
+    contains "$(cat low.toml)" "yanked = true"
+    cp low.toml "$CXX_HOME/repo/index/low.toml"
+    cd app
+    expect 0 "$cxx" update low
+    equal "$out" "Nothing to update"
+
+    # The new version of `mid` does not fit to the others, so nothing changes.
+    cd ..
+    release low 0.2.0 5
+    release mid 0.1.2 30 low 0.2
+    cd app
+    cp cxx.toml before.toml
+    expect 1 "$cxx" update mid
+    contains "$err" "'low'"
+    equal "$(cat cxx.toml)" "$(cat before.toml)"
+    expect 1 "$cxx" update other
+    contains "$err" "'other' is not a dependency"
+}
+
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
 understood() {
     local result=succeeds

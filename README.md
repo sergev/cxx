@@ -113,6 +113,7 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 | `cxx new <name> [--lib]` | Create a package |
 | `cxx add <name>[@<version>]... [--dev]` | Add dependencies to `cxx.toml` |
 | `cxx remove <name>...` | Remove dependencies from `cxx.toml` |
+| `cxx update [<name>...]` | Ask for the newest compatible versions |
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
@@ -127,7 +128,10 @@ directory.
 `io@0.1`. For a package that is there already, this changes the version. `--dev` puts the package
 into `[dev-dependencies]`, for tests and examples only. If the packages do not fit together,
 `cxx.toml` stays as it was. **`cxx remove`** removes packages from all sections. Both keep comments.
-Release 0.1.0 does not have these two commands yet.
+
+**`cxx update`** raises the versions in `cxx.toml` to the newest compatible ones, for all
+dependencies or only those that are named. It also tells which packages have newer versions that are
+not compatible. Release 0.1.0 has neither this nor `cxx add` and `cxx remove`.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.

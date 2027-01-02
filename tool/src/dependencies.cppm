@@ -1,5 +1,5 @@
-// Changes the dependencies in cxx.toml: `cxx add` and `cxx remove`. Comments and everything else in
-// the file stay as they are.
+// Changes the dependencies in cxx.toml: `cxx add`, `cxx remove` and `cxx update`.
+// Comments and everything else in the file stay as they are.
 export module cxx:dependencies;
 
 import core;
@@ -21,9 +21,11 @@ Result<String> change_requirement(Str text, Str file, Str name, Str version);
 // The usual way to ask for a version or a later one: "0.1" for 0.1.0, and "0.1.2".
 String requirement_text(const Version& version);
 
-// Both change the manifest of the package in `directory` and return a message for each package.
+// These change the manifest of the package in `directory` and return messages for the user.
 // `packages` are names, for `add_packages` also with a version: "io@0.1".
 Result<Vec<String>> add_packages(Str directory, const Vec<String>& packages, bool is_dev);
 Result<Vec<String>> remove_packages(Str directory, const Vec<String>& packages);
+// Asks for the newest compatible versions, of all dependencies if `packages` is empty.
+Result<Vec<String>> update_packages(Str directory, const Vec<String>& packages);
 
 }  // namespace cxx

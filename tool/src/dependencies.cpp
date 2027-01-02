@@ -212,6 +212,24 @@ static Result<String> choose_requirement(Repository& repository, const Map<Strin
     return String(wanted);
 }
 
+// Writes the manifest, and finds out whether all packages fit together. Gets their files too. After
+// an error, the manifest is as before.
+static Result<void> apply(Str directory, Str file, Str old, Str text) {
+    if (text == old)
+        return {};
+    if (auto r = os::write_file(file, text); !r)
+        return r;
+    auto loaded = load_packages(directory);
+    if (loaded)
+        return {};
+    if (auto r = os::write_file(file, old); !r)
+        return r;
+    Error error = loaded.error();
+    if (error.note.is_empty())
+        error.note = String("cxx.toml was not changed");
+    return error;
+}
+
 Result<Vec<String>> add_packages(Str directory, const Vec<String>& packages, bool is_dev) {
     auto home = home_directory();
     if (!home)
@@ -284,20 +302,8 @@ Result<Vec<String>> add_packages(Str directory, const Vec<String>& packages, boo
             text = *core::move(changed);
         }
     }
-    if (text == *old)
-        return messages;
-
-    // Find out whether all packages fit together, and get their files.
-    if (auto r = os::write_file(file, text); !r)
+    if (auto r = apply(directory, file, *old, text); !r)
         return r.error();
-    if (auto loaded = load_packages(directory); !loaded) {
-        if (auto r = os::write_file(file, *old); !r)
-            return r.error();
-        Error error = loaded.error();
-        if (error.note.is_empty())
-            error.note = String("cxx.toml was not changed");
-        return error;
-    }
     return messages;
 }
 
@@ -321,6 +327,91 @@ Result<Vec<String>> remove_packages(Str directory, const Vec<String>& packages) 
     }
     if (auto r = os::write_file(file, *text); !r)
         return r.error();
+    return messages;
+}
+
+Result<Vec<String>> update_packages(Str directory, const Vec<String>& packages) {
+    auto home = home_directory();
+    if (!home)
+        return home.error();
+    auto location = repository_location(*home);
+    if (!location)
+        return location.error();
+    auto members = find_workspace_members(directory);
+    if (!members)
+        return members.error();
+    String file = fs::join(directory, "cxx.toml");
+    auto old = os::read_text(file);
+    if (!old)
+        return old.error();
+    auto manifest = parse_manifest(*old, file);
+    if (!manifest)
+        return manifest.error();
+
+    for (Str name : packages) {
+        auto dependency = find_anywhere(*manifest, name);
+        if (!dependency)
+            return Error(fmt::format("'{}' is not a dependency", name), file);
+        if (dependency->version.is_empty())
+            return Error(fmt::format("'{}' does not come from the repository", name), file,
+                         dependency->line);
+        if (members->contains(name))
+            return Error(fmt::format("'{}' is a local package of the workspace", name), file,
+                         dependency->line);
+    }
+
+    // What the manifest asks for now. It can mention a package in several sections.
+    Map<Str, Version> present;
+    for (const auto* list : {&manifest->dependencies, &manifest->macos_dependencies,
+                             &manifest->linux_dependencies, &manifest->dev_dependencies})
+        for (const Dependency& dependency : *list) {
+            Str name = dependency.name;
+            if (dependency.version.is_empty() || members->contains(name) ||
+                (!packages.is_empty() && !algo::contains(packages, name)))
+                continue;
+            Version& minimum = present.find_or_insert(name);
+            minimum = core::max(minimum, *parse_version(dependency.version, 1));
+        }
+
+    Repository repository(*location, *home);
+    Vec<Repository::Wanted> wanted;
+    for (auto [name, minimum] : present)
+        wanted.push({.name = String(name)});
+    if (auto r = repository.load(wanted); !r)
+        return r.error();
+
+    String text = old->clone();
+    Vec<String> messages;
+    bool is_changed = false;
+    for (auto [name, minimum] : present) {
+        auto index = repository.index(name);
+        if (!index)
+            return index.error();
+        Version best = minimum, newest = minimum;
+        for (const IndexEntry& entry : *index) {
+            if (entry.yanked || entry.version < newest)
+                continue;
+            newest = entry.version;  // they are sorted
+            if (accepts(minimum, entry.version))
+                best = entry.version;
+        }
+        if (best != minimum) {
+            auto changed = change_requirement(text, file, name, requirement_text(best));
+            if (!changed)
+                return changed.error();
+            text = *core::move(changed);
+            is_changed = true;
+            messages.push(fmt::format("Updated {} from {} to {}", name, requirement_text(minimum),
+                                      requirement_text(best)));
+        }
+        if (newest != best)
+            messages.push(fmt::format("{} {} is incompatible; 'cxx add {}@{}' changes to it", name,
+                                      newest, name, requirement_text(newest)));
+    }
+    if (auto r = apply(directory, file, *old, text); !r)
+        return r.error();
+    if (!is_changed)
+        messages.push(String("Nothing to update"));
     return messages;
 }
 

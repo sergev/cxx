@@ -14,6 +14,7 @@ Usage:
     cxx new <name> [--lib]                Create a package
     cxx add <name>[@<version>]... [--dev] Add dependencies to cxx.toml
     cxx remove <name>...                  Remove dependencies from cxx.toml
+    cxx update [<name>...]                Ask for the newest compatible versions
     cxx build [--release]                 Compile the package and its dependencies
     cxx run [--release] [-- args...]      Build, then run the program
     cxx test [--release] [filter]         Build and run the tests whose names contain
@@ -34,9 +35,9 @@ static constexpr struct {
     Str name;
     Command command;
 } commands[] = {
-    {"new", Command::create},  {"add", Command::add}, {"remove", Command::remove},
-    {"build", Command::build}, {"run", Command::run}, {"test", Command::test},
-    {"publish", Command::publish},
+    {"new", Command::create},    {"add", Command::add},     {"remove", Command::remove},
+    {"update", Command::update}, {"build", Command::build}, {"run", Command::run},
+    {"test", Command::test},     {"publish", Command::publish},
 };
 
 Result<Options> parse_options(const Vec<Str>& arguments) {
@@ -60,7 +61,8 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
 
     bool builds = options.command == Command::build || options.command == Command::run ||
                   options.command == Command::test;
-    bool takes_packages = options.command == Command::add || options.command == Command::remove;
+    bool needs_packages = options.command == Command::add || options.command == Command::remove;
+    bool takes_packages = needs_packages || options.command == Command::update;
     bool takes_name = options.command == Command::create || options.command == Command::test;
     // Takes the value of the option before it. Nothing if it is missing.
     auto value_at = [&](usize i) -> Option<Str> {
@@ -111,7 +113,7 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
     }
     if (options.command == Command::create && options.name.is_empty())
         return wrong("'cxx new' needs the name of the package", help);
-    if (takes_packages && options.packages.is_empty())
+    if (needs_packages && options.packages.is_empty())
         return wrong(fmt::format("'cxx {}' needs the name of a package", command), help);
     return options;
 }

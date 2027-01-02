@@ -13,8 +13,6 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B3** `cxx update`: raise requirements to the newest compatible versions. Today the only way
-      is to edit `cxx.toml`, because the lowest acceptable version is used.
 - [ ] **B4** `cxx tree`: which packages are used, in which version, and why.
 - [ ] **B5** `cxx check`, which finds errors without making a program, and `cxx clean`.
 - [ ] **B6** `cxx install <name>`: build a program from the repository and put it into `~/.cxx/bin`.
