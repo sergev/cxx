@@ -92,9 +92,19 @@ Vec<String> compile_arguments(const Plan& plan, const Toolchain& toolchain, usiz
         result.push(fmt::format("-fmodule-file={}={}", other.module.provides,
                                 module_path(plan, other)));
     }
-    if (!unit.module.provides.is_empty())
-        result.push(text::concat("-fmodule-output=", module_path(plan, unit)));
-    append(result, {"-c", unit.path, "-o", object_path(plan, unit)});
+    bool is_module = !unit.module.provides.is_empty();
+    if (plan.only_checks && is_module) {
+        // The same module as from a build, where the compiler has this option.
+        bool can_reduce = clang_major_version(toolchain.version) >= 23;
+        append(result, {can_reduce ? Str("--precompile-reduced-bmi") : Str("--precompile"), unit.path,
+                        "-o", module_path(plan, unit)});
+    } else if (plan.only_checks) {
+        append(result, {"-fsyntax-only", unit.path});
+    } else {
+        if (is_module)
+            result.push(text::concat("-fmodule-output=", module_path(plan, unit)));
+        append(result, {"-c", unit.path, "-o", object_path(plan, unit)});
+    }
     return result;
 }
 
@@ -111,23 +121,36 @@ String generate_ninja(const Plan& plan, const Toolchain& toolchain) {
                                 "  rspfile_content = $arguments\n"
                                 "  description = $text\n",
                                 plan.directory, shell_word(toolchain.clang));
+    if (plan.only_checks)
+        // The compiler writes nothing, so an empty file remembers that there are no errors.
+        fmt::append(result,
+                    "\nrule look\n"
+                    "  command = {} @$out.rsp && touch $out\n"
+                    "  rspfile = $out.rsp\n"
+                    "  rspfile_content = $arguments\n"
+                    "  description = $text\n",
+                    shell_word(toolchain.clang));
     String objects;
     Vec<String> link;
     for (auto [i, unit] : algo::enumerate(plan.units)) {
         String object = object_path(plan, unit);
-        String inputs, outputs = escape_path(object);
+        bool is_module = !unit.module.provides.is_empty();
+        String inputs, outputs = escape_path(
+            plan.only_checks && is_module ? module_path(plan, unit) : object.clone());
         for (usize dependency : all_dependencies(plan.units, i))
             fmt::append(inputs, " {}", escape_path(module_path(plan, plan.units[dependency])));
-        if (!unit.module.provides.is_empty())
+        if (is_module && !plan.only_checks)
             fmt::append(outputs, " | {}", escape_path(module_path(plan, unit)));
 
-        fmt::append(result, "\nbuild {}: run", outputs);
+        fmt::append(result, "\nbuild {}: {}", outputs,
+                    plan.only_checks && !is_module ? Str("look") : Str("run"));
         if (!inputs.is_empty())
             fmt::append(result, " |{}", inputs);
         // The names of the results change with the source, so its time does not matter.
         fmt::append(result, " || {}\n  arguments = ", escape_path(unit.path));
         append_arguments(result, compile_arguments(plan, toolchain, i));
-        fmt::append(result, "\n  text = Compiling {}\n",
+        fmt::append(result, "\n  text = {} {}\n",
+                    plan.only_checks ? Str("Checking") : Str("Compiling"),
                     unit.shown.is_empty() ? unit.path : unit.shown);
         fmt::append(objects, " {}", escape_path(object));
         link.push(core::move(object));

@@ -15,6 +15,7 @@ struct Plan {
     Vec<String> flags{};        // for all files, besides those of the toolchain
     Vec<Unit> units{};          // sorted by sort_units
     String program{};           // path of the program to link, "" for a library
+    bool only_checks = false;   // find errors, but write no object files
     bool has_startup = false;   // the package `sys` is part of the program
 };
 

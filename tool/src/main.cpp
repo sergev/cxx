@@ -3,6 +3,7 @@ import collections;
 import cxx;
 import env;
 import fmt;
+import fs;
 import io;
 
 using namespace cxx;
@@ -33,6 +34,16 @@ static Result<int> execute(const Options& options) {
         return exit_success;
     case Command::build:
         return build_and(options, {}, false, [](Str, Str) -> Result<int> { return exit_success; });
+    case Command::check:
+        return build_and(options, {.check = true}, false, [](Str, Str) -> Result<int> { return exit_success; });
+    case Command::clean: {
+        auto directory = find_package_root(current_directory());
+        if (!directory)
+            return directory.error();
+        if (auto r = os::remove_tree(fs::join(*directory, "build")); !r)
+            return r.error();
+        return exit_success;
+    }
     case Command::run:
         return build_and(options, {.example = options.example}, true, [&](Str directory, Str program) -> Result<int> {
             if (program.is_empty())

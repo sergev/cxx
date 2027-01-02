@@ -1431,6 +1431,48 @@ test_tree() {
     equal "$err" "error: the package 'other' is not used"
 }
 
+test_check_and_clean() {
+    own_home
+    package app
+    printf '\n[dev-dependencies]\ntest = "0.1"\n' >>app/cxx.toml
+    printf 'export module app;\nexport namespace app { int one() { return 1; } }\n' >app/src/lib.cppm
+    printf 'import app;\nint main() { return app::one(); }\n' >app/src/main.cpp
+    mkdir app/tests app/examples
+    printf 'import app;\nimport test;\nstatic test::Case one{"one", [] { test::equal(app::one(), 1); }};\n' >app/tests/two.cpp
+    printf 'import app;\nint main() { return app::one() + 1; }\n' >app/examples/more.cpp
+    cd app
+    expect 0 "$cxx" check
+    contains "$out" "Checking examples/more.cpp"
+    contains "$out" "Checking tests/two.cpp"
+    contains "$out" "Checking src/main.cpp"
+    [ -z "$(ls build | grep -v '^check$' | grep -v '^compile_commands.json$')" ] || fail "$(ls build)"
+    understood examples/more.cpp
+    understood tests/two.cpp
+    expect 0 "$cxx" check
+    contains "$out" "no work to do"
+
+    # The errors in all files, and not only the first
+    echo 'int main() { return wrong1; }' >src/main.cpp
+    echo 'int main() { return wrong2; }' >examples/more.cpp
+    echo 'static int two = wrong3;' >tests/two.cpp
+    expect 1 "$cxx" check
+    for name in wrong1 wrong2 wrong3; do
+        contains "$out$err" "use of undeclared identifier '$name'"
+    done
+    contains "$err" "error: the check failed"
+    # Tests are not necessary.
+    rm -r tests examples
+    echo 'int main() {}' >src/main.cpp
+    expect 0 "$cxx" check
+
+    # It also works if nothing else does.
+    echo nonsense >cxx.toml
+    cd src
+    expect 0 "$cxx" clean
+    equal "$(ls ..)" "$(printf 'cxx.toml\nsrc')"
+    expect 0 "$cxx" clean
+}
+
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
 understood() {
     local result=succeeds

@@ -48,4 +48,15 @@ static test::Case file{"generate_ninja", [] {
     test::check(!contains("Linking"));
     test::check(contains(" -O3 ") && !contains(" -g "));
     test::check(contains(" -DA=\\'\\$$x\\' "));
+
+    plan.only_checks = true;
+    toolchain.version = String("clang version 23.1.8");
+    text = generate_ninja(plan, toolchain);
+    test::check(contains("build ", bm, ": run || ../b/src/lib.cppm\n"));
+    test::check(contains(" --precompile-reduced-bmi ../b/src/lib.cppm -o ", bm, "\n"));
+    test::check(contains("build ", object_path(plan, plan.units[3]), ": look | "));
+    test::check(contains(" -fsyntax-only src/\\$$m.cpp\n"));
+    test::check(contains("text = Checking ") && !contains("text = Compiling "));
+    toolchain.version = String("clang version 21.1.8");
+    test::check(text::contains(generate_ninja(plan, toolchain), " --precompile ../b/src/lib.cppm "));
 }};

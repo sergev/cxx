@@ -6,12 +6,12 @@ import :error;
 
 export namespace cxx {
 
-enum class Command : u8 { help, version, create, add, remove, update, tree, build, run, test, publish };
+enum class Command : u8 { help, version, create, add, remove, update, tree, check, clean, build, run, test, publish };
 
 struct Options {
     Command command = Command::help;
     bool release = false;       // build, run, test
-    Vec<String> features{};     // build, run, test
+    Vec<String> features{};     // build, run, test, check
     String example{};           // run
     bool library = false;       // new
     String name{};              // new, tree; for test, the filter

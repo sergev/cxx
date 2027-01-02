@@ -116,8 +116,10 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 | `cxx update [<name>...]` | Ask for the newest compatible versions |
 | `cxx tree [<name>]` | Show which packages are used, or who needs one |
 | `cxx build [--release]` | Compile the package and its dependencies |
+| `cxx check` | Find errors in all files, without making a program |
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
+| `cxx clean` | Remove the directory `build/` |
 | `cxx publish` | Add the package to the local repository |
 
 **`cxx new`** creates a directory with a manifest, a source file and a `.gitignore`.
@@ -138,10 +140,15 @@ not compatible.
 name, it shows the opposite: who needs this package, and which version they ask for. The highest of
 these is used. Only packages for the present system are shown.
 
-Release 0.1.0 does not have `add`, `remove`, `update` and `tree` yet.
+Release 0.1.0 does not have `add`, `remove`, `update`, `tree`, `check` and `clean` yet.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.
+
+**`cxx check`** finds the errors in all files of the package, also in tests and examples, and not
+only the first ones. It makes no program, and after a small change it needs about half the time of a
+build. It does not find what only the linker notices, such as a function without a body.
+**`cxx clean`** removes `build/`, with the results of everything.
 
 **`cxx run`** builds the program and runs it. Arguments after `--` are passed to the
 program, and its exit status becomes the exit status of `cxx`. With `--example <name>`, it

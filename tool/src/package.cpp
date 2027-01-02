@@ -82,12 +82,31 @@ static Result<void> use_example(Package& package, Str name) {
                                   : text::concat("it has: ", text::join(names, ", ")));
 }
 
+static Result<void> use_all_examples(Package& package) {
+    String examples = fs::join(package.directory, "examples");
+    if (!fs::is_directory(examples))
+        return {};
+    auto entries = os::list_directory(examples);
+    if (!entries)
+        return entries.error();
+    for (const fs::Entry& entry : *entries)
+        if (!text::starts_with(entry.name, ".") && text::ends_with(entry.name, ".cpp") &&
+            !is_for_other_system(entry.name))
+            package.sources.push({SourceKind::example, fs::join("examples", entry.name)});
+    return {};
+}
+
 Result<void> use_goal(Package& package, const Goal& goal) {
     if (goal.list)
         return {};
-    package.sources.retain([](const Source& source) { return source.kind != SourceKind::program; });
-    if (!goal.example.is_empty())
-        return use_example(package, goal.example);
+    if (goal.check) {
+        if (auto r = use_all_examples(package); !r)
+            return r;
+    } else {
+        package.sources.retain([](const Source& s) { return s.kind != SourceKind::program; });
+        if (!goal.example.is_empty())
+            return use_example(package, goal.example);
+    }
     bool found = false;
     String tests = fs::join(package.directory, "tests");
     if (fs::is_directory(tests)) {
@@ -100,6 +119,8 @@ Result<void> use_goal(Package& package, const Goal& goal) {
                 found = true;
             }
     }
+    if (!found && goal.check)
+        return {};
     if (!found)
         return Error("the package has no tests", package.directory, 0, "tests are in tests/*.cpp");
     if (package.manifest.name != "test" && !package.manifest.find_dependency("test", true))

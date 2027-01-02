@@ -40,7 +40,8 @@ is 1. `cxx test` returns 1 if a test fails, or if no test matches the filter.
 | `build/<profile>/scan.json` | Modules provided and imported by each source file |
 
 - The profile is `debug` or `release`; for tests and examples `test` or `example`, with
-  `-release` added for `--release`.
+  `-release` added for `--release`. For `cxx check` it is `check`: this has only the compiled
+  modules, and an empty `.o` for each other file without errors.
 - The hash covers the source file, the compiler version, all flags, and the hashes of the
   imported modules. Ninja compiles a file when no result with that name exists.
 - Editing an implementation file compiles only that file. Editing a module interface or a

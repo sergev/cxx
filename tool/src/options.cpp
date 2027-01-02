@@ -17,9 +17,12 @@ Usage:
     cxx update [<name>...]                Ask for the newest compatible versions
     cxx tree [<name>]                     Show which packages are used, or who needs one
     cxx build [--release]                 Compile the package and its dependencies
+    cxx check                             Find errors in all files, also tests and
+                                          examples, without making a program
     cxx run [--release] [-- args...]      Build, then run the program
     cxx test [--release] [filter]         Build and run the tests whose names contain
                                           the filter
+    cxx clean                             Remove the directory build
     cxx publish                           Add the package to the repository
 
 Options:
@@ -27,7 +30,7 @@ Options:
     --dev           Only for tests and examples
     --release       Optimize
     --example name  Run examples/<name>.cpp instead of the program
-    --features a,b  Enable features of the package (build, run and test)
+    --features a,b  Enable features of the package (build, check, run, test)
     -h, --help      Show this text
     -V, --version   Show the version
 )";
@@ -38,7 +41,8 @@ static constexpr struct {
 } commands[] = {
     {"new", Command::create},    {"add", Command::add},     {"remove", Command::remove},
     {"update", Command::update}, {"tree", Command::tree},   {"build", Command::build},
-    {"run", Command::run},       {"test", Command::test},   {"publish", Command::publish},
+    {"check", Command::check},   {"run", Command::run},     {"test", Command::test},
+    {"clean", Command::clean},   {"publish", Command::publish},
 };
 
 Result<Options> parse_options(const Vec<Str>& arguments) {
@@ -85,7 +89,7 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
         }
         if (argument == "--release" && builds) {
             options.release = true;
-        } else if (argument == "--features" && builds) {
+        } else if (argument == "--features" && (builds || options.command == Command::check)) {
             auto names = value_at(++i);
             if (!names)
                 return wrong("'--features' needs a list of names such as 'a,b'", help);

@@ -150,7 +150,8 @@ static Result<void> write_database(Str directory, const Plan& plan, const Toolch
 // Tests and examples have their own directories: each build removes the results that it does not
 // use.
 static String directory_name(const BuildOptions& options) {
-    Str kind = options.goal.tests                 ? Str("test")
+    Str kind = options.goal.check                 ? Str("check")
+               : options.goal.tests               ? Str("test")
                : !options.goal.example.is_empty() ? Str("example")
                                                   : Str();
     if (kind.is_empty())
@@ -173,7 +174,9 @@ Result<String> build(Str directory, const BuildOptions& options) {
               .profile = options.release ? manifest.release_profile : manifest.debug_profile};
     if (auto r = os::make_directories(fs::join(directory, plan.directory)); !r)
         return r.error();
-    if (!options.goal.example.is_empty())
+    if (options.goal.check)
+        plan.only_checks = true;
+    else if (!options.goal.example.is_empty())
         plan.program = fs::join(plan.directory, options.goal.example);
     else if (options.goal.tests)
         plan.program = fmt::format("{}/{}-tests", plan.directory, manifest.name);
@@ -210,6 +213,8 @@ Result<String> build(Str directory, const BuildOptions& options) {
     auto arguments = strings({"-f", ninja_file});
     if (options.quiet)
         append(arguments, {"--quiet"});
+    if (options.goal.check)
+        append(arguments, {"-k", "0"});  // show the errors in all files
     auto status = os::run(toolchain->ninja, arguments, directory,
                           options.quiet ? os::Stdout::to_stderr : os::Stdout::inherit);
     if (!status)
@@ -221,7 +226,7 @@ Result<String> build(Str directory, const BuildOptions& options) {
     if (auto r = write_database(directory, plan, *toolchain); !r)
         return r.error();
     if (*status != 0)
-        return Error("the build failed");
+        return Error(options.goal.check ? Str("the check failed") : Str("the build failed"));
     return plan.program.is_empty() ? String() : fs::join(directory, plan.program);
 }
 

@@ -4,10 +4,10 @@ Every build writes `build/compile_commands.json`. With it, `clangd` can show err
 go to definitions, also in other packages, and complete names. Most editors can use `clangd`. This
 is not in `cxx` 0.1.0 yet, so build the tool from its sources.
 
-- **Build first**, with `cxx build`, and also `cxx test` for the files in `tests/`. Then open the
-  directory with `cxx.toml`.
-- **Build again after changing a module**, so that other files see the change. If the build fails,
-  they keep the last good version of the module.
+- **Run `cxx check` first.** It knows all files, also tests and examples. Then open the directory
+  with `cxx.toml`.
+- **Run it again after changing a module**, or build, so that other files see the change. If that
+  fails, they keep the last good version of the module.
 - **`clangd` must be from the same LLVM as the compiler.** Apple's does not work.
 
 | System | `clangd` |
