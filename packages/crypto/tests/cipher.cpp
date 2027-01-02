@@ -4,7 +4,7 @@ import crypto;
 import test;
 
 using collections::Vec;
-using core::Str, core::u8, core::usize;
+using core::Span, core::Str, core::u8, core::usize;
 using crypto::CipherKind;
 
 static Vec<u8> bytes(Str hex) {
@@ -152,4 +152,26 @@ static test::Case sizes{"cipher: all sizes", [] {
         u8 tag[16];
         crypto::Cipher(CipherKind::aes_256_gcm, key).seal(key, {}, {}, tag);
     }, "wrong size");
+}};
+
+// There is no memory behind these sizes, so that the test crashes if they are not checked first.
+static test::Case limits{"cipher: too much data", [] {
+    const u8 key[32] = {}, nonce[12] = {};
+    u8 tag[16] = {};
+    struct Limit {
+        CipherKind kind;
+        usize data;
+    };
+    for (auto [kind, most] : {Limit{CipherKind::aes_128_gcm, 68'719'476'704},
+                              Limit{CipherKind::aes_256_gcm, 68'719'476'704},
+                              Limit{CipherKind::chacha20_poly1305, 274'877'906'880}}) {
+        crypto::Cipher cipher(kind, {key, crypto::key_size(kind)});
+        test::equal(crypto::max_data_size(kind), most);
+        const Span<u8> data(static_cast<u8*>(nullptr), most + 1);
+        test::check(!cipher.open(nonce, {}, data, tag));
+        test::panics([&] { cipher.seal(nonce, {}, data, tag); }, "too long");
+        const Span<const u8> extra(static_cast<const u8*>(nullptr), usize(1) << 61);
+        test::check(!cipher.open(nonce, extra, {}, tag));
+        test::panics([&] { cipher.seal(nonce, extra, {}, tag); }, "too long");
+    }
 }};

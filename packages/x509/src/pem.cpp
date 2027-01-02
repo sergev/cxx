@@ -38,7 +38,7 @@ static Result<Vec<u8>> decode_base64(Str text) {
     return result;
 }
 
-Result<Vec<Vec<u8>>> decode_pem(Span<const u8> file, Str label) {
+static Result<Vec<Vec<u8>>> decode(Span<const u8> file, Str label, bool skips_bad) {
     const text::String begin = text::concat("-----BEGIN ", label, "-----");
     const text::String end = text::concat("-----END ", label, "-----");
     Str rest(reinterpret_cast<const char*>(file.data()), file.size());
@@ -49,12 +49,22 @@ Result<Vec<Vec<u8>>> decode_pem(Span<const u8> file, Str label) {
         if (!size)
             return Error(ErrorKind::malformed);
         auto data = decode_base64(rest.slice(0, *size));
+        if (!data && skips_bad)
+            continue;  // right after its start: if its end is missing, this was the end of the next
         if (!data)
             return data.error();
         result.push(*core::move(data));
         rest = rest.slice_from(*size + end.size());
     }
     return result;
+}
+
+Result<Vec<Vec<u8>>> decode_pem(Span<const u8> file, Str label) {
+    return decode(file, label, false);
+}
+
+Result<Vec<Vec<u8>>> decode_good_pem(Span<const u8> file, Str label) {
+    return decode(file, label, true);
 }
 
 }  // namespace x509

@@ -18,3 +18,10 @@ using collections::Vec;
 Result<Vec<Vec<u8>>> decode_pem(Span<const u8> file, Str label);
 
 }  // namespace x509
+
+namespace x509 {
+
+// The same, but leaves out the parts that are not in base64.
+Result<Vec<Vec<u8>>> decode_good_pem(Span<const u8> file, Str label);
+
+}  // namespace x509

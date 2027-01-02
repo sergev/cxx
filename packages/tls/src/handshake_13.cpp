@@ -98,6 +98,9 @@ tls::Result<void> Handshake::run_13(const ServerHello& hello) {
                                      "the server answers something that was not asked");
             if (core::exchange(*seen, true))
                 return illegal("the server has sent an extension twice");
+            if (seen == &has_name)
+                if (auto r = check_name_answer(data); !r)
+                    return r;
             if (seen == &has_protocol)
                 if (auto r = read_protocol(data); !r)
                     return r;

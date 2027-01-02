@@ -229,7 +229,7 @@ build $o/tls-client.o | $o/tls-client.pcm: module ../packages/tls/src/client.cpp
 build $o/tls-error.o | $o/tls-error.pcm: module ../packages/tls/src/error.cppm | $o/core.pcm $o/io.pcm $o/x509.pcm
   pcm = $o/tls-error.pcm
 build $o/tls-handshake.cpp.o: object ../packages/tls/src/handshake.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/sys.pcm $o/text.pcm $o/tls.pcm $o/x509.pcm
-build $o/tls-handshake.o | $o/tls-handshake.pcm: module ../packages/tls/src/handshake.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/text.pcm $o/time.pcm $o/tls-error.pcm $o/tls-keys.pcm $o/tls-record.pcm $o/tls-wire.pcm $o/x509.pcm
+build $o/tls-handshake.o | $o/tls-handshake.pcm: module ../packages/tls/src/handshake.cppm | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/sys.pcm $o/text.pcm $o/time.pcm $o/tls-error.pcm $o/tls-keys.pcm $o/tls-record.pcm $o/tls-wire.pcm $o/x509.pcm
   pcm = $o/tls-handshake.pcm
 build $o/tls-handshake_12.cpp.o: object ../packages/tls/src/handshake_12.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls.pcm $o/x509.pcm
 build $o/tls-handshake_13.cpp.o: object ../packages/tls/src/handshake_13.cpp | $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/tls.pcm $o/x509.pcm

@@ -2,7 +2,8 @@
 
 Certificates: which public key belongs to a server, and who says so.
 
-> **Nobody has audited this package.** It is an altered version of parts of Mbed TLS.
+> **This package had one review, and no complete audit.** It is an altered version
+> of parts of Mbed TLS.
 > [docs/tls.md](https://github.com/sergev/cxx/blob/main/docs/tls.md) tells what is tested.
 
 [`tls`](../tls/README.md) checks the certificate of every connection by itself. Use this package to
@@ -54,7 +55,7 @@ server sends its own certificate and those in between, and the program looks for
 |---|---|
 | `Roots()` | Nobody is trusted |
 | `Roots::load_system()` | Those of the system |
-| `Roots::load(path)` | From a file in the form PEM. Leaves out what it cannot read. Fails if none is left |
+| `Roots::load(path)` | From a file in the form PEM. Leaves out what it cannot read. Fails if none is left, or if the file ends inside a certificate |
 | `Roots::parse(file, name)` | The same from the contents. The name is only for errors |
 | `r.add(certificate)` | Trusts one more, such as that of a server for tests |
 | `r.certificates()` | All of them |

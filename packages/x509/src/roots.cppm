@@ -35,7 +35,8 @@ public:
     // system knows whether it is trusted.
     static core::Result<Roots, RootsError> load_system();
     // From a file in the form PEM. Certificates that cannot be read are left out, because such files
-    // have some for programs with other abilities. Fails if none is left.
+    // have some for programs with other abilities. Fails if none is left, or if the file ends
+    // in the middle of one: then a part of it is missing.
     static core::Result<Roots, RootsError> load(Str path);
 
     // The same for what such a file contains. The name is only for errors.

@@ -1,6 +1,6 @@
 [package]
 name = "crypto"
-version = "0.1.0"
+version = "0.1.1"
 description = "Hashes, encryption, key exchange and checking of signatures"
 license = "MIT"
 

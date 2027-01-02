@@ -2,7 +2,8 @@
 
 Hashes, encryption, key exchange and checking of signatures, as far as a client for TLS needs them.
 
-> **Nobody has audited this package.** Its algorithms come from BearSSL, but were rewritten.
+> **This package had one review, and no complete audit.** Its algorithms come from
+> BearSSL, but were rewritten.
 > [docs/tls.md](https://github.com/sergev/cxx/blob/main/docs/tls.md) tells what is tested.
 
 These are building blocks that are easy to combine in a wrong way. To talk to a server, use
@@ -106,12 +107,16 @@ A `Cipher` encrypts, and also notices every change of the data.
 | `c.seal(nonce, extra, data, tag)` | Encrypts `data` in place, and fills `tag` |
 | `c.open(nonce, extra, data, tag)` | Decrypts `data` in place. Returns false, and changes nothing, if anything is different |
 | `key_size(kind)`, `nonce_size`, `tag_size` | In bytes. The last two are 12 and 16 |
+| `max_data_size(kind)` | The most bytes for one `seal`: about 64 GiB for AES, 256 GiB for ChaCha20 |
 | `name(kind)` | Such as "AES-128-GCM" |
 
 The `tag` must be sent or stored with the data. It also protects `extra`, which is not encrypted.
 
 **The nonce must be another one for each `seal` with the same key.** It is not secret, so a counter
 is good. If one is used twice, everything can be read and forged.
+
+`seal` panics if there are more data than `max_data_size`, because then it would use the same secret
+bytes twice. Divide them, and use another nonce for each part. `open` returns false for such data.
 
 ```cpp
 core::u8 key[32], data[] = {'h', 'e', 'l', 'l', 'o'}, tag[crypto::tag_size];

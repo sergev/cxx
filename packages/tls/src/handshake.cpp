@@ -101,7 +101,7 @@ tls::Result<void> Handshake::send_hello() {
         });
         out.block(1, [&] { out.u8_(0); });  // no compression
         out.block(2, [&] {
-            if (!sys::parse_address(target_.host))
+            if (sends_name())
                 out.extension(Extension::server_name, [&] {
                     Str host = target_.host;
                     if (text::ends_with(host, "."))
@@ -225,6 +225,8 @@ tls::Result<Handshake::ServerHello> Handshake::parse_server_hello(Span<const u8>
         case Extension::server_name:
             index = 7;
             only_12 = type;
+            if (auto r = check_name_answer(data.all()); !r)
+                return r.error();
             break;
         case Extension::supported_groups:
             index = 8;  // means nothing here, but some servers send it
@@ -259,6 +261,16 @@ tls::Result<Handshake::ServerHello> Handshake::parse_server_hello(Span<const u8>
     if (compression != 0)
         return illegal("the server wants compression");
     return hello;
+}
+
+// The server says that it has used the name. There is nothing in it.
+tls::Result<void> Handshake::check_name_answer(Span<const u8> data) {
+    if (!sends_name())
+        return records_.fail(Alert::unsupported_extension,
+                             "the server answers something that was not asked");
+    if (!data.is_empty())
+        return bad_message();
+    return {};
 }
 
 tls::Result<void> Handshake::read_protocol(Span<const u8> data) {

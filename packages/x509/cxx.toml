@@ -1,6 +1,6 @@
 [package]
 name = "x509"
-version = "0.1.1"
+version = "0.1.2"
 description = "Certificates: who a server is, and who says so"
 license = "Apache-2.0"
 

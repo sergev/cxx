@@ -2,7 +2,8 @@
 
 Connections to servers that nobody else can read or change, with TLS 1.3 and TLS 1.2.
 
-> **Nobody has audited this package.** It is an altered version of parts of Mbed TLS.
+> **This package had one review, and no complete audit.** It is an altered version
+> of parts of Mbed TLS.
 > [docs/tls.md](https://github.com/sergev/cxx/blob/main/docs/tls.md) tells what is tested.
 
 To get files from web servers, use [`http`](../http/README.md), which does all this.

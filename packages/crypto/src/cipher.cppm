@@ -26,11 +26,18 @@ constexpr usize key_size(CipherKind kind) { return kind == CipherKind::aes_128_g
 inline constexpr usize nonce_size = 12;
 inline constexpr usize tag_size = 16;
 
+// The most bytes that one call of `Cipher::seal` can encrypt: 64 GiB - 32 for AES-GCM, and
+// 256 GiB - 64 for ChaCha20-Poly1305. After that, the number of the block would start again, and
+// the same secret bytes would be used twice.
+constexpr usize max_data_size(CipherKind kind) {
+    return kind == CipherKind::chacha20_poly1305 ? (usize(1) << 38) - 64 : (usize(1) << 36) - 32;
+}
+
 // Encrypts and decrypts with one key.
 //
 // The nonce is a number that is not secret, but must be another one for each call of `seal` with
-// the same key. Otherwise everything can be read and forged. The functions panic if a size is
-// wrong.
+// the same key. Otherwise everything can be read and forged. The functions panic if the size of the
+// key, the nonce or the tag is wrong.
 class Cipher {
 public:
     Cipher(CipherKind kind, Span<const u8> key);
@@ -39,10 +46,11 @@ public:
     ~Cipher() { erase(this, sizeof *this); }
 
     // Encrypts the data in place, and writes the 16 bytes that `open` checks to `tag`. They also
-    // protect `extra`, which is not encrypted.
+    // protect `extra`, which is not encrypted. Panics if there are more than `max_data_size` bytes
+    // of data, or 2^61 or more of `extra`.
     void seal(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<u8> tag) const;
     // Decrypts the data in place. Returns false, and leaves them as they are, if anything is
-    // different from what `seal` has made.
+    // different from what `seal` has made. This includes data that are too long for `seal`.
     [[nodiscard]] bool open(Span<const u8> nonce, Span<const u8> extra, Span<u8> data,
                             Span<const u8> tag) const;
 

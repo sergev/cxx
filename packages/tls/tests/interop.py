@@ -81,7 +81,7 @@ make_certificate("address", "middle", "IP:127.0.0.1")
 os.environ["SSL_CERT_FILE"] = os.path.join(directory, "root.pem")
 os.environ.pop("CURL_CA_BUNDLE", None)
 middle_der = openssl("x509", "-in", "middle.pem", "-outform", "DER")
-leaf_der = {name: openssl("x509", "-in", f"{name}.pem", "-outform", "DER") for name in ("p256", "rsa2048", "unknown", "wrong-host")}
+leaf_der = {name: openssl("x509", "-in", f"{name}.pem", "-outform", "DER") for name in ("p256", "rsa2048", "unknown", "wrong-host", "address")}
 
 
 def run_client(port, data=b"", host=HOST, mode=()):
@@ -356,8 +356,11 @@ class Server:
             size = int.from_bytes(extensions[2:4], "big")
             self.extensions[int.from_bytes(extensions[:2], "big")] = extensions[4:4 + size]
             extensions = extensions[4 + size:]
-        name = self.extensions[0]
-        assert name[5:] == HOST.encode(), name
+        name = self.extensions.get(0)
+        if self.change("for an address", False):
+            assert name is None, name
+        else:
+            assert name[5:] == HOST.encode(), name
 
     def server_hello(self, name, random, suite, extensions):
         change = lambda part, value: self.change(f"{name} {part}", value)
@@ -506,7 +509,8 @@ def with_server(version, check, changes, is_strict=True):
         thread = threading.Thread(target=serve, daemon=True)
         thread.start()
         try:
-            result = check(run_client(listener.getsockname()[1], b"line\n" * 3, mode=["lines"]))
+            host = "127.0.0.1" if "for an address" in changes else HOST
+            result = check(run_client(listener.getsockname()[1], b"line\n" * 3, host, ["lines"]))
             thread.join(20)
         finally:
             listener.close()
@@ -551,6 +555,7 @@ add = lambda *extensions: lambda old: old + list(extensions)
 cut = lambda server: server.connection.shutdown(socket.SHUT_RDWR)
 
 unexpected, changed = "unexpected", "somebody has changed"
+address = {"for an address": True, "key": "address", "certificates": [leaf_der["address"], middle_der]}
 both = {
     "normal": (answers, {}),
     "tiny records": (answers, {"record size": 1}),
@@ -601,6 +606,7 @@ both = {
     "plain alert": (part, {"before end": raw(21, b"\1\0")}),
     "unknown record": (part, {"before answer": raw(24, b"evil")}),
     "finished again": (part, {"before answer": send(22, message(20, bytes(32)))}),
+    "address": (answers, address),
     "change after the handshake": (part, {"before answer": raw(20, b"\1")}),
 }
 for name, (check, changes) in both.items():
@@ -634,6 +640,8 @@ only_13 = {
     "early data": (fails("was not asked"), {"other extensions": [(42, b"")]}),
     "name": (answers, {"other extensions": [(0, b""), (10, block(2, n16(29)))]}),
     "name twice": (fails("twice"), {"other extensions": [(0, b""), (0, b"")]}),
+    "name with data": (fails("wrong form"), {"other extensions": [(0, b"x")]}),
+    "name for an address": (fails("was not asked"), {**address, "other extensions": [(0, b"")]}),
     "protocol": (answers, {"other extensions": [(16, block(2, block(1, b"http/1.1")))]}),
     "protocol not offered": (fails("protocol that was not offered"), {"other extensions": [(16, block(2, block(1, b"h2")))]}),
     "two protocols": (fails("wrong form"), {"other extensions": [(16, block(2, block(1, b"http/1.1") * 2))]}),
@@ -677,6 +685,8 @@ only_12 = {
     "renegotiation": (fails("does not exist"), {"hello extensions": [(0xFF01, b"\1x")]}),
     "no extensions": (answers, {"is extended": False, "hello extensions": []}),
     "useless extension": (answers, {"hello extensions": add((10, b"\0\2\0\x1d"), (11, b"\1\0"), (0, b""))}),
+    "name with data": (fails("wrong form"), {"hello extensions": add((0, b"x"))}),
+    "name for an address": (fails("was not asked"), {**address, "hello extensions": add((0, b""))}),
     "other group": (fails("group that was not offered"), {"params": lambda old: b"\3" + n16(30) + old[3:]}),
     "explicit curve": (fails("group that was not offered"), {"params": lambda old: b"\1" + old[1:]}),
     "no exchange": (fails(unexpected), {"exchange": None}),

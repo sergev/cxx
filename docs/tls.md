@@ -2,9 +2,9 @@
 
 For people who work on `crypto`, `x509` and `tls`.
 
-> **Nobody has audited this code.** The algorithms come from libraries that were reviewed, but they
-> were rewritten, and some parts are new. A mistake can mean that somebody else can read or change
-> what a program downloads.
+> **This code had one review, and no complete audit.** The algorithms come from libraries that were
+> reviewed, but they were rewritten, and some parts are new. A mistake can mean that somebody else
+> can read or change what a program downloads.
 
 ## Sources
 
@@ -45,6 +45,17 @@ certificates. These were known when the code was written:
 | A very short record is read past its end | "short data" |
 | CVE-2025-27809: no check if the program gives no name | The name is a parameter that must be there |
 | CVE-2025-27810, CVE-2026-50581: errors while calculating a hash are ignored | Such functions cannot fail |
+
+## Reviews
+
+Somebody who knows cryptography has read the code and tried it with OpenSSL, in revision `6366caf`.
+Whether secrets always take the same time was not part of it. All that was found is corrected:
+
+| Found | Test |
+|---|---|
+| `Cipher` takes more data than one nonce is good for | `crypto`: "cipher: too much data" |
+| One damaged certificate makes a whole file with roots useless | `x509`: "roots: damaged parts" |
+| The server can confirm a name that was not sent, or add data to this | `interop.py`: "name for an address", "name with data" |
 
 ## Tests
 

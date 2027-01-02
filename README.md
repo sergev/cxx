@@ -281,8 +281,8 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 The table lists only the main dependencies; each manifest lists every package that
 is imported directly. Each package has a manual, which <https://cxxpkgs.github.io> shows too.
 
-Nobody has audited `crypto`, `x509` and `tls` yet. [docs/tls.md](docs/tls.md) tells where they come
-from and what is tested.
+`crypto`, `x509` and `tls` had one review, and no complete audit. [docs/tls.md](docs/tls.md) tells
+where they come from, what was found, and what is tested.
 
 A short example of the intended style:
 

@@ -422,9 +422,16 @@ void Cipher::compute_tag(const u8* nonce, Span<const u8> extra, Span<const u8> d
     }
 }
 
+// GCM stores the sizes in bits, in 64 bits each. ChaCha20-Poly1305 stores them in bytes, so that
+// `extra` can have any size; but nobody needs 2^61 bytes, and one rule is simpler.
+static bool is_too_long(CipherKind kind, Span<const u8> extra, Span<const u8> data) {
+    return data.size() > max_data_size(kind) || extra.size() >> 61 != 0;
+}
+
 void Cipher::seal(Span<const u8> nonce, Span<const u8> extra, Span<u8> data, Span<u8> tag) const {
     core::check(nonce.size() == nonce_size && tag.size() == tag_size,
                 "the nonce or the tag has the wrong size");
+    core::check(!is_too_long(kind_, extra, data), "the data are too long for one nonce");
     encrypt(nonce.data(), data);
     compute_tag(nonce.data(), extra, data, tag.data());
 }
@@ -433,6 +440,8 @@ bool Cipher::open(Span<const u8> nonce, Span<const u8> extra, Span<u8> data,
                   Span<const u8> tag) const {
     core::check(nonce.size() == nonce_size && tag.size() == tag_size,
                 "the nonce or the tag has the wrong size");
+    if (is_too_long(kind_, extra, data))
+        return false;
     u8 expected[tag_size];
     compute_tag(nonce.data(), extra, data, expected);
     bool is_good = is_same_secret(expected, tag);

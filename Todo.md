@@ -13,10 +13,9 @@ therefore: a safer and faster library, and then a wider one. Packages by others 
 
 ## Stage D: A safer and faster library
 
-These tasks do not depend on each other. D1 and D2 matter most, because `cxx` itself reads data
-from the network with this code.
+These tasks do not depend on each other. D1 matters most, because `cxx` itself reads data from
+the network with this code.
 
-- [ ] **D2** Find somebody who knows cryptography to review `crypto`, `x509` and `tls`.
 - [ ] **D0** Complete `json` and `toml`: `json` needs writing, and `toml` the rest of the language.
 - [ ] **D1** Feed random and damaged input to everything that reads data from outside: `zlib`,
       `x509`, `tls`, `http`, `toml`, `json`, and the archives in the tool. Keep what fails as tests.

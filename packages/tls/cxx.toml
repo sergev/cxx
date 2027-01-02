@@ -1,6 +1,6 @@
 [package]
 name = "tls"
-version = "0.1.1"
+version = "0.1.2"
 description = "Connections to servers that nobody else can read or change"
 license = "Apache-2.0"
 

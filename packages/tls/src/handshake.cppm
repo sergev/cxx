@@ -4,6 +4,7 @@ export module tls:handshake;
 import core;
 import collections;
 import crypto;
+import sys;
 import text;
 import time;
 import x509;
@@ -69,6 +70,9 @@ private:
     void start_transcript(crypto::HashKind hash);
     Digest transcript() const { return hasher_->finish(); }
     tls::Result<void> read_server_hello(const Received& message);
+    // An address is not a name, so the server gets none (RFC 6066, section 3).
+    bool sends_name() const { return !sys::parse_address(target_.host); }
+    tls::Result<void> check_name_answer(Span<const u8> data);
     tls::Result<void> read_protocol(Span<const u8> data);
     tls::Result<void> read_certificates(Input& list, bool has_extensions);
     tls::Error refuse(x509::Error error);

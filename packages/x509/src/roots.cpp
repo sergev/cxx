@@ -18,7 +18,7 @@ core::Result<Roots, RootsError> Roots::load(Str path) {
 }
 
 core::Result<Roots, RootsError> Roots::parse(Span<const u8> file, Str name) {
-    auto parts = decode_pem(file, "CERTIFICATE");
+    auto parts = decode_good_pem(file, "CERTIFICATE");
     if (!parts)
         return RootsError{fmt::format("'{}' is not a valid file with certificates", name)};
     Roots result;

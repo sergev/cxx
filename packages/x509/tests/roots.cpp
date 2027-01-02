@@ -48,3 +48,38 @@ static test::Case files{"files with roots", [] {
     test::check(bool(fs::write_text(file, "-----BEGIN CERTIFICATE-----\nAAAA\n")));
     test::check(text::contains(Roots::load(file).error().message(), "is not a valid file"));
 }};
+
+// The certificate "root" of certificates.cpp
+static constexpr Str good =
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBTzCB9qADAgECAgEBMAoGCCqGSM49BAMCMB4xDTALBgNVBAoMBFRlc3QxDTAL\n"
+    "BgNVBAMMBHJvb3QwIBcNMjAwMTAxMDAwMDAwWhgPMjEyMDAxMDEwMDAwMDBaMB4x\n"
+    "DTALBgNVBAoMBFRlc3QxDTALBgNVBAMMBHJvb3QwWTATBgcqhkjOPQIBBggqhkjO\n"
+    "PQMBBwNCAASdw5zkL1jG6MFU3o6wb92l+wDHSRbMlp16MkpRCisrBlrv565hHYs0\n"
+    "yGP+i7xCS5KxmAgDc+M9QK8KdUyTMIRKoyMwITAPBgNVHRMBAf8EBTADAQH/MA4G\n"
+    "A1UdDwEB/wQEAwIABjAKBggqhkjOPQQDAgNIADBFAiEAqJQJrVygY1qVfSIVa/DG\n"
+    "lYMJXxhsDozc14W6XMzUfU4CIEmjEzs+MsUxki+g0sK72Z5RlA9lQcI7wT22EzJN\n"
+    "3til\n"
+    "-----END CERTIFICATE-----\n";
+
+static test::Case damaged{"roots: damaged parts", [] {
+    auto count = [](Str first, Str second, Str third) {
+        auto roots = Roots::parse(core::bytes_of(text::concat(first, second, third)), "test");
+        return roots ? roots->certificates().size() : 0;
+    };
+    test::equal(count(good, "", ""), 1);
+    for (Str bad : {Str("-----BEGIN CERTIFICATE-----\n?\n-----END CERTIFICATE-----\n"),
+                    Str("-----BEGIN CERTIFICATE-----\nAAE\n-----END CERTIFICATE-----\n"),
+                    Str("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n")}) {
+        test::equal(count(good, bad, ""), 1);
+        test::equal(count(bad, good, ""), 1);
+        test::equal(count(good, bad, good), 2);
+        test::check(text::starts_with(Roots::parse(core::bytes_of(bad), "test").error().message(),
+                                      "there are no certificates in"));
+    }
+    // If the end is missing, the next one is still found. But a file that was cut is an error.
+    constexpr Str no_end = "-----BEGIN CERTIFICATE-----\nAAAA\n";
+    test::equal(count(no_end, good, ""), 1);
+    test::equal(count(good, no_end, good), 2);
+    test::check(!Roots::parse(core::bytes_of(text::concat(good, no_end)), "test"));
+}};
