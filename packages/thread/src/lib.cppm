@@ -18,23 +18,28 @@ import alloc;
 import sync;
 import sys;
 
-// What a thread and its owner share.
+// What a thread and its owner share. The thread destroys the function with everything that it owns,
+// such as connections, which must not stay open until somebody joins the thread.
 template <class F, class R>
 struct Task {
-    F function;
+    core::Option<F> function;
     core::Option<R> result;
     sync::Atomic<bool> finished;
 
     void run() {
-        result.emplace(function());
+        result.emplace((*function)());
+        function.reset();
     }
 };
 template <class F>
 struct Task<F, void> {
-    F function;
+    core::Option<F> function;
     sync::Atomic<bool> finished;
 
-    void run() { function(); }
+    void run() {
+        (*function)();
+        function.reset();
+    }
 };
 
 export namespace thread {
@@ -49,7 +54,8 @@ struct Options {
 // A thread whose function returns an R, which may be void.
 //
 // The destructor waits for the end of the thread. So its function may use variables that were
-// created before the Thread, such as those of the function that started it.
+// created before the Thread, such as those of the function that started it. What the function itself
+// owns is destroyed when it has ended.
 template <class R>
 class [[nodiscard]] Thread {
 public:
@@ -125,7 +131,8 @@ auto try_spawn(F function, Options options = {})
     using R = core::CallResult<F&>;
     using T = Task<F, R>;
     auto task = alloc::Box<T>::from_leaked(
-        ::new (alloc::allocate(sizeof(T), alignof(T))) T{.function = core::move(function)});
+        ::new (alloc::allocate(sizeof(T), alignof(T))) T{.function = {}});
+    task->function.emplace(core::move(function));
     auto started = sys::start_thread(
         [](void* argument) {
             T& task = *static_cast<T*>(argument);

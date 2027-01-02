@@ -51,7 +51,8 @@ needed uses memory.
 | `t.is_finished()` | Whether `join` would return at once |
 
 The destructor waits too. So the function may use all variables that were created before the
-`Thread`.
+`Thread`. What the function itself owns, such as a connection, is destroyed when it has ended, and
+not only after `join`.
 
 ## Rules
 

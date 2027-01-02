@@ -60,6 +60,33 @@ static test::Case lifetime{"the destructor waits", [] {
     test::equal(count.load(), 61);
 }};
 
+namespace {
+
+// Says when it is destroyed.
+struct Owned {
+    explicit Owned(sync::Atomic<int>& alive) : alive_(&alive) { alive.add(1); }
+    Owned(Owned&& other) : alive_(exchange(other.alive_, nullptr)) {}
+    ~Owned() {
+        if (alive_)
+            alive_->subtract(1);
+    }
+    sync::Atomic<int>* alive_;
+};
+
+}  // namespace
+
+// Otherwise a file or a connection would stay open until somebody joins the thread.
+static test::Case ownership{"what the function owns ends with the thread", [] {
+    sync::Atomic<int> alive{0};
+    auto nothing = thread::spawn([owned = Owned(alive)] { test::check(owned.alive_->load() > 0); });
+    auto number = thread::spawn([owned = Owned(alive)] { return owned.alive_->load(); });
+    while (!nothing.is_finished() || !number.is_finished())
+        thread::yield();
+    test::equal(alive.load(), 0);
+    nothing.join();
+    test::check(number.join() > 0);
+}};
+
 static thread_local String own("start");
 
 static test::Case storage{"thread_local objects", [] {
