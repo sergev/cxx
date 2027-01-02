@@ -24,6 +24,8 @@ tool/tests/start.py                   # docs/start.md: its commands, files and o
 make manual                           # the website: tool/build/manual/index.html; needs pandoc
 packages/tls/tests/interop.py         # TLS against OpenSSL and a server that breaks the rules
 packages/http/tests/interop.py        # HTTP with TLS and proxies
+packages/json/tests/suite.py <dir>    # the public tests for JSON; the script says where to get them
+packages/toml/tests/suite.py <dir>    # the same for TOML
 ```
 
 For one package, work in its directory:

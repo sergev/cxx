@@ -9,6 +9,6 @@ cd "$(dirname "$0")"
 cxx=${CXX_TOOL:-$PWD/../tool/build/cxx}
 
 # Each package comes after those it depends on.
-for name in core math sys crypto algo alloc collections zlib text env fmt json toml time sync thread io fs process net random x509 tls http test; do
+for name in core math sys crypto algo alloc collections zlib text env fmt json time toml sync thread io fs process net random x509 tls http test; do
     (cd "$name" && "$cxx" publish)
 done

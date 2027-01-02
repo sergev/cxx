@@ -2,6 +2,13 @@
 
 What is new in each version of `cxx`. The packages of the library have versions of their own.
 
+## Next
+
+- `cxx.toml` and the other files can use all of TOML 1.1.
+- A file with a very long name such as `[a.a.a...]` is an error, and no longer a crash.
+- TLS refuses an answer about a name that was not sent, and one damaged certificate no longer makes
+  the file with the trusted authorities useless.
+
 ## 0.2.0
 
 **Commands**

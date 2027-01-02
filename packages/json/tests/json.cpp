@@ -1,4 +1,6 @@
 import core;
+import collections;
+import fmt;
 import json;
 import test;
 import text;
@@ -61,4 +63,55 @@ static test::Case quotes{"quote", [] {
     Str all = "a\"\\\n\t\x01\u00e9";
     test::equal(json::quote(all), "\"a\\\"\\\\\\n\\t\\u0001\u00e9\"");
     test::equal(json::parse(json::quote(all))->string, all);
+}};
+
+static test::Case writing{"writing", [] {
+    json::Value root;
+    root.set("name", "a \"b\"");
+    root.set("name", text::String("Ann"));  // in the same place
+    root.set("age", 31);
+    root.set("size", 1.5);
+    root.set("big", core::max_of<core::u64>);
+    root.set("small", -1e-7);
+    root.set("good", true);
+    root.set("nothing", core::none);
+    root.set("maybe", core::Option<int>(5));
+    root.set("not", core::Option<int>());
+    root.set("tags", collections::Vec<Str>{"x", "y"});
+    root.set("empty", json::Value{.kind = json::Kind::array});
+    root.find_or_insert("deep").find_or_insert("er").set("z", json::Value());
+    json::Value item;
+    item.push(1);
+    item.push("two").string.push('!');
+    root.set("list", item.clone()).push(core::move(item));
+    const Str line =
+        R"({"name": "Ann", "age": 31, "size": 1.5, "big": 18446744073709551615, "small": -1e-7, )"
+        R"("good": true, "nothing": null, "maybe": 5, "not": null, "tags": ["x", "y"], )"
+        R"("empty": [], "deep": {"er": {"z": null}}, "list": [1, "two!", [1, "two!"]]})";
+    test::equal(fmt::format("{}", root), line);
+    test::equal(fmt::format("{}", *json::parse(line)), line);
+    test::equal(fmt::format("{}", *json::parse(root.to_lines())), line);
+    test::equal(fmt::format("{}", root.clone()), line);
+
+    test::equal(json::parse(R"({"a": [1, {"b": [], "c": {}}], "d": "\n"})")->to_lines(),
+                "{\n  \"a\": [\n    1,\n    {\n      \"b\": [],\n      \"c\": {}\n    }\n  ],\n"
+                "  \"d\": \"\\n\"\n}\n");
+    test::equal(json::Value().to_lines(), "null\n");
+
+    auto twice = *json::parse(R"({"a": 1, "b": 2, "a": 3})");
+    test::equal(twice.set("a", 4).key, "a");
+    test::equal(fmt::format("{}", twice), R"({"a": 4, "b": 2, "a": 3})");
+    test::check(twice.remove("a") && !twice.remove("a"));
+    test::equal(fmt::format("{}", twice), R"({"b": 2})");
+}};
+
+static test::Case mistakes{"mistakes while writing", [] {
+    test::panics([] { json::Value::make(1).set("a", 1); }, "not an object");
+    test::panics([] { json::Value::make(1).push(1); }, "not an array");
+    test::panics([] { json::Value::make(1e300 * 1e300); }, "no infinite numbers");
+    test::panics([] { json::Value::make(__builtin_nan("")); }, "no NaN");
+    for (Str bad : {Str(""), Str("01"), Str("1 "), Str("inf"), Str("1, 2")})
+        test::panics([&] {
+            (void)json::Value{.kind = json::Kind::number, .string = text::String(bad)}.to_lines();
+        }, "is not a number");
 }};

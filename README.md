@@ -272,8 +272,8 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`crypto`](packages/crypto/README.md) | Hashes, encryption, key exchange, checking of signatures | `sys` |
 | [`x509`](packages/x509/README.md) | Certificates of servers, and the authorities that the system trusts | `crypto`, `process`, `time` |
 | [`zlib`](packages/zlib/README.md) | Compression in the formats deflate, zlib and gzip; CRC-32 | `collections` |
-| [`json`](packages/json/README.md) | Reading JSON | `collections`, `fmt` |
-| [`toml`](packages/toml/README.md) | Reading configuration files in a part of TOML | `collections`, `fmt` |
+| [`json`](packages/json/README.md) | Reading and writing JSON | `collections`, `fmt` |
+| [`toml`](packages/toml/README.md) | Reading configuration files in TOML | `collections`, `time` |
 | [`tls`](packages/tls/README.md) | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
 | [`http`](packages/http/README.md) | Getting files from web servers | `tls`, `net` |
 | [`test`](packages/test/README.md) | Test cases and assertions | `io` |

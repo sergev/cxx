@@ -5,9 +5,11 @@ and keys, so a spelling mistake is never ignored.
 
 ## Syntax
 
-The file uses a subset of [TOML](https://toml.io): tables, inline tables, arrays, strings
-on one line, integers and booleans. Dates, fractions, strings of several lines and names
-with dots (`a.b = 1`) are not accepted.
+The file is in the format [TOML](https://toml.io) 1.1.
+
+Up to version 0.2.0, `cxx` did not know strings of several lines, names with dots (`a.b = 1`),
+`\x` and `\e` in strings, and inline tables with several lines or a comma at the end. A package that
+should work with them must not use these.
 
 ## `[package]`
 

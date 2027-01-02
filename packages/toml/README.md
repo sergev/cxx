@@ -1,6 +1,6 @@
 # toml
 
-Reads configuration files in a part of the format TOML.
+Reads configuration files in the format [TOML](https://toml.io) 1.1.
 
 ```toml
 [dependencies]
@@ -28,11 +28,7 @@ int main() {
 demo 80
 ```
 
-**Supported:** tables, arrays of tables, inline tables, arrays, strings on one line, integers and
-booleans.
-
-**An error:** floating-point numbers, dates, strings of several lines, and names with dots before
-`=`.
+At most 32 tables and arrays can be inside each other. An integer must fit into an `i64`.
 
 ## Functions
 
@@ -50,7 +46,12 @@ The `kind` says which member has the contents:
 |---|---|
 | `Kind::string` | `string` |
 | `Kind::integer` | `integer`, an `i64` |
+| `Kind::floating` | `floating`, an `f64`. It can be infinite or NaN |
 | `Kind::boolean` | `boolean` |
+| `Kind::date_time` | `date`, `time` and `offset_minutes`, the difference from UTC |
+| `Kind::local_date_time` | `date` and `time`. The file does not say in which time zone |
+| `Kind::date` | `date`, a [`time::Date`](../time/README.md#date) |
+| `Kind::time` | `time`, a [`time::TimeOfDay`](../time/README.md#timeofday). Digits after the nanoseconds are dropped |
 | `Kind::array` | `items`, a `Vec<Value>`. An array of tables `[[a]]` is one too |
 | `Kind::table` | `members`, a `Vec<Value>` in the order of the file. Each has its `key` |
 
@@ -68,8 +69,22 @@ for (const toml::Value& member : root->members)
 line 2: there is no setting 'colour'
 ```
 
+A number without a point is an integer. So where a fraction makes sense, accept both kinds:
+
+```cpp
+auto root = toml::parse("scale = 2\nstart = 2026-12-31T18:30:00+01:00\n");
+auto scale = root->find("scale");
+core::f64 factor = scale->kind == toml::Kind::integer ? core::f64(scale->integer) : scale->floating;
+auto start = root->find("start");
+io::println("{} {}", factor, time::DateTime(start->date, start->time, start->offset_minutes));
+```
+
+```text
+2.0 2026-12-31T18:30:00+01:00
+```
+
 `origin` is for the parser itself. It says how a table was written (`Origin::value`, `header`,
-`implicit` or `list`), which decides whether a later header may add to it.
+`implicit`, `dotted` or `list`), which decides whether a later line may add to it.
 
 ## `Error`
 

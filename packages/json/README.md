@@ -1,6 +1,6 @@
 # json
 
-Reads JSON (RFC 8259). To write it, format it yourself, and use `quote` for texts.
+Reads and writes JSON (RFC 8259).
 
 ```toml
 [dependencies]
@@ -29,12 +29,24 @@ Ann 31
 Bob 25
 ```
 
+```cpp
+json::Value user;
+user.set("name", "Ann");
+user.set("age", 31);
+user.find_or_insert("tags").push("new");
+io::println("{}", user);
+```
+
+```text
+{"name": "Ann", "age": 31, "tags": ["new"]}
+```
+
 ## Functions
 
 | Call | Result |
 |---|---|
 | `parse(text)` | A `core::Result<Value, Error>`. Reads one value, with at most 64 arrays and objects inside each other |
-| `quote(text)` | The text in double quotes, as it must be written in JSON |
+| `quote(text)` | The text in double quotes, as it must be written in JSON. For programs that write JSON without a `Value` |
 
 ## `Value`
 
@@ -62,6 +74,42 @@ if (!port || port->kind != json::Kind::number)
 
 ```text
 'port' must be a number
+```
+
+### Writing
+
+| Call | Result |
+|---|---|
+| `{}` in `fmt` and `io` | The value in one line |
+| `v.to_lines()` | A line for each member and item, for files that people read. Ends with a newline |
+| `v.set(key, x)` | Sets a member, and returns it. A new one comes last |
+| `v.push(x)` | Adds an item to an array, and returns it |
+| `v.find_or_insert(key)` | The first member with this key, to change it. Null if it is new |
+| `v.remove(key)` | Removes all members with this key. Returns whether there was one |
+| `Value::make(x)` | A `Value` from `x` |
+| `v.clone()` | A copy |
+
+- `x` can be a bool, a number, a text, `core::none`, an `Option` or a list of these, or a `Value`.
+  Move the last one, or use `clone()`.
+- A new `Value` is null. The first `set` or `find_or_insert` makes it an object, and the first
+  `push` an array. If it is something else, they panic.
+- An empty array is `json::Value{.kind = json::Kind::array}`, and an empty object the same with
+  `object`.
+- Infinite numbers and NaN do not exist in JSON: `make`, `set` and `push` panic.
+
+```cpp
+auto root = *json::parse(R"({"window": {"width": 80}, "old": true})");
+root.find_or_insert("window").set("width", 100);
+root.remove("old");
+io::print("{}", root.to_lines());
+```
+
+```text
+{
+  "window": {
+    "width": 100
+  }
+}
 ```
 
 ## `Error`

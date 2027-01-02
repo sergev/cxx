@@ -16,6 +16,44 @@ Option<const Value&> Value::find(Str wanted) const {
     return core::none;
 }
 
+Value& Value::find_or_insert(Str wanted) {
+    if (kind == Kind::null)
+        kind = Kind::object;
+    core::check(kind == Kind::object, "the JSON value is not an object");
+    for (Value& member : members)
+        if (member.key == wanted)
+            return member;
+    return members.push({.key = String(wanted)});
+}
+
+Value& Value::set_value(Str wanted, Value value) {
+    Value& member = find_or_insert(wanted);
+    value.key = core::move(member.key);
+    return member = core::move(value);
+}
+
+Value& Value::push_value(Value value) {
+    if (kind == Kind::null)
+        kind = Kind::array;
+    core::check(kind == Kind::array, "the JSON value is not an array");
+    return items.push(core::move(value));
+}
+
+bool Value::remove(Str unwanted) {
+    const usize before = members.size();
+    members.retain([&](const Value& member) { return member.key != unwanted; });
+    return members.size() != before;
+}
+
+Value Value::clone() const {
+    return {.kind = kind,
+            .boolean = boolean,
+            .string = string.clone(),
+            .items = items.clone(),
+            .members = members.clone(),
+            .key = key.clone()};
+}
+
 static bool is_digit(char c) { return c >= '0' && c <= '9'; }
 
 template <class T> using Result = core::Result<T, Error>;
@@ -31,6 +69,9 @@ public:
             return error("extra text at the end");
         return result;
     }
+
+    // Whether the text is a number and nothing else.
+    bool is_number() { return number() && position_ == text_.size(); }
 
 private:
     Str text_;
@@ -253,6 +294,58 @@ String quote(Str text) {
     result.append(text.slice_from(start));
     result.push('"');
     return result;
+}
+
+// Each level of a value is indented by two more spaces. If `indent` is negative, everything is in
+// one line.
+static void write(String& out, const Value& value, i32 indent) {
+    auto start_line = [&](i32 depth) {
+        out.push('\n');
+        for (i32 i = 0; i < depth; i++)
+            out.append("  ");
+    };
+    auto write_all = [&](const Vec<Value>& values, char begin, char end) {
+        out.push(begin);
+        bool is_first = true;
+        for (const Value& item : values) {
+            if (!core::exchange(is_first, false))
+                out.append(indent < 0 ? Str(", ") : Str(","));
+            if (indent >= 0)
+                start_line(indent + 1);
+            if (value.kind == Kind::object) {
+                out.append(quote(item.key));
+                out.append(": ");
+            }
+            write(out, item, indent < 0 ? indent : indent + 1);
+        }
+        if (indent >= 0 && !values.is_empty())
+            start_line(indent);
+        out.push(end);
+    };
+    switch (value.kind) {
+    case Kind::null: out.append("null"); break;
+    case Kind::boolean: out.append(value.boolean ? Str("true") : Str("false")); break;
+    case Kind::number:
+        core::check(Parser(value.string).is_number(), "the text of a JSON number is not a number");
+        out.append(value.string);
+        break;
+    case Kind::string: out.append(quote(value.string)); break;
+    case Kind::array: write_all(value.items, '[', ']'); break;
+    case Kind::object: write_all(value.members, '{', '}'); break;
+    }
+}
+
+String Value::to_lines() const {
+    String result;
+    write(result, *this, 0);
+    result.push('\n');
+    return result;
+}
+
+void format_to(fmt::Formatter& out, const Value& value) {
+    String text;
+    write(text, value, -1);
+    out.write(text);
 }
 
 }  // namespace json

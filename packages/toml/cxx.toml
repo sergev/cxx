@@ -1,7 +1,7 @@
 [package]
 name = "toml"
-version = "0.1.1"
-description = "TOML, as far as configuration files need it"
+version = "0.1.2"
+description = "Reading configuration files in TOML"
 license = "MIT"
 
 [dependencies]
@@ -9,6 +9,12 @@ core = "0.1"
 collections = "0.1.1"
 text = "0.1.1"
 fmt = "0.1.1"
+time = "0.1.1"
 
 [dev-dependencies]
+algo = "0.1"
+env = "0.1"
+fs = "0.1"
+io = "0.1"
+json = "0.1.2"
 test = "0.1"

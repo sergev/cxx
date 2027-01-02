@@ -16,7 +16,6 @@ therefore: a safer and faster library, and then a wider one. Packages by others 
 These tasks do not depend on each other. D1 matters most, because `cxx` itself reads data from
 the network with this code.
 
-- [ ] **D0** Complete `json` and `toml`: `json` needs writing, and `toml` the rest of the language.
 - [ ] **D1** Feed random and damaged input to everything that reads data from outside: `zlib`,
       `x509`, `tls`, `http`, `toml`, `json`, and the archives in the tool. Keep what fails as tests.
 - [ ] **D3** Measure: `Map`, `sort`, `fmt`, `String`, `zlib`, reading files, and a build of 200
