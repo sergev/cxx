@@ -79,11 +79,52 @@ Result<usize> MemoryReader::read(Span<u8> buffer) {
     return count;
 }
 
+// Whether more bytes can make this a character.
+static bool is_beginning(Span<const u8> bytes) {
+    if (bytes.is_empty() || bytes.size() > 3 || bytes[0] < 0xc0)
+        return false;
+    const usize size = bytes[0] < 0xe0 ? 2 : bytes[0] < 0xf0 ? 3 : 4;
+    if (bytes.size() >= size)
+        return false;
+    // What the second byte can be depends on the first, but always includes one of these.
+    for (u8 next : {u8(0x80), u8(0xbf)}) {
+        u8 whole[4] = {next, next, next, next};
+        __builtin_memcpy(whole, bytes.data(), bytes.size());
+        if (!text::position_of_invalid(Span<const u8>(whole, size)))
+            return true;
+    }
+    return false;
+}
+
 Result<usize> StringWriter::write(Span<const u8> data) {
-    if (text::position_of_invalid(data))
-        return Error::invalid_text();
-    string_.append(as_text(data));
+    Span<const u8> rest = data;
+    while (begun_size_ > 0 && !rest.is_empty()) {
+        begun_[begun_size_++] = rest[0];
+        rest = rest.slice_from(1);
+        const Span<const u8> begun(begun_, begun_size_);
+        if (is_beginning(begun))
+            continue;
+        begun_size_ = 0;
+        if (text::position_of_invalid(begun))
+            return Error::invalid_text();
+        string_.append(as_text(begun));
+    }
+    const usize size = text::position_of_invalid(rest).value_or(rest.size());
+    const Span<const u8> end = rest.slice_from(size);
+    if (!end.is_empty()) {
+        if (!is_beginning(end))
+            return Error::invalid_text();
+        __builtin_memcpy(begun_, end.data(), end.size());
+        begun_size_ = end.size();
+    }
+    string_.append(as_text(rest.slice(0, size)));
     return data.size();
+}
+
+Result<void> StringWriter::flush() {
+    if (core::exchange(begun_size_, 0) > 0)
+        return Error::invalid_text();
+    return {};
 }
 
 }  // namespace io

@@ -112,14 +112,19 @@ private:
     Span<const u8> rest_;
 };
 
-// Appends to a String, which must outlive the writer. Each write must be UTF-8 by itself.
+// Appends to a String, which must outlive the writer. All writes together must be UTF-8. A character
+// can come in several pieces, and is appended when it is complete.
 class StringWriter : public Writer {
 public:
     explicit StringWriter(String& string) : string_(string) {}
     Result<usize> write(Span<const u8> data) override;
+    // Fails if the last character is not complete, and forgets it.
+    Result<void> flush() override;
 
 private:
     String& string_;
+    u8 begun_[4];  // a character that is not complete
+    usize begun_size_ = 0;
 };
 
 }  // namespace io

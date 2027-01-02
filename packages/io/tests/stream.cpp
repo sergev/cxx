@@ -266,6 +266,35 @@ static test::Case printing{"print to a writer", [] {
     test::equal(s, "1-xunexpected end of the data");
 }};
 
+static test::Case pieces{"characters in several pieces", [] {
+    // Of 2, 3 and 4 bytes, with the first and last ones that are special.
+    const Str text = "a\u00e9\u0800\ud7ff\uffff\U00010000\U0010ffffz";
+    for (core::usize size = 1; size <= text.size(); size++) {
+        String s;
+        io::StringWriter writer(s);
+        for (core::usize i = 0; i < text.size(); i += size)
+            *writer.write_all(core::bytes_of(text).slice(i, core::min(i + size, text.size())));
+        *writer.flush();
+        test::equal(s, text);
+    }
+    for (Str wrong : std::initializer_list<Str>{"\xc3", "\xe0\xa0", "\xf0\x90\x80"}) {  // the rest never comes
+        String s;
+        io::StringWriter writer(s);
+        *writer.write_text(wrong);
+        test::equal(s, "");
+        test::check(writer.flush().error().is_invalid_text());
+        *writer.flush();  // it is forgotten
+        *writer.write_text(wrong);
+        test::check(writer.write_text("a").error().is_invalid_text());
+    }
+    for (Str wrong : std::initializer_list<Str>{"\x80", "\xc0", "\xe0\x80", "\xed\xa0", "\xf4\x90", "\xf5", "\xc3\xc3", "\xc3z"}) {
+        String s;
+        io::StringWriter writer(s);
+        test::check(writer.write_text(wrong).error().is_invalid_text());
+        test::equal(s, "");
+    }
+}};
+
 static test::Case handles{"files of the system", [] {
     auto file = *sys::open("cxx.toml", sys::OpenMode::read);
     io::HandleReader reader(file);

@@ -192,7 +192,7 @@ report an error. Call `flush()` before, if it matters.
 | Name | |
 |---|---|
 | `MemoryReader(text)`, `MemoryReader(bytes)` | Reads from memory, which must live longer |
-| `StringWriter(string)` | Appends to a `String`. Each `write` must be UTF-8 by itself |
+| `StringWriter(string)` | Appends to a `String`. The data must be UTF-8; `flush` fails if the last character is not complete |
 | `HandleReader(handle)`, `HandleWriter(handle)` | An open file of [`sys`](../sys/README.md). They do not close it |
 
 All of them have the `read` or `write` of their interface.
