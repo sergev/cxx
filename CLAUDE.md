@@ -45,8 +45,6 @@ To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The 
 - After adding, removing or renaming a source file of the tool or of a package that it uses, or
   changing an import there, run `make update`. Otherwise `make check` and CI fail. Never edit
   `tool/bootstrap/*.ninja` by hand.
-- Do not run `packages/test.sh` and `packages/test.sh --release` at the same time: the tests of
-  `sys` share temporary files.
 - After changing what a package exports, change its manual `packages/<name>/README.md` too.
 - Experiments must not touch the real `~/.cxx`. Set `CXX_HOME` to a temporary directory.
 - There is no formatter or linter.

@@ -4,21 +4,12 @@ The plan for `cxx`, its library and its repository; the [README](README.md) desc
 
 The tool builds itself, the library has 25 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The first release is
-out, and [docs/start.md](docs/start.md) shows how to begin. The next steps are
-therefore: a safer and faster library, and then a wider one. Packages by others come last.
+out, and [docs/start.md](docs/start.md) shows how to begin. The next step is
+therefore a wider library. Packages by others come last.
 
 - Do the stages in order, and the tasks of a stage too, unless a task says otherwise.
 - Delete a task when it is done, in the same commit. What is worth knowing goes into `docs/`.
 - A stage is finished when its **Done when** is true on macOS and Linux.
-
-## Stage D: A safer and faster library
-
-These tasks do not depend on each other.
-
-- [ ] **D6** Let tests of `sys` use their own temporary files. Now `packages/test.sh` fails if it
-      runs at the same time as `packages/test.sh --release`.
-
-**Done when** these tasks are done, and `docs/speed.md` has the new measurements.
 
 ## Stage E: A wider library
 
