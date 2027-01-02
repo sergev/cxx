@@ -5,19 +5,11 @@ The plan for `cxx`, its library and its repository; the [README](README.md) desc
 The tool builds itself, the library has 27 packages, and `cxx` downloads them from
 <https://cxxpkgs.github.io>. So far all packages have one author. The first release is
 out, and [docs/start.md](docs/start.md) shows how to begin. The next step is
-therefore a wider library. Packages by others come last.
+packages by others.
 
 - Do the stages in order, and the tasks of a stage too, unless a task says otherwise.
 - Delete a task when it is done, in the same commit. What is worth knowing goes into `docs/`.
 - A stage is finished when its **Done when** is true on macOS and Linux.
-
-## Stage E: A wider library
-
-Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
-
-All tasks are done. CI has not tested them on Linux yet.
-
-**Done when** the three programs in [examples/](examples/README.md) use these packages instead of their own code.
 
 ## Open questions
 
