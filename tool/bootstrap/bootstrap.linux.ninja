@@ -233,6 +233,8 @@ build $o/cxx: link $
     $o/cxx-select.o $
     $o/cxx-toolchain.cpp.o $
     $o/cxx-toolchain.o $
+    $o/cxx-tree.cpp.o $
+    $o/cxx-tree.o $
     $o/cxx-units.cpp.o $
     $o/cxx-units.o $
     $o/cxx-version.cpp.o $

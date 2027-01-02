@@ -1399,6 +1399,38 @@ test_update() {
     contains "$err" "'other' is not a dependency"
 }
 
+test_tree() {
+    own_home
+    release low 0.1.0 1
+    release low 0.1.1 2
+    release mid 0.1.0 10 low 0.1.1
+    release check 0.1.0 0 mid 0.1
+    package near
+    echo 'export module near;' >near/src/lib.cppm
+    program low 0.1 mid 0.1
+    echo 'near = { path = "../near" }' >>app/cxx.toml
+    cd app
+    expect 0 "$cxx" add check --dev
+    # There are no tests yet.
+    expect 0 "$cxx" tree
+    equal "$out" "app 0.1.0
+├── low 0.1.1 (asks for 0.1)
+├── mid 0.1.0
+│   └── low 0.1.1
+├── near 0.1.0 (../near)
+└── check 0.1.0 (for tests)
+    └── mid 0.1.0 (see above)"
+    expect 0 "$cxx" tree low
+    equal "$out" "low 0.1.1
+├── mid 0.1.0 (asks for 0.1.1)
+│   ├── check 0.1.0 (asks for 0.1)
+│   │   └── app 0.1.0 (asks for 0.1, for tests)
+│   └── app 0.1.0 (asks for 0.1)
+└── app 0.1.0 (asks for 0.1)"
+    expect 1 "$cxx" tree other
+    equal "$err" "error: the package 'other' is not used"
+}
+
 # understood <file> [fails]: what clangd, the program behind many editors, says about a file
 understood() {
     local result=succeeds

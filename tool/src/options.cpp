@@ -15,6 +15,7 @@ Usage:
     cxx add <name>[@<version>]... [--dev] Add dependencies to cxx.toml
     cxx remove <name>...                  Remove dependencies from cxx.toml
     cxx update [<name>...]                Ask for the newest compatible versions
+    cxx tree [<name>]                     Show which packages are used, or who needs one
     cxx build [--release]                 Compile the package and its dependencies
     cxx run [--release] [-- args...]      Build, then run the program
     cxx test [--release] [filter]         Build and run the tests whose names contain
@@ -36,8 +37,8 @@ static constexpr struct {
     Command command;
 } commands[] = {
     {"new", Command::create},    {"add", Command::add},     {"remove", Command::remove},
-    {"update", Command::update}, {"build", Command::build}, {"run", Command::run},
-    {"test", Command::test},     {"publish", Command::publish},
+    {"update", Command::update}, {"tree", Command::tree},   {"build", Command::build},
+    {"run", Command::run},       {"test", Command::test},   {"publish", Command::publish},
 };
 
 Result<Options> parse_options(const Vec<Str>& arguments) {
@@ -63,7 +64,8 @@ Result<Options> parse_options(const Vec<Str>& arguments) {
                   options.command == Command::test;
     bool needs_packages = options.command == Command::add || options.command == Command::remove;
     bool takes_packages = needs_packages || options.command == Command::update;
-    bool takes_name = options.command == Command::create || options.command == Command::test;
+    bool takes_name = options.command == Command::create || options.command == Command::tree ||
+                      options.command == Command::test;
     // Takes the value of the option before it. Nothing if it is missing.
     auto value_at = [&](usize i) -> Option<Str> {
         if (i >= arguments.size() || arguments[i].is_empty() || text::starts_with(arguments[i], "-"))

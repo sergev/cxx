@@ -43,9 +43,10 @@ Result<String> find_package_root(Str directory);
 struct Goal {
     bool tests = false;  // the tests, or
     Str example{};       // this example, or if it is empty the program
+    bool list = false;   // nothing: only find out about all packages
 
     // Tests and examples may use [dev-dependencies].
-    bool is_dev() const { return tests || !example.is_empty(); }
+    bool is_dev() const { return tests || !example.is_empty() || list; }
 };
 
 // Replaces the program of a package by its tests or by an example.

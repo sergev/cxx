@@ -114,6 +114,7 @@ The [Makefile](Makefile) lists the other targets, such as `make test`.
 | `cxx add <name>[@<version>]... [--dev]` | Add dependencies to `cxx.toml` |
 | `cxx remove <name>...` | Remove dependencies from `cxx.toml` |
 | `cxx update [<name>...]` | Ask for the newest compatible versions |
+| `cxx tree [<name>]` | Show which packages are used, or who needs one |
 | `cxx build [--release]` | Compile the package and its dependencies |
 | `cxx run [--release] [--example <name>] [-- args...]` | Build, then run the program or an example |
 | `cxx test [--release] [filter]` | Build and run the tests |
@@ -131,7 +132,13 @@ into `[dev-dependencies]`, for tests and examples only. If the packages do not f
 
 **`cxx update`** raises the versions in `cxx.toml` to the newest compatible ones, for all
 dependencies or only those that are named. It also tells which packages have newer versions that are
-not compatible. Release 0.1.0 has neither this nor `cxx add` and `cxx remove`.
+not compatible.
+
+**`cxx tree`** shows all packages with their versions, below the packages that use them. With a
+name, it shows the opposite: who needs this package, and which version they ask for. The highest of
+these is used. Only packages for the present system are shown.
+
+Release 0.1.0 does not have `add`, `remove`, `update` and `tree` yet.
 
 **`cxx build`** compiles whatever is out of date. The default is a debug build;
 `--release` turns on optimization. Results go to `build/debug/` or `build/release/`.

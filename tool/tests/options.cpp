@@ -30,6 +30,7 @@ static test::Case valid{"valid command lines", [] {
     auto add = *parse({"add", "io", "--dev", "text@0.1"});
     test::check(add.command == Command::add && add.dev);
     test::check(add.packages == strings({"io", "text@0.1"}));
+    test::equal(parse({"tree", "io"})->name, "io");
     test::check(parse({"update"})->packages.is_empty());
     test::check(parse({"remove", "io"})->packages == strings({"io"}));
     test::check(parse({"build", "--features", "a,b"})->features == strings({"a", "b"}));

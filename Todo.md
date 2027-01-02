@@ -13,7 +13,6 @@ need every day, then packages by them.
 
 ## Stage B: Daily work
 
-- [ ] **B4** `cxx tree`: which packages are used, in which version, and why.
 - [ ] **B5** `cxx check`, which finds errors without making a program, and `cxx clean`.
 - [ ] **B6** `cxx install <name>`: build a program from the repository and put it into `~/.cxx/bin`.
 - [ ] **B7** Builds with the sanitizers of Clang, as far as they work without libc. Otherwise write

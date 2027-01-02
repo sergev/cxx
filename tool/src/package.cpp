@@ -83,6 +83,8 @@ static Result<void> use_example(Package& package, Str name) {
 }
 
 Result<void> use_goal(Package& package, const Goal& goal) {
+    if (goal.list)
+        return {};
     package.sources.retain([](const Source& source) { return source.kind != SourceKind::program; });
     if (!goal.example.is_empty())
         return use_example(package, goal.example);

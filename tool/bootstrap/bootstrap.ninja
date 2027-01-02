@@ -316,12 +316,12 @@ build $o/cxx-error.o | $o/cxx-error.pcm: module src/error.cppm | $o/collections.
 build $o/cxx-fetch.cpp.o: object src/fetch.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/io.pcm $o/process.pcm $o/text.pcm
 build $o/cxx-fetch.o | $o/cxx-fetch.pcm: module src/fetch.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-repository.pcm
   pcm = $o/cxx-fetch.pcm
-build $o/cxx.o | $o/cxx.pcm: module src/lib.cppm | $o/cxx-archive.pcm $o/cxx-build.pcm $o/cxx-checksum.pcm $o/cxx-contents.pcm $o/cxx-create.pcm $o/cxx-database.pcm $o/cxx-dependencies.pcm $o/cxx-download.pcm $o/cxx-error.pcm $o/cxx-fetch.pcm $o/cxx-lock.pcm $o/cxx-manifest.pcm $o/cxx-ninja.pcm $o/cxx-options.pcm $o/cxx-os.pcm $o/cxx-package.pcm $o/cxx-publish.pcm $o/cxx-report.pcm $o/cxx-repository.pcm $o/cxx-scan.pcm $o/cxx-select.pcm $o/cxx-toolchain.pcm $o/cxx-units.pcm $o/cxx-version.pcm $o/cxx-workspace.pcm
+build $o/cxx.o | $o/cxx.pcm: module src/lib.cppm | $o/cxx-archive.pcm $o/cxx-build.pcm $o/cxx-checksum.pcm $o/cxx-contents.pcm $o/cxx-create.pcm $o/cxx-database.pcm $o/cxx-dependencies.pcm $o/cxx-download.pcm $o/cxx-error.pcm $o/cxx-fetch.pcm $o/cxx-lock.pcm $o/cxx-manifest.pcm $o/cxx-ninja.pcm $o/cxx-options.pcm $o/cxx-os.pcm $o/cxx-package.pcm $o/cxx-publish.pcm $o/cxx-report.pcm $o/cxx-repository.pcm $o/cxx-scan.pcm $o/cxx-select.pcm $o/cxx-toolchain.pcm $o/cxx-tree.pcm $o/cxx-units.pcm $o/cxx-version.pcm $o/cxx-workspace.pcm
   pcm = $o/cxx.pcm
 build $o/cxx-lock.cpp.o: object src/lock.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/text.pcm $o/toml.pcm
 build $o/cxx-lock.o | $o/cxx-lock.pcm: module src/lock.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-version.pcm
   pcm = $o/cxx-lock.pcm
-build $o/cxx-main.cpp.o: object src/main.cpp | $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/env.pcm $o/io.pcm
+build $o/cxx-main.cpp.o: object src/main.cpp | $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/env.pcm $o/fmt.pcm $o/io.pcm
 build $o/cxx-manifest.cpp.o: object src/manifest.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm $o/toml.pcm
 build $o/cxx-manifest.o | $o/cxx-manifest.pcm: module src/manifest.cppm | $o/core.pcm $o/cxx-error.pcm $o/toml.pcm
   pcm = $o/cxx-manifest.pcm
@@ -356,6 +356,9 @@ build $o/cxx-select.o | $o/cxx-select.pcm: module src/select.cppm | $o/core.pcm 
 build $o/cxx-toolchain.cpp.o: object src/toolchain.cpp | $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/env.pcm $o/fmt.pcm $o/fs.pcm $o/process.pcm $o/text.pcm
 build $o/cxx-toolchain.o | $o/cxx-toolchain.pcm: module src/toolchain.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-manifest.pcm
   pcm = $o/cxx-toolchain.pcm
+build $o/cxx-tree.cpp.o: object src/tree.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm
+build $o/cxx-tree.o | $o/cxx-tree.pcm: module src/tree.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-package.pcm
+  pcm = $o/cxx-tree.pcm
 build $o/cxx-units.cpp.o: object src/units.cpp | $o/algo.pcm $o/collections.pcm $o/core.pcm $o/crypto.pcm $o/cxx.pcm $o/fmt.pcm $o/fs.pcm $o/text.pcm
 build $o/cxx-units.o | $o/cxx-units.pcm: module src/units.cppm | $o/core.pcm $o/cxx-error.pcm $o/cxx-package.pcm $o/cxx-scan.pcm
   pcm = $o/cxx-units.pcm

@@ -2,6 +2,7 @@ import core;
 import collections;
 import cxx;
 import env;
+import fmt;
 import io;
 
 using namespace cxx;
@@ -71,6 +72,23 @@ static Result<int> execute(const Options& options) {
             return messages.error();
         for (Str message : *messages)
             io::println("{}", message);
+        return exit_success;
+    }
+    case Command::tree: {
+        auto directory = find_package_root(current_directory());
+        if (!directory)
+            return directory.error();
+        auto packages = load_packages(*directory, {.list = true});
+        if (!packages)
+            return packages.error();
+        if (options.name.is_empty()) {
+            io::print("{}", format_tree(*packages));
+            return exit_success;
+        }
+        String users = format_users(*packages, options.name);
+        if (users.is_empty())
+            return Error(fmt::format("the package '{}' is not used", options.name));
+        io::print("{}", users);
         return exit_success;
     }
     case Command::create:
