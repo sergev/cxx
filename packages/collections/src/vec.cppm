@@ -212,8 +212,16 @@ public:
             return truncate(size);
         T copy = core::clone(value);  // it may be an element of this Vec
         reserve(size - size_);
-        while (size_ < size)
-            construct(data_ + size_++, core::clone(copy));
+        if constexpr (core::TriviallyCopyable<T>) {
+            // With a local pointer, the compiler knows that the elements do not change this Vec.
+            T* data = data_;
+            for (usize i = size_; i < size; i++)
+                construct(data + i, copy);
+            size_ = size;
+        } else {
+            while (size_ < size)
+                construct(data_ + size_++, core::clone(copy));
+        }
     }
     // Removes everything, but keeps the memory.
     void clear() { truncate(0); }

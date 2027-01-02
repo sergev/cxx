@@ -19,6 +19,32 @@ static test::Case reuse{"released memory is used again", [] {
     alloc::release(nullptr, 5, 8);
 }};
 
+static test::Case large{"large blocks", [] {
+    // Some are kept, but they are used only once at the same time, and not too many.
+    constexpr usize sizes[] = {32769,     40960,      100'000,   1'000'000,
+                               10'000'000, 16'777'216, 16'777'217};
+    for (int round = 0; round < 3; round++)
+        for (usize size : sizes) {
+            u8* blocks[5];
+            for (int i = 0; i < 5; i++) {
+                blocks[i] = static_cast<u8*>(alloc::allocate(size, 16));
+                __builtin_memset(blocks[i], i + 1, size);
+            }
+            for (int i = 0; i < 5; i++) {
+                test::check(blocks[i][0] == i + 1 && blocks[i][size / 2] == i + 1 &&
+                            blocks[i][size - 1] == i + 1);
+                alloc::release(blocks[i], size, 16);
+            }
+        }
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+    void* first = alloc::allocate(100'000, 8);
+    alloc::release(first, 100'000, 8);
+    void* second = alloc::allocate(99'000, 8);
+    test::equal(second, first);
+    alloc::release(second, 99'000, 8);
+#endif
+}};
+
 static test::Case many_sizes{"no two pieces overlap", [] {
     static struct {
         u8* memory;

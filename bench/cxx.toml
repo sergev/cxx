@@ -1,0 +1,18 @@
+[package]
+name = "bench"
+version = "0.1.0"
+description = "Measures how long the library takes"
+license = "MIT"
+
+[dependencies]
+core = "0.1"
+algo = "0.1"
+alloc = "0.1"
+collections = "0.1"
+env = "0.1"
+fmt = "0.1"
+fs = "0.1"
+io = "0.1"
+text = "0.1"
+time = "0.1"
+zlib = "0.1"

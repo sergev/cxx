@@ -1,5 +1,5 @@
 // After crc32.c and adler32.c of zlib. The CRC takes 4 bytes at a time, with tables that the
-// compiler makes.
+// compiler makes, or 8 if the processor has an instruction for it.
 module zlib;
 
 import core;
@@ -60,7 +60,7 @@ static constexpr X2n make_x2n() {
 static constexpr X2n x2n = make_x2n();
 
 // x^(n * 2^k) mod p(x).
-static u32 x2nmodp(u64 n, u32 k) {
+static constexpr u32 x2nmodp(u64 n, u32 k) {
     u32 p = u32(1) << 31;  // x^0
     while (n) {
         if (n & 1)
@@ -74,11 +74,48 @@ static u32 x2nmodp(u64 n, u32 k) {
 static constexpr u32 base = 65521;      // largest prime below 65536
 static constexpr u32 most_sums = 5552;  // most bytes before a sum can pass 2^32
 
+#ifdef __ARM_FEATURE_CRC32
+
+static u32 add_word(u32 crc, const u8* p) {
+    u64 word;
+    __builtin_memcpy(&word, p, 8);
+    return __builtin_arm_crc32d(crc, word);
+}
+
+// Takes 8 bytes at a time, and leaves less than that. Each step has to wait for the one before, so
+// large data are done in three parts at the same time.
+static u32 add_words(const u8*& p, usize& n, u32 crc) {
+    constexpr usize part = 8192;
+    constexpr u32 one_part = x2nmodp(part, 3), two_parts = x2nmodp(2 * part, 3);
+    for (; n >= 3 * part; p += 3 * part, n -= 3 * part) {
+        u32 second = 0, third = 0;
+        for (usize i = 0; i < part; i += 8) {
+            crc = add_word(crc, p + i);
+            second = add_word(second, p + part + i);
+            third = add_word(third, p + 2 * part + i);
+        }
+        // A zero stays zero.
+        crc = (crc ? multmodp(crc, two_parts) : 0) ^
+              (second ? multmodp(second, one_part) : 0) ^ third;
+    }
+    for (; n >= 8; p += 8, n -= 8)
+        crc = add_word(crc, p);
+    return crc;
+}
+
+#else
+
+static u32 add_words(const u8*&, usize&, u32 crc) {
+    return crc;
+}
+
+#endif
+
 u32 crc32(Span<const u8> data, u32 crc) {
     const u8* p = data.data();
     usize n = data.size();
 
-    crc = ~crc;
+    crc = add_words(p, n, ~crc);
     while (n && (reinterpret_cast<usize>(p) & 3)) {
         crc = (crc >> 8) ^ crc_tables.t[0][(crc ^ *p++) & 0xff];
         n--;

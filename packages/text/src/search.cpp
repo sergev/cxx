@@ -2,6 +2,8 @@ module text;
 
 import core;
 
+using core::u64, core::u8;
+
 namespace text {
 
 Option<usize> position_of(Str text, Str part) {
@@ -9,10 +11,45 @@ Option<usize> position_of(Str text, Str part) {
         return usize(0);
     if (part.size() > text.size())
         return core::none;
-    usize last = text.size() - part.size();
-    char first = part.data()[0];
-    for (usize i = 0; i <= last; i++)
-        if (text.data()[i] == first && text.slice(i, i + part.size()) == part)
+    const usize last = text.size() - part.size(), end = part.size() - 1;
+    const char* data = text.data();
+    auto is_here = [&](usize i) {
+        return __builtin_memcmp(data + i, part.data(), part.size()) == 0;
+    };
+
+    // Compares the first and the last byte of the part with 16 places at once.
+    using Bytes [[gnu::vector_size(16)]] = u8;
+    using Words [[gnu::vector_size(16)]] = u64;
+    const Bytes first_bytes = Bytes{} + static_cast<u8>(part[0]);
+    const Bytes last_bytes = Bytes{} + static_cast<u8>(part[end]);
+    auto matches = [&](usize i) {
+        Bytes here, there;
+        __builtin_memcpy(&here, data + i, 16);
+        __builtin_memcpy(&there, data + i + end, 16);
+        return reinterpret_cast<Words>((here == first_bytes) & (there == last_bytes));
+    };
+    usize i = 0;
+    for (; i + 15 <= last; i += 16) {
+        // Most of the time there is nothing in 64 places.
+        while (i + 63 <= last) {
+            const Words any = matches(i) | matches(i + 16) | matches(i + 32) | matches(i + 48);
+            if ((any[0] | any[1]) != 0)
+                break;
+            i += 64;
+        }
+        if (i + 15 > last)
+            break;
+        const Words found = matches(i);
+        for (usize half = 0; half < 2; half++)
+            for (u64 bits = found[half]; bits != 0;) {
+                const usize byte = static_cast<usize>(__builtin_ctzll(bits)) / 8;
+                if (is_here(i + 8 * half + byte))
+                    return i + 8 * half + byte;
+                bits &= ~(u64(0xff) << 8 * byte);
+            }
+    }
+    for (; i <= last; i++)
+        if (data[i] == part[0] && is_here(i))
             return i;
     return core::none;
 }

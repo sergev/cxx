@@ -26,6 +26,7 @@ packages/tls/tests/interop.py         # TLS against OpenSSL and a server that br
 packages/http/tests/interop.py        # HTTP with TLS and proxies
 packages/json/tests/suite.py <dir>    # the public tests for JSON; the script says where to get them
 packages/toml/tests/suite.py <dir>    # the same for TOML
+bench/run.py [filter]                 # the speed, compared with libc++ and zlib; docs/speed.md
 fuzz/run.py [--seconds <n>] [target]  # changed input for all readers, on macOS; docs/fuzzing.md
 ```
 

@@ -16,6 +16,12 @@ struct Item {
 };
 constexpr bool by_key(const Item& a, const Item& b) { return a.key < b.key; }
 
+// Too large to be moved for nothing.
+struct Large {
+    i32 key, number;
+    i32 rest[6];
+};
+
 }  // namespace
 
 static_assert([] {
@@ -26,7 +32,7 @@ static_assert([] {
 
 static test::Case all_kinds{"sort and stable_sort", [] {
     u32 random = 1;
-    for (usize size : {0, 1, 2, 3, 15, 16, 17, 20, 21, 50, 1000, 3000}) {
+    for (usize size : {0, 1, 2, 3, 15, 16, 17, 20, 21, 50, 1000, 3000, 20000}) {
         for (int kind = 0; kind < 6; kind++) {
             Vec<Item> items;
             core::i64 sum = 0;
@@ -47,7 +53,29 @@ static test::Case all_kinds{"sort and stable_sort", [] {
             for (const Item& item : items)
                 sum -= item.key;
             test::equal(sum, 0);
+
+            Vec<Large> large;
+            for (const Item& item : copy)
+                large.push({item.number % 100, item.number, {item.key}});
+            auto by_large_key = [](const Large& a, const Large& b) { return a.key < b.key; };
+            algo::sort(large, by_large_key);
+            test::check(algo::is_sorted(large, by_large_key));
         }
+    }
+}};
+
+static test::Case equals{"sort is fast for equal elements", [] {
+    for (i32 kinds : {1, 2, 3, 50}) {
+        Vec<i32> values;
+        for (i32 i = 0; i < 50000; i++)
+            values.push(i * 7919 % 50021 % kinds);
+        usize calls = 0;
+        algo::sort(values, [&](i32 a, i32 b) {
+            calls++;
+            return a < b;
+        });
+        test::check(algo::is_sorted(values));
+        test::check(calls < 50000 * 20);
     }
 }};
 

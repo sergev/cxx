@@ -45,6 +45,8 @@ int main() {
 ![A Box has one owner; an Rc has several, and Weak does not count](manual/owners.svg)
 
 - All of them destroy the object by themselves, when its last owner is gone.
+- The heap keeps some of the memory that it gets back, for the next time: all pieces up to 32 KiB,
+  and at most 32 MiB of larger blocks.
 - A lack of memory is a panic, except in the interface `Allocator`.
 - Owners in several threads need `Arc`, from the package [`sync`](../sync/README.md).
 

@@ -2,7 +2,7 @@ import core;
 import text;
 import test;
 
-using core::Str, core::none;
+using core::Str, core::none, core::usize;
 
 static test::Case finding{"find", [] {
     test::equal(text::position_of("banana", "an"), 1u);
@@ -16,6 +16,31 @@ static test::Case finding{"find", [] {
     test::check(text::contains("abc", "c") && !text::contains("abc", "d"));
     test::check(text::starts_with("abc", "ab") && !text::starts_with("abc", "b"));
     test::check(text::ends_with("abc", "bc") && !text::ends_with("c", "bc"));
+}};
+
+// 16 and 64 places are compared at once, so try everything around these sizes.
+static test::Case long_texts{"find in long texts", [] {
+    for (usize size = 1; size < 150; size++) {
+        text::String text = text::repeat("a", size);
+        test::equal(text::position_of(text, "b"), none);
+        test::equal(text::position_of(text, "ab"), none);
+        for (usize at = 0; at < size; at++) {
+            const text::String other =
+                text::concat(text.slice(0, at), "b", text.slice(at + 1, size));
+            test::equal(text::position_of(other, "b"), at);
+            test::equal(text::position_of(other, "ab"), at == 0 ? none : core::Option(at - 1));
+            test::equal(text::position_of(other, "ba"), at + 1 == size ? none : core::Option(at));
+            test::equal(text::position_of(other, "aaaaaaaaaaaaaaaaaaaab"),
+                        at < 20 ? none : core::Option(at - 20));
+        }
+    }
+    for (usize at = 0; at < 40; at++) {
+        core::u8 bytes[40];
+        __builtin_memset(bytes, 'a', sizeof bytes);
+        test::equal(text::position_of_invalid(bytes), none);
+        bytes[at] = 0x80;
+        test::equal(text::position_of_invalid(bytes), at);
+    }
 }};
 
 static test::Case stripping{"strip and trim", [] {

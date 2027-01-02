@@ -47,6 +47,12 @@ static constexpr usize max_small = 32768;
 static constexpr usize class_count = 8 + 4 * 8;
 static constexpr usize max_small_align = 4096;
 
+// Larger blocks have the same steps, up to 16 MiB. Getting such memory from the system is slow, and
+// using it for the first time even more. So some of it is kept after it was returned.
+static constexpr usize max_kept = usize(1) << 24;
+static constexpr usize kept_class_count = 9 * 4;
+static constexpr usize kept_limit = usize(1) << 25;  // for all such blocks together
+
 static constexpr usize class_of(usize size) {
     if (size <= 128)
         return size == 0 ? 0 : (size - 1) / 16;
@@ -81,7 +87,7 @@ public:
     void* allocate(usize size, usize align) override {
         core::check(align != 0 && (align & (align - 1)) == 0, "the alignment is not a power of two");
         if (!is_small(size, align))
-            return allocate_pages(size, align);
+            return is_kept(size, align) ? allocate_kept(size) : allocate_pages(size, align);
         usize index = class_of(small_size(size, align));
         sys::Locked locked(locks_[index]);
         if (!free_[index] && !refill(index))
@@ -95,7 +101,10 @@ public:
         if (!memory)
             return;
         if (!is_small(size, align)) {
-            sys::unmap_memory(memory, page_bytes(size));
+            if (is_kept(size, align))
+                release_kept(memory, size);
+            else
+                sys::unmap_memory(memory, page_bytes(size));
             return;
         }
         usize index = class_of(small_size(size, align));
@@ -104,14 +113,8 @@ public:
     }
 
     void* resize(void* memory, usize old_size, usize new_size, usize align) override {
-        if (memory && is_small(old_size, align) == is_small(new_size, align)) {
-            bool same = is_small(old_size, align)
-                            ? class_of(small_size(old_size, align)) ==
-                                  class_of(small_size(new_size, align))
-                            : page_bytes(old_size) == page_bytes(new_size);
-            if (same)
-                return memory;
-        }
+        if (memory && block_bytes(old_size, align) == block_bytes(new_size, align))
+            return memory;
         return Allocator::resize(memory, old_size, new_size, align);
     }
 
@@ -123,6 +126,50 @@ private:
 
     static bool is_small(usize size, usize align) {
         return size <= max_small && align <= max_small_align;
+    }
+
+    static bool is_kept(usize size, usize align) {
+        return size > max_small && size <= max_kept && align <= sys::page_size();
+    }
+
+    // What `size` bytes really take. The size tells where a block came from, so blocks of different
+    // kinds must not have the same.
+    static usize block_bytes(usize size, usize align) {
+        return is_small(size, align)  ? class_size(class_of(small_size(size, align)))
+               : is_kept(size, align) ? kept_bytes(size)
+                                      : page_bytes(size);
+    }
+
+    static usize kept_bytes(usize size) {
+        return round_up(class_size(class_of(size)), sys::page_size());
+    }
+
+    void* allocate_kept(usize size) {
+        const usize bytes = kept_bytes(size);
+        {
+            sys::Locked locked(kept_lock_);
+            Free*& first = kept_[class_of(size) - class_count];
+            if (Free* memory = first) {
+                first = memory->next;
+                kept_size_ -= bytes;
+                return memory;
+            }
+        }
+        return allocate_pages(bytes, 1);
+    }
+
+    void release_kept(void* memory, usize size) {
+        const usize bytes = kept_bytes(size);
+        {
+            sys::Locked locked(kept_lock_);
+            if (kept_size_ + bytes <= kept_limit) {
+                Free*& first = kept_[class_of(size) - class_count];
+                first = ::new (memory) Free{first};
+                kept_size_ += bytes;
+                return;
+            }
+        }
+        sys::unmap_memory(memory, bytes);
     }
 
     // Blocks start at a page, so a piece whose size is a power of two is aligned to it.
@@ -178,6 +225,10 @@ private:
     // One lock for each size, so that threads rarely wait for each other.
     sys::Lock locks_[class_count];
     Free* free_[class_count] = {};
+
+    sys::Lock kept_lock_;
+    Free* kept_[kept_class_count] = {};
+    usize kept_size_ = 0;
 };
 
 #endif

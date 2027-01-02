@@ -2,7 +2,7 @@ module text;
 
 import core;
 
-using core::u8;
+using core::u64, core::u8;
 
 namespace text {
 
@@ -33,6 +33,17 @@ Decoded decode(Str text, core::Location at) {
 core::Option<usize> position_of_invalid(core::Span<const u8> bytes) {
     Str rest(reinterpret_cast<const char*>(bytes.data()), bytes.size());
     while (!rest.is_empty()) {
+        // Most text is ASCII, where the highest bit of each byte is 0.
+        if (static_cast<u8>(rest.data()[0]) < 0x80) {
+            usize ascii = 1;
+            for (u64 words[2]; ascii + 16 <= rest.size(); ascii += 16) {
+                __builtin_memcpy(words, rest.data() + ascii, 16);
+                if ((words[0] | words[1]) & 0x8080808080808080)
+                    break;
+            }
+            rest = rest.slice_from(ascii);
+            continue;
+        }
         Decoded next = decode(rest);
         if (!next.is_valid)
             return bytes.size() - rest.size();

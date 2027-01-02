@@ -15,16 +15,21 @@ static test::Case known{"known checksums", [] {
 
 static test::Case pieces{"checksums of pieces", [] {
     Vec<u8> data;
-    for (u32 i = 0; i < 20000; i++)
+    for (u32 i = 0; i < 100'000; i++)
         data.push(static_cast<u8>(255 - i * i % 7));
     u32 crc = zlib::crc32(data), adler = zlib::adler32(data);
-    for (usize size : {0, 1, 2, 3, 15, 5552, 19999}) {
+    for (usize size : {0, 1, 2, 3, 15, 5552, 19999, 24575, 24576, 49160, 99999}) {
         auto a = data.slice(0, size), b = data.slice(size, data.size());
         test::equal(zlib::crc32(b, zlib::crc32(a)), crc);
         test::equal(zlib::adler32(b, zlib::adler32(a)), adler);
         test::equal(zlib::combine_crc32(zlib::crc32(a), zlib::crc32(b), b.size()), crc);
         test::equal(zlib::combine_adler32(zlib::adler32(a), zlib::adler32(b), b.size()), adler);
     }
+    // The same as one byte after the other
+    u32 slow = 0;
+    for (u8 byte : data)
+        slow = zlib::crc32({&byte, 1}, slow);
+    test::equal(crc, slow);
     // Sizes that do not fit into 32 bits: 2^33 zeros, doubled from a single one.
     u8 zero[1] = {};
     u32 zeros = zlib::crc32(zero), zeros_adler = zlib::adler32(zero);

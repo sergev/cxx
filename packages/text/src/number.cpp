@@ -1,5 +1,7 @@
-// Exact conversion between decimal and binary numbers, with integers of any size. There are
-// faster methods, but none this simple.
+// Exact conversion between decimal and binary numbers.
+//
+// Nearly always, a multiplication with a power of 10 in 128 bits is enough to know the result. For
+// the rest there are simple but slow methods with integers of any size. Both give the same results.
 module text;
 
 import core;
@@ -21,13 +23,27 @@ core::Result<u128, ParseError> parse_digits(Str digits, u32 base) {
     core::check(base >= 2 && base <= 36, "the base must be from 2 to 36");
     if (digits.is_empty())
         return ParseError{ParseErrorKind::empty};
-    u128 result = 0;
+    auto value_of = [](char c) {
+        return c >= '0' && c <= '9'   ? u32(c - '0')
+               : c >= 'a' && c <= 'z' ? u32(c - 'a' + 10)
+               : c >= 'A' && c <= 'Z' ? u32(c - 'A' + 10)
+                                      : 99;
+    };
+    // Most numbers fit into 64 bits, which is much faster.
+    const char* data = digits.data();
+    const u64 limit = (core::max_of<u64> - base) / base;
+    usize i = 0;
+    u64 small = 0;
+    for (; i < digits.size() && small <= limit; i++) {
+        const u32 digit = value_of(data[i]);
+        if (digit >= base)
+            return ParseError{ParseErrorKind::invalid};
+        small = small * base + digit;
+    }
+    u128 result = small;
     bool overflow = false;
-    for (char c : digits) {
-        u32 digit = c >= '0' && c <= '9'   ? u32(c - '0')
-                    : c >= 'a' && c <= 'z' ? u32(c - 'a' + 10)
-                    : c >= 'A' && c <= 'Z' ? u32(c - 'A' + 10)
-                                           : 99;
+    for (; i < digits.size(); i++) {
+        const u32 digit = value_of(data[i]);
         if (digit >= base)
             return ParseError{ParseErrorKind::invalid};
         overflow |= result > (core::max_of<u128> - digit) / base;
@@ -180,6 +196,57 @@ template <> struct Layout<f32> {
     static constexpr int exact_power_of_10 = 10;
 };
 
+// The first 128 bits of each power of 10 that numbers can need, rounded down.
+struct Powers {
+    static constexpr int first = -342, last = 324;
+    u128 values[last - first + 1];
+};
+
+// Made from the powers of 5, which have the same bits.
+constexpr Powers make_powers() {
+    constexpr int count = 20;
+    Powers result{};
+    auto first_bits = [](const u64 (&words)[count]) {
+        int top = count - 1;
+        while (words[top] == 0)
+            top--;
+        const int shift = __builtin_clzll(words[top]);
+        const u128 high = u128(words[top]) << 64 | (top > 0 ? words[top - 1] : 0);
+        const u64 low = top > 1 ? words[top - 2] : 0;
+        return shift == 0 ? high : high << shift | low >> (64 - shift);
+    };
+    u64 words[count] = {1};
+    for (int k = 0; k <= Powers::last; k++) {
+        result.values[k - Powers::first] = first_bits(words);
+        u128 carry = 0;
+        for (u64& word : words) {
+            carry += u128(word) * 5;
+            word = static_cast<u64>(carry);
+            carry >>= 64;
+        }
+    }
+    // 2^1216 / 5 / 5 ... rounded down each time, which gives the same as rounding once.
+    for (u64& word : words)
+        word = 0;
+    words[count - 1] = 1;
+    for (int k = -1; k >= Powers::first; k--) {
+        u64 rest = 0;
+        for (int i = count; i-- > 0;) {
+            const u128 part = u128(rest) << 64 | words[i];
+            words[i] = static_cast<u64>(part / 5);
+            rest = static_cast<u64>(part % 5);
+        }
+        result.values[k - Powers::first] = first_bits(words);
+    }
+    return result;
+}
+constexpr Powers powers = make_powers();
+
+// 10^exponent = (power_bits(exponent) + something less than 1) * 2^(power_log2(exponent) - 127)
+u128 power_bits(int exponent) { return powers.values[exponent - Powers::first]; }
+bool is_exact_power(int exponent) { return exponent >= 0 && exponent <= 55; }
+constexpr int power_log2(int exponent) { return exponent * 1741647 >> 19; }  // rounded down
+
 template <class T> T power_of_10(int exponent) {
     T result = 1;
     for (; exponent > 0; exponent--)
@@ -242,6 +309,25 @@ template <class T> T from_decimal(const Big& digits, int exponent) {
     return assemble<T>(quotient, shift, !numerator.is_zero());
 }
 
+// The same for a number in 64 bits, except 0. Nothing if 128 bits are not enough to be sure.
+template <class T> core::Option<T> from_small_decimal(u64 digits, int exponent) {
+    if (exponent < Powers::first || exponent > 308)
+        return core::none;
+    const int shift = __builtin_clzll(digits);
+    const u128 power = power_bits(exponent);
+    const u128 low = u128(digits << shift) * static_cast<u64>(power);
+    const u128 product = u128(digits << shift) * static_cast<u64>(power >> 64) + (low >> 64);
+    const u64 quotient = static_cast<u64>(product >> 64), rest = static_cast<u64>(product);
+    // The true product is less than 2 larger. This matters if it could change the quotient, or if
+    // the rest is perhaps 0.
+    bool inexact = true;
+    if (is_exact_power(exponent))
+        inexact = rest != 0 || static_cast<u64>(low) != 0;
+    else if (rest == 0 || rest >= core::max_of<u64> - 1)
+        return core::none;
+    return assemble<T>(quotient, shift - power_log2(exponent) - 1, inexact);
+}
+
 template <class T> core::Result<T, text::ParseError> parse_float(Str text) {
     using text::ParseError, text::ParseErrorKind;
     if (text.is_empty())
@@ -261,8 +347,8 @@ template <class T> core::Result<T, text::ParseError> parse_float(Str text) {
 
     // More digits than this cannot change the result, except by not being zero.
     constexpr int max_digits = 800;
-    Big digits;
-    u64 small = 0;  // the same as `digits`, if there are at most 19
+    const usize first_digit = at;
+    u64 small = 0;  // all digits, if there are at most 19
     int count = 0, exponent = 0;
     bool any = false, more = false, after_point = false;
     for (;; at++) {
@@ -276,8 +362,6 @@ template <class T> core::Result<T, text::ParseError> parse_float(Str text) {
         any = true;
         if (count < max_digits) {
             if (count > 0 || c != '0') {
-                digits.multiply_add(10, 0);
-                digits.add(Big(u64(c - '0')));
                 small = small * 10 + u64(c - '0');
                 count++;
             }
@@ -318,11 +402,25 @@ template <class T> core::Result<T, text::ParseError> parse_float(Str text) {
         return sign * (exponent < 0 ? value / power_of_10<T>(-exponent)
                                     : value * power_of_10<T>(exponent));
     }
-    if (more) {
-        digits.multiply_add(10, 1);
-        exponent--;
+    core::Option<T> result;
+    if (count <= 19)
+        result = from_small_decimal<T>(small, exponent);
+    if (!result) {
+        Big digits;
+        for (usize i = first_digit; count > 0; i++) {
+            const char c = text.data()[i];
+            if (c == '.' || (digits.is_zero() && c == '0'))
+                continue;
+            digits.multiply_add(10, u64(c - '0'));
+            count--;
+        }
+        if (more) {
+            digits.multiply_add(10, 1);
+            exponent--;
+        }
+        result = from_decimal<T>(digits, exponent);
     }
-    T value = from_decimal<T>(digits, exponent);
+    T value = *result;
     if (value == static_cast<T>(__builtin_inf()))
         return ParseError{ParseErrorKind::out_of_range};
     return sign * value;
@@ -331,91 +429,101 @@ template <class T> core::Result<T, text::ParseError> parse_float(Str text) {
 // A number as a fraction, scaled by a power of 10 so that it is at least 0.1 and less than 1.
 struct Fraction {
     Big numerator, denominator;
-    // Half of the distance to the next smaller and the next larger number, times denominator.
-    Big below, above;
     int exponent;
-    bool is_even;  // then the middle between two numbers is rounded to this one
 };
 
-// `value` must be positive and finite. `by_distance` tells whether numbers that are closer to
-// `value` than to its neighbours count as `value` for the scale.
-template <class T> Fraction make_fraction(T value, bool by_distance) {
-    using L = Layout<T>;
-    u64 bits = __builtin_bit_cast(typename L::Bits, value);
-    bits &= (u64(1) << (sizeof(T) * 8 - 1)) - 1;
-    int exponent = static_cast<int>(bits >> (L::digits - 1));
-    u64 first_digit = u64(1) << (L::digits - 1);
-    u64 digits = bits & (first_digit - 1);
-    // Below a power of two, the numbers are twice as dense.
-    bool is_boundary = digits == 0 && exponent > 1;
-    if (exponent == 0)
-        exponent = 1;
-    else
-        digits |= first_digit;
-    exponent -= L::bias;
-
-    // Everything is multiplied by 2, or by 4 at a boundary, to make the half distances whole.
-    int extra = is_boundary ? 2 : 1;
-    Fraction f{Big(digits), Big(1), Big(1), Big(1), 0, digits % 2 == 0};
-    f.numerator.shift_left(core::max(exponent, 0) + extra);
-    f.denominator.shift_left(core::max(-exponent, 0) + extra);
-    f.below.shift_left(core::max(exponent, 0));
-    f.above.shift_left(core::max(exponent, 0) + extra - 1);
+// digits * 2^exponent
+Fraction make_fraction(u64 digits, int exponent) {
+    Fraction f{Big(digits), Big(1), 0};
+    f.numerator.shift_left(core::max(exponent, 0));
+    f.denominator.shift_left(core::max(-exponent, 0));
 
     // An estimate that is right or one too small. 1233 / 4096 is log10(2), rounded.
-    int magnitude = exponent + 64 - __builtin_clzll(digits) - 1;
+    const int magnitude = exponent + 64 - __builtin_clzll(digits) - 1;
     f.exponent = magnitude * 1233 >> 12;
-    if (f.exponent >= 0) {
+    if (f.exponent >= 0)
         f.denominator.multiply_power_of_10(f.exponent);
-    } else {
+    else
         f.numerator.multiply_power_of_10(-f.exponent);
-        f.below.multiply_power_of_10(-f.exponent);
-        f.above.multiply_power_of_10(-f.exponent);
-    }
-    for (;;) {
-        Big upper = f.numerator;
-        if (by_distance)
-            upper.add(f.above);
-        int order = Big::compare(upper, f.denominator);
-        if (order < 0 || (order == 0 && by_distance && !f.is_even))
-            return f;
+    while (Big::compare(f.numerator, f.denominator) >= 0) {
         f.denominator.multiply_add(10, 0);
         f.exponent++;
     }
+    return f;
 }
 
-template <class T> text::Decimal shortest(T value) {
+// The value without its sign is digits * 2^exponent.
+struct Parts {
+    u64 digits;
+    int exponent;
+};
+template <class T> Parts take_apart(T value) {
+    using L = Layout<T>;
+    u64 bits = __builtin_bit_cast(typename L::Bits, value);
+    bits &= (u64(1) << (sizeof(T) * 8 - 1)) - 1;
+    const int stored = static_cast<int>(bits >> (L::digits - 1));
+    const u64 first_digit = u64(1) << (L::digits - 1), rest = bits & (first_digit - 1);
+    return stored == 0 ? Parts{rest, 1 - L::bias} : Parts{rest | first_digit, stored - L::bias};
+}
+
+// digits * 10^exponent
+text::Decimal make_decimal(u64 digits, int exponent) {
+    char text[20];
+    usize start = sizeof text;
+    for (; digits > 0; digits /= 10)
+        text[--start] = static_cast<char>('0' + digits % 10);
     text::Decimal result;
-    result.size = 0;
-    result.exponent = 0;
+    result.size = sizeof text - start;
+    result.exponent = result.size == 0 ? 0 : exponent + static_cast<int>(result.size);
+    for (usize i = 0; i < result.size; i++)
+        result.digits[i] = text[start + i];
+    return result;
+}
+
+// The algorithm Schubfach: R. Giulietti, "The Schubfach way to render doubles". Calculates with
+// four times the number, so that the middle between two numbers is whole.
+template <class T> text::Decimal shortest(T value) {
+    using L = Layout<T>;
     if (value == 0)
-        return result;
-    Fraction f = make_fraction(value, true);
-    result.exponent = f.exponent;
-    for (;;) {
-        f.numerator.multiply_add(10, 0);
-        f.below.multiply_add(10, 0);
-        f.above.multiply_add(10, 0);
-        int digit = f.numerator.divide_small(f.denominator);
-        // Stop when the digits so far, or with the last one incremented, are close enough.
-        int low = Big::compare(f.numerator, f.below);
-        Big upper = f.numerator;
-        upper.add(f.above);
-        int high = Big::compare(upper, f.denominator);
-        bool can_stop_low = low < 0 || (low == 0 && f.is_even);
-        bool can_stop_high = high > 0 || (high == 0 && f.is_even);
-        if (can_stop_low || can_stop_high) {
-            if (can_stop_low && can_stop_high) {
-                // Both are close enough, so take the closer one, or the even one.
-                f.numerator.shift_left(1);
-                int order = Big::compare(f.numerator, f.denominator);
-                can_stop_low = order < 0 || (order == 0 && digit % 2 == 0);
-            }
-            result.digits[result.size++] = static_cast<char>('0' + digit + !can_stop_low);
-            return result;
-        }
-        result.digits[result.size++] = static_cast<char>('0' + digit);
+        return make_decimal(0, 0);
+    const auto [digits, exponent] = take_apart(value);
+    // Below a power of two, the numbers are twice as dense.
+    const bool is_boundary = digits == u64(1) << (L::digits - 1) && exponent > 1 - L::bias;
+    const bool is_even = digits % 2 == 0;  // then the middle is rounded to this number
+
+    // log10 of the distance between two numbers, rounded down
+    const int k = (exponent * 1262611 - (is_boundary ? 524031 : 0)) >> 22;
+    const int shift = exponent + power_log2(-k) + 1;
+    const u128 power = power_bits(-k) + !is_exact_power(-k);
+    // number * 10^-k, where the last bit says whether something was dropped
+    auto scale = [&](u64 number) {
+        number <<= shift;
+        const u128 low = u128(number) * static_cast<u64>(power);
+        const u128 high = u128(number) * static_cast<u64>(power >> 64) + (low >> 64);
+        return static_cast<u64>(high >> 64) | (static_cast<u64>(high) > 1);
+    };
+    const u64 lower = scale(4 * digits - 2 + is_boundary) + !is_even;
+    const u64 middle = scale(4 * digits);
+    const u64 upper = scale(4 * digits + 2) - !is_even;
+
+    auto without_zeros = [](u64 result, int power_of_10) {
+        for (; result % 10 == 0; power_of_10++)
+            result /= 10;
+        return make_decimal(result, power_of_10);
+    };
+    const u64 whole = middle / 4;
+    if (whole >= 10) {  // perhaps one digit less is enough
+        const u64 shorter = whole / 10;
+        const bool is_low_good = lower <= 40 * shorter, is_high_good = 40 * shorter + 40 <= upper;
+        if (is_low_good != is_high_good)
+            return without_zeros(shorter + is_high_good, k + 1);
     }
+    const bool is_low_good = lower <= 4 * whole, is_high_good = 4 * whole + 4 <= upper;
+    if (is_low_good != is_high_good)
+        return without_zeros(whole + is_high_good, k);
+    // Both are close enough, or none: take the closer one, or the even one.
+    const u64 half = 4 * whole + 2;
+    return without_zeros(whole + (middle > half || (middle == half && whole % 2 == 1)), k);
 }
 
 }  // namespace
@@ -435,7 +543,20 @@ Decimal rounded_decimal(f64 value, usize decimals) {
     result.exponent = 0;
     if (value == 0)
         return result;
-    Fraction f = make_fraction(value, false);
+    const auto [digits, exponent] = take_apart(value);
+    // Up to 10^22, which has 74 bits, the exact product has at most 127.
+    if (decimals <= 22 && exponent < 0 && exponent > -128) {
+        u128 product = digits;
+        for (usize i = 0; i < decimals; i++)
+            product *= 10;
+        u128 whole = product >> -exponent;
+        const u128 rest = product - (whole << -exponent), half = u128(1) << (-exponent - 1);
+        if (rest > half || (rest == half && whole % 2 == 1))
+            whole++;
+        if (whole >> 64 == 0)
+            return make_decimal(static_cast<u64>(whole), -static_cast<int>(decimals));
+    }
+    Fraction f = make_fraction(digits, exponent);
     int count = f.exponent + static_cast<int>(decimals);
     if (count < 0)
         return result;
