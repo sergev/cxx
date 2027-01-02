@@ -1,0 +1,56 @@
+# A tag such as cxx-0.1.0 makes a release of the tool: all tests, then the programs that have passed
+# them. docs/tool.md has the steps.
+name: release
+
+on:
+  push:
+    tags: ["cxx-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the tag with the version of the tool
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' tool/cxx.toml)
+          [ "$GITHUB_REF_NAME" = "cxx-$version" ] || {
+              echo "error: the tag is $GITHUB_REF_NAME, but tool/cxx.toml has version $version"
+              exit 1
+          }
+
+  test:
+    needs: version
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cxx-*
+          merge-multiple: true
+          path: files
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd files
+          [ "$(ls cxx-*.tar.gz | wc -l)" -eq 3 ] || { ls; exit 1; }
+          sha256sum cxx-*.tar.gz | tee SHA256SUMS
+          page=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME
+          cat >../notes.md <<EOF
+          Programs for macOS 14.4 or later on arm64, and for Linux on x86-64 and arm64.
+
+          They need Clang 21 or later and Ninja: [how to install these]($page/docs/toolchain.md#installing),
+          and [how to install and use cxx]($page/README.md#getting-started).
+          EOF
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+              --title "cxx ${GITHUB_REF_NAME#cxx-}" --notes-file ../notes.md cxx-*.tar.gz SHA256SUMS

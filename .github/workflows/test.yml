@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:  # by release.yml
 
 permissions:
   contents: read
@@ -45,3 +46,14 @@ jobs:
         run: packages/tls/tests/interop.py
       - name: Test HTTP with TLS and proxies
         run: packages/http/tests/interop.py
+
+      # The program that has just passed all tests
+      - name: Put the tool into an archive
+        run: tool/make-archive.py tool/build/archive
+      - name: Keep the archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: cxx-${{ matrix.os }}
+          path: tool/build/archive/*
+          if-no-files-found: error
+          retention-days: 7

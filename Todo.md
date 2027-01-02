@@ -12,11 +12,8 @@ release that others can try, then what they need every day, then packages by oth
 
 ## Stage A: First release
 
-The library is published, and its versions never change. What is missing is a tool to download, and
-a text to start with.
+The library and the tool can be downloaded. What is missing is a text to start with.
 
-- [ ] **A7** Let CI make programs `cxx` for macOS and for Linux on x86-64 and arm64, and attach them
-      to a release on GitHub, with checksums. Nobody should need to build the tool to try it.
 - [ ] **A8** Write `docs/start.md`: from an empty machine to a program with a dependency and a test.
       Let CI follow it on all systems, with the released `cxx` and the repository on the web.
 

@@ -72,15 +72,24 @@ later, including `clang-scan-deps` and, on Linux, LLD; and [Ninja](https://ninja
 
 ### Getting started
 
-There are no finished programs to download yet, so build the tool first:
+Download the tool for your system, and put it into a directory that is in your `PATH`:
+
+```
+mkdir -p ~/.local/bin
+curl -fL https://github.com/sergev/cxx/releases/latest/download/cxx-$(uname -s)-$(uname -m).tar.gz |
+    tar -xz -C ~/.local/bin cxx
+```
+
+There are programs for macOS on arm64, and for Linux on x86-64 and arm64. They and their checksums
+are also on the page with [all releases](https://github.com/sergev/cxx/releases). On macOS, prefer
+`curl` to a browser: the system refuses to start programs from a browser that Apple has not checked.
+
+Or build it from a clone of this repository:
 
 ```
 make                # the result is tool/build/cxx
-make install        # copies it to ~/.local/bin
+make install        # copies it to ~/.local/bin; BINDIR=... selects another directory
 ```
-
-`~/.local/bin` must be in your `PATH`. `make install BINDIR=/usr/local/bin` selects another
-directory.
 
 Then create and run a program. The library is downloaded when it is needed:
 
@@ -451,6 +460,6 @@ These parts are finished:
 4. The tool is written with the library and builds itself.
 5. Downloads from a remote repository.
 
-Next come released programs of the tool, commands for daily work, and packages by other authors.
+Next come a text for beginners, commands for daily work, and packages by other authors.
 [Todo.md](Todo.md) has the tasks, and the open questions: C libraries, asynchronous I/O, Windows
 and GCC.

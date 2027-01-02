@@ -94,6 +94,26 @@ To work on the tool, run `build/cxx build` and `build/cxx test` in `tool/`. The 
 `build/debug/cxx`; set `CXX_TOOL` to its absolute path to run the end-to-end tests with it. Keep a
 working `build/cxx` until the new one passes them.
 
+## Releases
+
+Everybody can download the finished tool from
+[GitHub](https://github.com/sergev/cxx/releases). Its version is the one in `tool/cxx.toml`, and has
+nothing to do with those of the library.
+
+1. Set the new version in `tool/cxx.toml` and `tool/src/main.cpp`, commit and push, and wait until
+   CI has passed.
+2. Set the tag and push it: `git tag cxx-0.1.0 && git push origin cxx-0.1.0`.
+3. `.github/workflows/release.yml` compares the tag with `cxx.toml`, runs all tests once more, and
+   makes the release with the programs that have passed them, and the file `SHA256SUMS`.
+
+`tool/make-archive.py` makes the archives. It also checks that a program runs on other computers: on
+macOS 14.4 or later with only the library of the system, and on Linux without any library.
+`bootstrap.sh` sets `MACOSX_DEPLOYMENT_TARGET` for this. CI makes the archives after every test and
+keeps them for a week, so that a mistake is found before a release.
+
+The names come from `uname`, so that one command finds the right archive on all systems. They have
+no version, so that the address of the newest release stays the same.
+
 ## Tests
 
 `packages/test.sh` runs `cxx test` in all packages, including `tool/`. `tool/tests/e2e.sh` runs the
