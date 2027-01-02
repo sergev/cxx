@@ -6,9 +6,10 @@ import sys;
 import time;
 
 void Socket::set_timeout(core::Option<time::Duration> timeout) {
-    timeout_ = timeout;
     // With a timeout, only `wait` may wait.
-    (void)sys::set_nonblocking(handle(), bool(timeout));
+    if (bool(timeout) != bool(timeout_))
+        (void)sys::set_nonblocking(handle(), bool(timeout));
+    timeout_ = timeout;
 }
 
 io::Result<void> Socket::wait(bool for_writing) const {

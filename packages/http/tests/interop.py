@@ -3,9 +3,11 @@
 #
 #   packages/http/tests/interop.py
 #
-# Needs OpenSSL. The clients are examples/get.cpp and send.cpp. CXX_TOOL selects the cxx program.
+# Needs OpenSSL and curl. The clients are examples/get.cpp and send.cpp, and the server is
+# examples/serve.cpp. CXX_TOOL selects the cxx program.
 import base64
 import gzip
+import http.client
 import http.server
 import os
 import select
@@ -20,7 +22,7 @@ import time
 
 package = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cxx = os.environ.get("CXX_TOOL", os.path.join(package, "../../tool/build/cxx"))
-for name in "get", "send":
+for name in "get", "send", "serve":
     built = subprocess.run([cxx, "run", "--release", "--example", name], cwd=package, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if built.returncode:
         sys.exit(built.stdout.decode())
@@ -235,6 +237,50 @@ check("PUT to another place", s + "/to/307/y", b"PUT a", ["PUT /to/307/y", "PUT 
 check("POST and then GET", s + "/to/303/y", page, ["POST /to/303/y", "GET /y"], (send, "POST", "a"))
 check("refused", s + "/refused", "status 413", ["POST /refused"], (send, "POST", text))
 check("refused without TLS", h + "/refused", "status 413", ["POST /refused"], (send, "POST", text))
+
+# The server, with curl, Python, and two connections that stay open at the end
+serve = subprocess.Popen([os.path.join(package, "build/example-release/serve"), "127.0.0.1:0"], stdout=subprocess.PIPE, text=True)
+base = serve.stdout.readline().strip()
+port = int(base.rsplit(":", 1)[1].strip("/"))
+large = os.urandom(5_000_000)
+with open("large", "wb") as file:
+    file.write(large)
+
+
+def curl(name, expected, *arguments):
+    global failed, count
+    result = subprocess.run(["curl", "-sS", "--max-time", "20", "--noproxy", "*", *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    count += 1
+    if result.returncode or result.stdout != expected:
+        failed += 1
+        print(f"FAILED {name}: status {result.returncode}, {result.stdout[:200]}, {result.stderr.decode()}")
+
+
+curl("curl", b"Hello, A & \xc3\xa4!\n" * 2, base + "hello?name=A+%26%20%C3%A4", base + "hello?name=A+%26%20%C3%A4")
+curl("curl with HTTP/1.0", b"Hello, world!\n", "-0", base + "hello")
+curl("curl with HEAD", b"200 14", "-I", "-o", "head", "-w", "%{http_code} %header{content-length}", base + "hello")
+curl("curl sends", large, "--data-binary", "@large", base + "echo")
+curl("curl sends pieces", large, "-H", "Transfer-Encoding: chunked", "--data-binary", "@large", base + "echo")
+curl("curl without waiting", large, "-H", "Expect:", "--data-binary", "@large", base + "echo")
+curl("curl with HTTP/1.0 sends", large, "-0", "--data-binary", "@large", base + "echo")
+curl("curl is refused", b"404", "--data-binary", "@large", "-o", "refused", "-w", "%{http_code}", base + "nothing")
+curl("curl with ..", b"400", "--path-as-is", "-o", "refused", "-w", "%{http_code}", base + "a/../b")
+client = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+for i in range(50):
+    client.request("POST", "/echo", body=iter([b"some", b" parts"]) if i % 2 else b"at once", encode_chunked=i % 2 == 1,
+                   headers={"Transfer-Encoding": "chunked"} if i % 2 else {})
+    answer = client.getresponse().read()
+    count += 1
+    if answer != (b"some parts" if i % 2 else b"at once"):
+        failed += 1
+        print(f"FAILED Python {i}: {answer}")
+unused = socket.create_connection(("127.0.0.1", port))
+started = time.monotonic()
+serve.terminate()
+count += 1
+if serve.wait(timeout=20) != 0 or time.monotonic() - started > 3:
+    failed += 1
+    print(f"FAILED the end of the server: {serve.returncode} after {time.monotonic() - started:.1f} seconds")
 
 text = waiting.communicate(timeout=30)[1].decode()
 count += 1

@@ -32,4 +32,6 @@ Result<usize> TcpStream::read(Span<u8> buffer) {
     return size;
 }
 
+Result<TcpStream> TcpListener::accept() { return io::Error::unexpected_end(); }
+
 }  // namespace net

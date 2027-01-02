@@ -189,6 +189,10 @@ build $o/cxx: link $
     $o/sync-mutex.o $
     $o/sync-shared.cpp.o $
     $o/sync-shared.o $
+    $o/thread.o $
+    $o/thread-pool.cpp.o $
+    $o/thread-pool.o $
+    $o/thread-start.o $
     $o/http-body.cpp.o $
     $o/http-body.o $
     $o/http-client.cpp.o $
@@ -196,17 +200,21 @@ build $o/cxx: link $
     $o/http-connection.cpp.o $
     $o/http-connection.o $
     $o/http-error.o $
+    $o/http-exchange.cpp.o $
+    $o/http-exchange.o $
+    $o/http-incoming.cpp.o $
+    $o/http-incoming.o $
     $o/http.o $
     $o/http-proxy.cpp.o $
     $o/http-proxy.o $
+    $o/http-server.cpp.o $
+    $o/http-server.o $
+    $o/http-syntax.cpp.o $
+    $o/http-syntax.o $
     $o/http-url.cpp.o $
     $o/http-url.o $
     $o/json-json.cpp.o $
     $o/json.o $
-    $o/thread.o $
-    $o/thread-pool.cpp.o $
-    $o/thread-pool.o $
-    $o/thread-start.o $
     $o/toml.o $
     $o/toml-toml.cpp.o $
     $o/cxx-archive.cpp.o $

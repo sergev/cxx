@@ -2,7 +2,8 @@
 
 Why the library has no I/O that works without waiting, and when that could change.
 
-> **Decided on 2027-01-01,** before task E7, the HTTP server.
+> **Decided on 2027-01-01,** before task E7, the HTTP server. The server exists now: see
+> [`http`](../packages/http/README.md#server).
 
 ## Decision
 

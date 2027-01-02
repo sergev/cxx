@@ -1,6 +1,6 @@
 [package]
 name = "core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Basic types that need neither the heap nor the operating system"
 license = "MIT"
 

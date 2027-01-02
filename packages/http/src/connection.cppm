@@ -91,8 +91,6 @@ private:
     u8 buffer_[16384];
 };
 
-// A number of digits and nothing else.
-Option<u64> parse_number(Str text, core::u32 base);
 // Reads "HTTP/1.1 200 OK". Returns the status, and whether the version is 1.1.
 struct StatusLine {
     u16 status;

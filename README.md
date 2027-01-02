@@ -277,7 +277,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`json`](packages/json/README.md) | Reading and writing JSON | `collections`, `fmt` |
 | [`toml`](packages/toml/README.md) | Reading configuration files in TOML | `collections`, `time` |
 | [`tls`](packages/tls/README.md) | Secure connections to servers, with TLS 1.3 and 1.2 | `x509` |
-| [`http`](packages/http/README.md) | Getting files from web servers, and sending requests to them | `tls`, `net`, `zlib` |
+| [`http`](packages/http/README.md) | A client for web servers, and a server | `tls`, `net`, `zlib` |
 | [`test`](packages/test/README.md) | Test cases and assertions | `io` |
 
 The table lists only the main dependencies; each manifest lists every package that
@@ -286,8 +286,8 @@ is imported directly. Each package has a manual, which <https://cxxpkgs.github.i
 `crypto`, `x509` and `tls` had one review, and no complete audit. [docs/tls.md](docs/tls.md) tells
 where they come from, what was found, and what is tested.
 
-[`examples/`](examples/README.md) has three complete programs: a search in files, a downloader and
-a server. This is a short example of the intended style:
+[`examples/`](examples/README.md) has four complete programs: a search in files, a downloader and
+two servers. This is a short example of the intended style:
 
 ```cpp
 import core;
@@ -486,7 +486,7 @@ cxx/
     README.md
     tool/         the cxx command
     packages/     the standard library: core/, sys/, alloc/ and so on
-    examples/     three complete programs: examples/README.md
+    examples/     four complete programs: examples/README.md
     bench/        compares the speed with libc++, zlib and OpenSSL: docs/speed.md
     fuzz/         feeds changed input to all readers: docs/fuzzing.md
     docs/         detailed specifications

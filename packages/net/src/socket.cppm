@@ -34,15 +34,14 @@ public:
     template <class F>
     auto run(bool for_writing, F&& function) const -> io::Result<typename decltype(function())::Value> {
         for (;;) {
-            if (timeout_)
-                if (auto r = wait(for_writing); !r)
-                    return r.error();
             auto result = function();
             if (result)
                 return *result;
-            // What was ready may be gone, for example if another thread has read it.
             if (!timeout_ || result.error() != io::ErrorKind::would_block)
                 return io::Error(result.error());
+            // What is ready then may be gone again, for example if another thread has read it.
+            if (auto r = wait(for_writing); !r)
+                return r.error();
         }
     }
 

@@ -48,10 +48,6 @@ static Error invalid(Str reason) {
     return {ErrorKind::protocol, text::concat("the answer of the server is not valid: ", reason)};
 }
 
-static bool is_same(Str a, Str b) {
-    return text::is_same_ignoring_ascii_case(a, b);
-}
-
 // Sends a request, and reads the first part of the answer.
 Result<Client::Head> Client::ask(const Url& url, const Message& message) {
     auto proxy = find_proxy(url);
@@ -256,15 +252,6 @@ Option<Str> Response::header(Str name) const {
         if (is_same(header.name, name))
             return header.value.as_str();
     return core::none;
-}
-
-// Whether it is a word in the sense of HTTP, such as the name of a header.
-static bool is_token(Str text) {
-    for (char c : text)
-        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-              text::contains("!#$%&'*+-.^_`|~", Str(&c, 1))))
-            return false;
-    return !text.is_empty();
 }
 
 // Without `has_secrets`, leaves out what is only for the first server. Without `has_body`, asks

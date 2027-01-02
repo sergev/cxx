@@ -99,10 +99,11 @@ public:
 
 }  // namespace
 
-static http::Options options() {
+// A short patience is only for servers that say nothing: others can be slow on a busy computer.
+static http::Options options(bool is_impatient = false) {
     http::Options result;
     result.size_limit = 100;
-    result.progress_timeout = time::milliseconds(200);
+    result.progress_timeout = is_impatient ? time::milliseconds(200) : time::seconds(20);
     result.progress_bytes = 50;
     return result;
 }
@@ -117,7 +118,7 @@ static String repeat(Str part, int count) {
 // Gets one file, and returns it, or the error.
 static String get(std::initializer_list<Str> answers, ErrorKind* kind = nullptr) {
     Server server(answers);
-    http::Client client(options());
+    http::Client client(options(text::ends_with(*answers.begin(), "WAIT")));
     String file;
     io::StringWriter writer(file);
     auto response = client.get(server.address("/a"), writer);

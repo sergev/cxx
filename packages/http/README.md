@@ -1,7 +1,7 @@
 # http
 
-Getting files from web servers, and sending requests to them, with HTTP/1.1, and with or
-without TLS.
+Getting files from web servers, sending requests to them, and answering requests, with HTTP/1.1.
+The client can use TLS, and the server cannot yet.
 
 ```toml
 [dependencies]
@@ -40,11 +40,12 @@ int show_page() {
 | [`Request`](#request) | An address with headers, a method and a body |
 | [`Response`](#response) | What the server says |
 | [`Url`](#url) | An address in its parts |
+| [`Server`](#server) | Answers requests |
 | [`Error`](#error) | Why there is no answer |
 
 - Certificates are checked, and nothing can turn this off.
 - Redirections are followed, but never from `https://` to `http://`.
-- **Not supported:** cookies, HTTP/2, and requests that are too large for the memory.
+- **Not supported:** cookies, HTTP/2, and in the client requests that are too large for the memory.
 
 ## `Client`
 
@@ -167,6 +168,107 @@ sent to another server after a redirection.
 | `r.expected_size` | An `Option` with the size of the file, if the server says it before |
 | `r.header(name)` | An `Option` with the value of a header. Small and large letters are the same |
 | `r.headers` | All of them as they were sent, as a `Vec` of `Header` with a `name` and a `value` |
+
+## `Server`
+
+```cpp
+import core;
+import http;
+import io;
+import net;
+import text;
+
+void answer(http::ServerRequest& request, http::ServerResponse& response) {
+    if (request.path != "/hello")
+        return (void)response.send_error(404);
+    text::String name = request.parameter("name").value_or(text::String("world"));
+    (void)response.send_text(text::concat("Hello, ", name));
+}
+
+int serve() {
+    auto listener = net::TcpListener::bind({net::IpAddress::local_v4(), 8080});
+    if (!listener)
+        return 1;
+    http::Server server(*core::move(listener));
+    server.run(answer);
+    return 0;
+}
+```
+
+| Call | Result |
+|---|---|
+| `Server(listener)`, `Server(listener, options)` | Panics if a limit is 0 |
+| `s.run(handler)` | Calls the function for each request, until `shut_down` |
+| `s.shut_down()` | Ends `run` after the requests that have begun. Any thread may call this, also a handler |
+| `s.address()` | Where it listens |
+| `s.connection_count()` | How many clients are connected |
+| `serve(input, output, handler, options)` | Answers the requests from any `io::Reader`. Good for tests, without a network |
+
+- **The handler is called in several threads at the same time.** Data that it changes need a
+  [`sync::Mutex`](../sync/README.md). A `Handler` is any function or lambda with these parameters.
+- **There is no encryption.** For strangers, put a proxy with TLS before it, such as nginx.
+- The server refuses everything in a request that is not clear, and closes the connection then.
+- A panic in a handler ends the whole program, as everywhere.
+
+To end it with Ctrl-C, call `shut_down` after [`process::Signals`](../process/README.md#signals) has
+got a signal. [`examples/site`](https://github.com/sergev/cxx/tree/main/examples/site) does this.
+
+### `ServerRequest`
+
+| Member | |
+|---|---|
+| `r.method` | Such as `GET`. Answer `HEAD` like `GET`; the server leaves out the body |
+| `r.path` | Starts with `/`, without `%20` and so on, and without what follows a `?` |
+| `r.parameter(name)` | An `Option` with the value of `name` in `/search?name=value` |
+| `r.header(name)` | An `Option` with the value of a header. Small and large letters are the same |
+| `r.headers` | All of them, as a `Vec` of `Header` with a `name` and a `value` |
+| `r.body` | An `io::Reader` for what the client sends, such as `r.body.read_text()` |
+| `r.body_size` | An `Option` with its size, if it is known before |
+| `r.target` | The address as it was sent |
+| `r.host` | The name by which the client knows the server |
+| `r.remote` | The address of the client, or of a proxy in between |
+
+A path never has the parts `.` and `..`, or control characters. So it is safe to append it to the
+name of a directory, except that symbolic links can lead to other places.
+
+### `ServerResponse`
+
+| Call | Result |
+|---|---|
+| `r.status` | 200 at first. From 200 to 599 |
+| `r.set_header(name, value)` | Replaces a header, or adds one |
+| `r.add_header(name, value)` | Keeps others with the same name, as `Set-Cookie` needs |
+| `r.send(type, body)` | Sends text or bytes with a type such as `application/json` |
+| `r.send_text(text)` | The same with `text/plain` |
+| `r.send_error(status)` | Sends a status with a few words, such as `404 Not Found` |
+| `r.redirect(location)`, `r.redirect(location, status)` | To another address. The status is 303, if there is none |
+| `r.start(type)`, `r.start(type, size)` | Returns an `io::Writer`, for a body that is large or not ready yet |
+| `r.cancel()` | After `start`: breaks the connection, so that the client sees that something is missing |
+| `r.is_started()` | Whether something was sent |
+
+- Each request gets one answer. A second one panics, and so do headers after it. Without any, the
+  client gets the status and the headers.
+- Headers that belong to the connection, such as `Content-Length`, panic too. Control characters in
+  a value become spaces, so that text from a client cannot add a header.
+- Sending fails if the client has gone or is too slow. Most handlers can ignore this.
+- After `start` with a size, write exactly so much.
+
+| Call | Result |
+|---|---|
+| `status_text(status)` | Such as `Not Found` |
+| `date_text(moment)` | The form for headers such as `Last-Modified` |
+
+### `ServerOptions`
+
+| Member | Default | |
+|---|---|---|
+| `connection_limit` | 1000 | Each connection has a thread. Clients above this get the status 503 |
+| `body_limit` | 1 MiB | The largest body. Otherwise the client gets the status 413, or reading fails with "too long" |
+| `head_limit` | 32 KiB | For the address and the headers |
+| `idle_timeout` | 60 s | How long a connection may be silent between two requests |
+| `head_timeout` | 20 s | For sending the headers |
+| `progress_timeout`, `progress_bytes` | 30 s, 30 KiB | Gives up if fewer bytes are sent or received in this time. The work of the handler does not count |
+| `shut_down_timeout` | 10 s | How long `run` waits for unfinished requests after `shut_down` |
 
 ## `Url`
 

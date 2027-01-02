@@ -15,8 +15,8 @@ therefore a wider library. Packages by others come last.
 
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
-- [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.
-      With a thread for each connection; [docs/async.md](docs/async.md) has the rules for it.
+- [ ] **E7** The server side of TLS, which needs signing in `crypto` and private keys in `x509`. Then
+      `http::Server` can use it. [docs/async.md](docs/async.md) has the rules for it.
 
 **Done when** the three programs in [examples/](examples/README.md) use these packages instead of their own code.
 

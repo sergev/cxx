@@ -250,15 +250,6 @@ http::Result<Span<const u8>> Connection::read_some(u64 limit) {
     return result;
 }
 
-Option<u64> parse_number(Str text, core::u32 base) {
-    if (text.is_empty() || text[0] == '+' || text[0] == '-')
-        return core::none;
-    auto number = text::parse<u64>(text, base);
-    if (!number)
-        return core::none;
-    return *number;
-}
-
 Option<StatusLine> parse_status(Str line) {
     auto rest = text::strip_prefix(line, "HTTP/1.");
     if (!rest || rest->size() < 5 || ((*rest)[0] != '0' && (*rest)[0] != '1') || (*rest)[1] != ' ' ||

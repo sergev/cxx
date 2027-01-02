@@ -1,7 +1,8 @@
 # Findings from three programs
 
 Three programs were written with the library from <https://cxxpkgs.github.io>, as a user would do
-it, to see what is missing or awkward. They are in [`examples/`](../examples/README.md). This is the
+it, to see what is missing or awkward. They are in [`examples/`](../examples/README.md), where a
+fourth one has followed. This is the
 list for the review before the first release. Delete an entry when it is done or decided.
 
 At first, `search` had 810 lines, because it also had its own regular expressions. Since then, `cli`,

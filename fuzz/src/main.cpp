@@ -185,6 +185,56 @@ static void try_http(Span<const u8> data) {
     }
 }
 
+// Gives at most some bytes at a time.
+class PieceReader : public io::Reader {
+public:
+    PieceReader(Span<const u8> data, usize most) : data_(data), most_(most) {}
+    io::Result<usize> read(Span<u8> buffer) override {
+        const usize size = core::min(core::min(buffer.size(), most_), data_.size());
+        __builtin_memcpy(buffer.data(), data_.data(), size);
+        data_ = data_.slice_from(size);
+        return size;
+    }
+
+private:
+    Span<const u8> data_;
+    usize most_;
+};
+
+static void try_server(Span<const u8> data) {
+    const usize choice = take_choice(data);
+    // All requests as they were understood. This must not depend on how the bytes arrive.
+    auto understand = [&](usize most) {
+        String all;
+        PieceReader reader(data, most);
+        Vec<u8> output;
+        Collector writer(output);
+        http::serve(reader, writer, [&](http::ServerRequest& request, http::ServerResponse& response) {
+            for (Str part : text::split(request.path, "/"))
+                check(part != "." && part != "..", "the path leads out of the directory");
+            fmt::append(all, "{} {} {} {}\n", request.method, request.target, request.host, request.headers.size());
+            (void)request.parameter("a");
+            if (choice % 2 == 0) {
+                Vec<u8> body;
+                const bool is_complete = bool(request.body.read_all(body));
+                fmt::append(all, "{}\n", is_complete);
+                check(body.size() <= 500, "the body is too large");
+                if (bool(request.body_size))
+                    check(body.size() <= *request.body_size, "the body has more than it should");
+                if (is_complete)  // otherwise it depends on the pieces how much was read before the error
+                    all.append(String::from_utf8_lossy(body));
+            }
+            if (choice % 3 == 0)
+                (void)response.start("a/b").write_all(core::bytes_of(request.path));
+            else if (choice % 3 == 1)
+                (void)response.redirect(request.path);
+        }, {.body_limit = 500, .head_limit = 1000});
+        return all;
+    };
+    const String whole = understand(core::max_of<usize>);
+    check(whole == understand(1) && whole == understand(7), "the requests depend on the pieces");
+}
+
 static void try_zlib(Span<const u8> data) {
     const usize choice = take_choice(data);
     const zlib::Format format = choice % 3 == 0   ? zlib::Format::raw
@@ -419,7 +469,7 @@ int main(int argc, char** argv) {
         {"json", with_text<try_json>},      {"toml", with_text<try_toml>},
         {"zone", with_bytes<try_zone>},     {"regex", with_bytes<try_regex>},
         {"url", with_text<try_url>},
-        {"http", with_bytes<try_http>},
+        {"http", with_bytes<try_http>},     {"server", with_bytes<try_server>},
         {"zlib", with_bytes<try_zlib>},     {"x509", with_bytes<try_x509>},
         {"crypto", with_bytes<try_crypto>}, {"tls", with_bytes<try_tls>},
         {"archive", with_bytes<try_archive>},

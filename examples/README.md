@@ -1,6 +1,6 @@
 # Examples
 
-Three small but complete programs, written with the library of this repository. They show how the
+Four small but complete programs, written with the library of this repository. They show how the
 packages work together, and how a project with several files and tests can look.
 
 | Program | What it does | Look here for |
@@ -8,6 +8,7 @@ packages work together, and how a project with several files and tests can look.
 | [`search`](#search) | Finds lines in files, as `grep` does | `regex`, a pool of threads, colors on a terminal |
 | [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, a channel between threads, temporary files, retries, a display of progress, Ctrl-C |
 | [`store`](#store) | A server that keeps values for other programs | `net`, a thread for each client, values that many threads read, data that survive a restart |
+| [`site`](#site) | A web server for the files of a directory | `http::Server`, paths from strangers, HTML |
 
 Small examples for a single package are in `packages/<name>/examples/`.
 
@@ -25,8 +26,8 @@ cd examples/search
 The file [`workspace.toml`](workspace.toml) lets them use the packages in `packages/`, as they are
 here. For a project of your own, copy one of the directories to another place. There, `cxx`
 downloads the published packages instead. This will work after the next release: `cli` and `regex`
-are not published yet, nor are the pool of threads and
-the signals.
+are not published yet, nor are the pool of threads, the
+signals and the web server.
 
 `packages/test.sh` tests these programs too.
 
@@ -98,8 +99,27 @@ OK
 - **There is no password and no encryption.** So it listens only to programs on the same computer,
   unless `--listen` says something else.
 
+## site
+
+```
+site [options] [<directory>]
+```
+
+```
+$ build/release/site ../..
+http://127.0.0.1:8000/
+127.0.0.1 GET / 200
+127.0.0.1 GET /README.md 200
+```
+
+- Shows `index.html` if a directory has one, and otherwise a list of the files.
+- What starts with a dot, such as `.git`, is never sent. Nor is a file outside of the directory to
+  which a symbolic link leads.
+- **Everybody who can connect can read all files.** So it listens only to programs on the same
+  computer, unless `--listen` says something else. There is no encryption.
+
 ## Where they come from
 
-They were written to find out what the library was still missing;
+The first three were written to find out what the library was still missing;
 [docs/findings.md](../docs/findings.md) has the list. The packages `cli` and `regex`, and the
 pool of threads, have replaced code that was in these programs at first.

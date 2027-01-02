@@ -20,6 +20,7 @@ something new. The sanitizers `address` and `undefined` stop the program at each
 | `zone` | Files and rules of time zones | A moment becomes a local time, and this the same moment |
 | `url` | Addresses, and `%20` and so on | The same |
 | `http` | Answers of a server, also compressed ones | The size of the file |
+| `server` | Requests of clients, several in a row | They mean the same if they arrive in small pieces. No path has `..` |
 | `zlib` | Compressed data in all formats | All at once gives the same as in pieces. Compressing and decompressing gives the same |
 | `x509` | Chains of certificates, DER and PEM | |
 | `crypto` | Signatures, and keys of the other side | |

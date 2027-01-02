@@ -20,7 +20,7 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 build = here / "build"
 tree = build / "tree"  # a copy of the sources, with some changes
-targets = ["json", "toml", "zone", "regex", "url", "http", "zlib", "x509", "crypto", "tls", "archive", "tool"]
+targets = ["json", "toml", "zone", "regex", "url", "http", "server", "zlib", "x509", "crypto", "tls", "archive", "tool"]
 
 
 # The copy
@@ -192,6 +192,12 @@ def seeds():
             b"HTTP/1.1 302 Found\r\nLocation: /b?c\r\nContent-Length: 4\r\n\r\ngoneHTTP/1.1 308 Moved\r\nLocation: http://x/../d\r\n\r\n\xffHTTP/1.1 200 OK\r\nConnection: close\r\n\r\nx",
             b"HTTP/1.1 100 Continue\r\nA: b\r\n\r\nHTTP/1.1 103 Early\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"]):
         yield "http", str(number), text
+    for number, text in enumerate([
+            b"GET /a%20b?a=c+d HTTP/1.1\r\nHost: a\r\n\r\nHEAD http://b/c HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n",
+            b"POST /x HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nExpect: 100-continue\r\n\r\nabc\r\nGET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\nGET / HTTP/1.0\r\n\r\n",
+            b"POST /x HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n5;a=b\r\nhello\r\n00a\r\n0123456789\r\n0\r\nA: b\r\n\r\nOPTIONS * HTTP/1.1\r\nHost:\r\n\r\n"]):
+        for choice in range(6):
+            yield "server", f"{number}-{choice}", bytes([choice]) + text
     for number, (pattern, text) in enumerate([(b"(a|b)*c", b"xabac"), (b"\\b(\\w+)\\s+[^\\d]{1,3}?$", b"one two  three"), (b"(?im)^x?(?:\xc3\xa9|[a-z]+)$", b"xA\nb"),
                                               (b"(?:(a*)|\\B)*b", b"aab"), (b"[\\x{100}-\\x{10ffff}]+", "a\u20ac\U0001f600".encode())]):
         yield "regex", str(number), pattern + b"\0" + text
@@ -246,6 +252,7 @@ words = {
     "json": ['{"', '":', "[]", "{}", "null", "true", "\\\\u", "\\\\ud800", "1e5"],
     "toml": ["[[", "]]", '\\"\\"\\"', "'''", "0x", "1979-05-27T07:32:00Z", "inf", " = ", "\\\\\\x0a", "\\\\U", "{", "\\x0d\\x0a"],
     "http": ["HTTP/1.1 200 OK\\x0d\\x0a", "Content-Length: ", "Transfer-Encoding: chunked\\x0d\\x0a", "Location: ", "\\x0d\\x0a\\x0d\\x0a", "Connection: close", "Content-Encoding: gzip\\x0d\\x0a"],
+    "server": ["GET / HTTP/1.1\\x0d\\x0a", "Host: a\\x0d\\x0a", "Content-Length: ", "Transfer-Encoding: chunked\\x0d\\x0a", "\\x0d\\x0a\\x0d\\x0a", "Connection: ", "%2e", "/../"],
     "tool": ["[package]\\x0a", "[dependencies]\\x0a", "[dev-dependencies]\\x0a", "[features]\\x0a", "[profile.", "[target.", "path = ", "git = ", "[[version]]\\x0a",
              "[[package]]\\x0a", "version = ", "checksum = ", "yanked = ", "{ version = ", '\\"', "rules", "provides", "requires", "logical-name", "primary-output"],
     "archive": ["PK\\x01\\x02", "PK\\x03\\x04", "PK\\x05\\x06", "p-1.0.0/", "../"],
