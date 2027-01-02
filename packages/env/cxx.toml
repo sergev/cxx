@@ -1,6 +1,6 @@
 [package]
 name = "env"
-version = "0.1.1"
+version = "0.1.2"
 description = "Arguments, environment variables and the current directory"
 license = "MIT"
 

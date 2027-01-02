@@ -37,6 +37,8 @@ editor: vi
 | `arguments()[index]` | One of them. Panics if the index is out of range |
 | `program_name()` | The name under which the program was started. Not always where its file is |
 
+For options such as `--quiet`, use [`cli`](../cli/README.md).
+
 ## Variables
 
 | Call | Result |

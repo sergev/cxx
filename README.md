@@ -4,7 +4,7 @@ A package manager and build tool for C++23, a new standard library to go with it
 and a source package format that ties the two together.
 
 > **Status: early development**, but usable on macOS and Linux. The tool builds itself, and is
-> written with the standard library, which has 25 packages. They can be downloaded from
+> written with the standard library, which has 26 packages. They can be downloaded from
 > <https://cxxpkgs.github.io>, where published versions never change. Commands and file formats
 > still can. Only the authors of this project can publish there so far. [Todo.md](Todo.md) has the
 > plan.
@@ -262,6 +262,7 @@ machine has neither, so `tool/bootstrap/bootstrap.sh` builds it twice:
 | [`io`](packages/io/README.md) | `Reader`, `Writer`, buffering, standard streams, `println` | `sys`, `fmt` |
 | [`fs`](packages/fs/README.md) | Files, directories, paths | `io`, `env` |
 | [`env`](packages/env/README.md) | Arguments, environment variables | `sys`, `text` |
+| [`cli`](packages/cli/README.md) | Options and commands of programs, with help text | `io`, `env` |
 | [`process`](packages/process/README.md) | Starting and controlling other programs | `io`, `env` |
 | [`time`](packages/time/README.md) | Durations, clocks, dates, time zones | `sys`, `env`, `collections` |
 | [`sync`](packages/sync/README.md) | `Atomic`, `Mutex`, `Condition`, `Arc` | `alloc`, `time` |

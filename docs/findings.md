@@ -25,7 +25,6 @@ Everything else on the list was added or decided. These are larger, and are task
 
 | What | Where it was needed | Package |
 |---|---|---|
-| Options of the command line, with help text | All three; about 300 lines | new |
 | Regular expressions | `search`; about 380 lines | new |
 | Going on after Ctrl-C, to end properly | `fetch`, `store` | `sys` |
 | The width of the terminal | `fetch`: long names spoil the display | `io` |

@@ -22,7 +22,7 @@ TOOL = pathlib.Path(__file__).resolve().parent
 PARTS = TOOL / "site"
 GROUPS = {
     "Base": ["core", "alloc", "text", "collections", "algo", "fmt", "math", "test"],
-    "System": ["sys", "io", "fs", "env", "process", "time", "sync", "thread", "random"],
+    "System": ["sys", "io", "fs", "env", "cli", "process", "time", "sync", "thread", "random"],
     "Data": ["json", "toml", "zlib", "crypto"],
     "Network": ["net", "x509", "tls", "http"],
 }
