@@ -293,12 +293,22 @@ build $o/sync-arc.o | $o/sync-arc.pcm: module ../packages/sync/src/arc.cppm | $o
   pcm = $o/sync-arc.pcm
 build $o/sync-atomic.o | $o/sync-atomic.pcm: module ../packages/sync/src/atomic.cppm | $o/core.pcm $o/sys.pcm $o/time.pcm
   pcm = $o/sync-atomic.pcm
-build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-mutex.pcm
+build $o/sync-channel.o | $o/sync-channel.pcm: module ../packages/sync/src/channel.cppm | $o/collections.pcm $o/core.pcm $o/sync-mutex.pcm $o/time.pcm
+  pcm = $o/sync-channel.pcm
+build $o/sync.o | $o/sync.pcm: module ../packages/sync/src/lib.cppm | $o/sync-arc.pcm $o/sync-atomic.pcm $o/sync-channel.pcm $o/sync-mutex.pcm $o/sync-shared.pcm
   pcm = $o/sync.pcm
 build $o/sync-mutex.o | $o/sync-mutex.pcm: module ../packages/sync/src/mutex.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm $o/time.pcm
   pcm = $o/sync-mutex.pcm
-build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/alloc.pcm $o/core.pcm $o/sync.pcm $o/sys.pcm
+build $o/sync-shared.cpp.o: object ../packages/sync/src/shared.cpp | $o/core.pcm $o/sync.pcm $o/sys.pcm
+build $o/sync-shared.o | $o/sync-shared.pcm: module ../packages/sync/src/shared.cppm | $o/core.pcm $o/sync-atomic.pcm $o/sys.pcm
+  pcm = $o/sync-shared.pcm
+build $o/thread.o | $o/thread.pcm: module ../packages/thread/src/lib.cppm | $o/thread-pool.pcm $o/thread-start.pcm
   pcm = $o/thread.pcm
+build $o/thread-pool.cpp.o: object ../packages/thread/src/pool.cpp | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/sync.pcm $o/thread.pcm
+build $o/thread-pool.o | $o/thread-pool.pcm: module ../packages/thread/src/pool.cppm | $o/alloc.pcm $o/collections.pcm $o/core.pcm $o/sync.pcm $o/thread-start.pcm
+  pcm = $o/thread-pool.pcm
+build $o/thread-start.o | $o/thread-start.pcm: module ../packages/thread/src/start.cppm | $o/alloc.pcm $o/core.pcm $o/sync.pcm $o/sys.pcm
+  pcm = $o/thread-start.pcm
 build $o/toml.o | $o/toml.pcm: module ../packages/toml/src/lib.cppm | $o/collections.pcm $o/core.pcm $o/text.pcm $o/time.pcm
   pcm = $o/toml.pcm
 build $o/toml-toml.cpp.o: object ../packages/toml/src/toml.cpp | $o/collections.pcm $o/core.pcm $o/fmt.pcm $o/text.pcm $o/time.pcm $o/toml.pcm

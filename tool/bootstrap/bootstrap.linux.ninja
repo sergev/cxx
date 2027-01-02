@@ -192,9 +192,15 @@ build $o/cxx: link $
     $o/json.o $
     $o/sync-arc.o $
     $o/sync-atomic.o $
+    $o/sync-channel.o $
     $o/sync.o $
     $o/sync-mutex.o $
+    $o/sync-shared.cpp.o $
+    $o/sync-shared.o $
     $o/thread.o $
+    $o/thread-pool.cpp.o $
+    $o/thread-pool.o $
+    $o/thread-start.o $
     $o/toml.o $
     $o/toml-toml.cpp.o $
     $o/cxx-archive.cpp.o $

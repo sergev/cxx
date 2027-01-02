@@ -7,7 +7,6 @@ import fmt;
 import fs;
 import io;
 import regex;
-import sync;
 import sys;
 import text;
 import thread;
@@ -104,13 +103,12 @@ struct Job {
     String path;
     Found found{};
     String problem{};
-    bool is_done = false;
 };
 }  // namespace
 
 static void add_files(Vec<Job>& jobs, Str path, const Options& options) {
     auto failed = [&](Str reason) {
-        jobs.push({.path = String(path), .problem = String(reason), .is_done = true});
+        jobs.push({.path = String(path), .problem = String(reason)});
     };
     auto metadata = fs::metadata(path);
     if (!metadata)
@@ -163,32 +161,17 @@ Outcome search_all(const Regex& pattern, const Options& options) {
     bool color = options.color.value_or(sys::is_terminal(sys::standard_output));
     bool show_name = options.recursive || options.paths.size() > 1;
 
-    // The threads take the files in their order. Whoever finishes one tells the main thread, which
-    // writes the results in the same order.
+    // The threads take the files in their order, and this one writes the results in the same order.
     Outcome outcome;
-    sync::Atomic<usize> next;
-    sync::Mutex<usize> finished;
-    sync::Condition changed;
-    usize count = core::min(options.threads ? options.threads : thread::processor_count(), jobs.size());
-    Vec<thread::Thread<void>> threads;
-    for (usize i = 0; i < count; i++) {
-        threads.push(thread::spawn([&] {
-            for (usize number; (number = next.add(1)) < jobs.size();) {
-                Job& job = jobs[number];
-                if (!job.is_done)
-                    run(job, pattern, options, show_name, color);
-                auto guard = finished.lock();
-                job.is_done = true;
-                ++*guard;
-                changed.wake_one();
-            }
+    thread::Pool pool(options.threads ? options.threads : thread::processor_count());
+    Vec<thread::Task<void>> tasks;
+    for (Job& job : jobs)
+        tasks.push(pool.spawn([&] {
+            if (job.problem.is_empty())
+                run(job, pattern, options, show_name, color);
         }));
-    }
-    for (Job& job : jobs) {
-        {
-            auto guard = finished.lock();
-            changed.wait(guard, [&](usize) { return job.is_done; });
-        }
+    for (auto [i, job] : algo::enumerate(jobs)) {
+        tasks[i].join();
         if (!job.problem.is_empty()) {
             (void)io::stdout().flush();
             io::eprintln("search: {}: {}", job.path, job.problem);

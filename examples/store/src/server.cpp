@@ -33,12 +33,12 @@ String Server::answer(Str request) {
     if (command == "GET") {
         if (rest.is_empty() || text::contains(rest, " "))
             return String("ERROR use GET <key>");
-        auto data = data_.lock();
+        auto data = data_.read();
         auto value = data->table.get(rest, Timestamp::now());
         return value ? text::concat("= ", *value) : String("NONE");
     }
     if (command == "KEYS") {
-        auto keys = data_.lock()->table.keys(rest, Timestamp::now());
+        auto keys = data_.read()->table.keys(rest, Timestamp::now());
         String result = fmt::format("= {}", keys.size());
         for (const String& key : keys) {
             result.push('\n');
@@ -47,7 +47,7 @@ String Server::answer(Str request) {
         return result;
     }
     if (command == "STATS") {
-        usize size = data_.lock()->table.size();
+        usize size = data_.read()->table.size();
         return fmt::format("= {} values, {} clients, {} requests, up {}", size, connected_.load(),
                            requests_.load(), time::seconds(start_.elapsed().to_seconds()));
     }
@@ -58,7 +58,7 @@ String Server::answer(Str request) {
 
 String Server::change(Str command, Str key, Str rest) {
     auto now = Timestamp::now();
-    auto data = data_.lock();
+    auto data = data_.write();
     Table& table = data->table;
     auto failed = [](const io::Error& error) {
         return fmt::format("ERROR cannot write the change: {}", error);
@@ -176,8 +176,8 @@ void Server::stop() {
 }
 
 io::Result<void> Server::run() {
-    // The destructors wait for all threads.
-    Vec<thread::Thread<void>> threads;
+    // The destructor waits until all clients are served.
+    thread::Pool pool(limits_.clients);
     while (!is_stopping_.load()) {
         auto client = listener_.accept();
         if (is_stopping_.load())
@@ -188,20 +188,15 @@ io::Result<void> Server::run() {
             time::sleep(time::milliseconds(100));
             continue;
         }
-        threads.retain([](const thread::Thread<void>& t) { return !t.is_finished(); });
         if (connected_.load() >= limits_.clients) {
             (void)client->write_text("ERROR there are too many clients\n");
             continue;
         }
         connected_.add(1);
-        auto thread = thread::try_spawn([this, stream = *core::move(client)]() mutable {
+        pool.add([this, stream = *core::move(client)]() mutable {
             serve(stream);
             connected_.subtract(1);
         });
-        if (thread)
-            threads.push(*core::move(thread));
-        else
-            connected_.subtract(1);
     }
     return {};
 }

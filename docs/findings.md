@@ -4,12 +4,12 @@ Three programs were written with the library from <https://cxxpkgs.github.io>, a
 it, to see what is missing or awkward. They are in [`examples/`](../examples/README.md). This is the
 list for the review before the first release. Delete an entry when it is done or decided.
 
-At first, `search` had 810 lines, because it also had its own regular expressions. Since then, `cli`
-and `regex` have replaced such code.
+At first, `search` had 810 lines, because it also had its own regular expressions. Since then, `cli`,
+`regex`, and the pool and the channel of `thread` and `sync` have replaced such code.
 
 | Program | What it does | Lines |
 |---|---|---|
-| `search` | A `grep`, which searches files in parallel | 340 |
+| `search` | A `grep`, which searches files in parallel | 330 |
 | `fetch` | A downloader for several files at once, with checksums, retries and a display of progress | 520 |
 | `store` | A server over TCP that keeps values for other programs, and a file with all changes | 600 |
 
@@ -29,7 +29,6 @@ Everything else on the list was added or decided. These are larger, and are task
 |---|---|---|
 | Going on after Ctrl-C, to end properly | `fetch`, `store` | `sys` |
 | The width of the terminal | `fetch`: long names spoil the display | `io` |
-| A pool of threads, or a channel between them | `search`, `fetch` each wrote one | `thread`, `sync` |
 
 ## Decided
 

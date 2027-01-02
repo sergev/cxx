@@ -42,7 +42,7 @@ private:
     void stop();
 
     net::TcpListener listener_;
-    sync::Mutex<Data> data_;
+    sync::SharedMutex<Data> data_;  // most requests only read
     Limits limits_;
     sync::Atomic<bool> is_stopping_;
     sync::Atomic<u32> connected_;

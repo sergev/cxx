@@ -52,6 +52,12 @@ struct Failure {
     bool is_temporary = false;
 };
 
+// What the threads tell about a file when they are done with it.
+struct Report {
+    usize job;
+    core::Result<u64, Failure> result;  // its size
+};
+
 }  // namespace
 
 static core::Result<u64, Failure> try_once(http::Client& client, const Job& job, Str target,
@@ -109,72 +115,66 @@ static void show(const Options& options, const Vec<alloc::Box<Progress>>& all, t
         drawn += c == '\n';
 }
 
+// Tries several times, if that can help.
+static core::Result<u64, Failure> get(http::Client& client, const Job& job, const Options& options,
+                                      Progress& progress) {
+    String target = fs::join(options.directory, job.file);
+    if (!options.replace && fs::exists(target))
+        return Failure{fmt::format("'{}' exists; use -f to replace it", target)};
+    for (usize attempt = 1;; attempt++) {
+        auto result = try_once(client, job, target, progress);
+        if (result || !result.error().is_temporary || attempt == options.attempts)
+            return result;
+        time::sleep(time::milliseconds(500) * static_cast<core::i64>(attempt * attempt));
+    }
+}
+
 Summary download_all(const Options& options) {
-    Summary summary;
-    sync::Mutex<Vec<String>> messages;
-    sync::Atomic<usize> next, failures, running;
-    sync::Atomic<u64> total;
     // An Atomic cannot move, so a Vec cannot contain it directly.
     Vec<alloc::Box<Progress>> progress;
     for (usize i = 0; i < options.jobs.size(); i++)
         progress.push(alloc::Box<Progress>::make());
 
-    auto work = [&] {
-        http::Client client({.size_limit = options.limit});
-        for (usize i; (i = next.add(1)) < options.jobs.size();) {
-            const Job& job = options.jobs[i];
-            String target = fs::join(options.directory, job.file);
-            progress[i]->state.store(State::active);
-            core::Result<u64, Failure> result = u64(0);
-            if (!options.replace && fs::exists(target)) {
-                result = Failure{fmt::format("'{}' exists; use -f to replace it", target)};
-            } else {
-                for (usize attempt = 1;; attempt++) {
-                    result = try_once(client, job, target, *progress[i]);
-                    if (result || !result.error().is_temporary || attempt == options.attempts)
-                        break;
-                    time::sleep(time::milliseconds(500) * static_cast<core::i64>(attempt * attempt));
-                }
+    sync::Channel<Report> reports;
+    auto downloads = thread::spawn([&] {
+        sync::Atomic<usize> next;
+        thread::parallel(core::min(options.threads, options.jobs.size()), [&](usize) {
+            // Each thread keeps its connections for the next file.
+            http::Client client({.size_limit = options.limit});
+            for (usize i; (i = next.add(1)) < options.jobs.size();) {
+                progress[i]->state.store(State::active);
+                auto result = get(client, options.jobs[i], options, *progress[i]);
+                progress[i]->state.store(result ? State::done : State::failed);
+                reports.send({i, core::move(result)});
             }
-            if (result) {
-                total.add(*result);
-                if (!options.quiet)
-                    messages.lock()->push(fmt::format("{}  {}", target, format_size(*result)));
-            } else {
-                failures.add(1);
-                messages.lock()->push(fmt::format("error: {}: {}", job.address, result.error().message));
-            }
-            progress[i]->state.store(result ? State::done : State::failed);
-        }
-        running.subtract(1);
-    };
+        });
+        reports.close();
+    });
 
-    usize count = core::min(options.threads, options.jobs.size());
-    running.store(count);
-    Vec<thread::Thread<void>> threads;
-    for (usize i = 0; i < count; i++)
-        threads.push(thread::spawn(work));
-
+    Summary summary;
     bool is_terminal = !options.quiet && sys::is_terminal(sys::standard_error);
     auto start = time::Instant::now();
     usize drawn = 0;
-    for (bool is_last = false; !is_last;) {
-        is_last = running.load() == 0;
-        Vec<String> ready = core::exchange(*messages.lock(), Vec<String>());
-        if (!ready.is_empty() && drawn) {
-            io::eprint("\x1b[{}A\x1b[J", drawn);
-            drawn = 0;
+    while (!reports.is_finished()) {
+        if (auto report = reports.receive_for(time::milliseconds(100))) {
+            if (drawn)
+                io::eprint("\x1b[{}A\x1b[J", core::exchange(drawn, 0));
+            const Job& job = options.jobs[report->job];
+            if (auto& result = report->result) {
+                summary.files++;
+                summary.bytes += *result;
+                if (!options.quiet)
+                    io::eprintln("{}  {}", fs::join(options.directory, job.file), format_size(*result));
+            } else {
+                summary.failures++;
+                io::eprintln("error: {}: {}", job.address, result.error().message);
+            }
         }
-        for (const String& message : ready)
-            io::eprintln("{}", message);
-        if (is_terminal && !is_last)
+        if (is_terminal && !reports.is_closed())
             show(options, progress, start, drawn);
-        if (!is_last)
-            time::sleep(time::milliseconds(100));
     }
-    summary.failures = failures.load();
-    summary.files = options.jobs.size() - summary.failures;
-    summary.bytes = total.load();
+    if (drawn)
+        io::eprint("\x1b[{}A\x1b[J", drawn);
     return summary;
 }
 

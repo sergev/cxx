@@ -15,7 +15,6 @@ therefore a wider library. Packages by others come last.
 
 Start with what [docs/findings.md](docs/findings.md) and the first users miss most.
 
-- [ ] **E5** `thread` and `sync`: a pool of threads, channels, and read-write locks.
 - [ ] **E6** Signals and the size of the terminal, for interactive programs.
 - [ ] **E7** An HTTP server, and then the server side of TLS, which needs signing in `crypto`.
 

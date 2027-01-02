@@ -5,9 +5,9 @@ packages work together, and how a project with several files and tests can look.
 
 | Program | What it does | Look here for |
 |---|---|---|
-| [`search`](#search) | Finds lines in files, as `grep` does | `regex`, searching files in several threads, colors on a terminal |
-| [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, temporary files, retries, a display of progress |
-| [`store`](#store) | A server that keeps values for other programs | `net`, a thread for each client, data that survive a restart |
+| [`search`](#search) | Finds lines in files, as `grep` does | `regex`, a pool of threads, colors on a terminal |
+| [`fetch`](#fetch) | Downloads several files at once, and checks them | `http`, a channel between threads, temporary files, retries, a display of progress |
+| [`store`](#store) | A server that keeps values for other programs | `net`, a thread for each client, values that many threads read, data that survive a restart |
 
 Small examples for a single package are in `packages/<name>/examples/`.
 
@@ -25,7 +25,7 @@ cd examples/search
 The file [`workspace.toml`](workspace.toml) lets them use the packages in `packages/`, as they are
 here. For a project of your own, copy one of the directories to another place. There, `cxx`
 downloads the published packages instead. This will work after the next release: `cli` and `regex`
-are not published yet.
+are not published yet, nor is the pool of threads.
 
 `packages/test.sh` tests these programs too.
 
@@ -97,5 +97,5 @@ OK
 ## Where they come from
 
 They were written to find out what the library was still missing;
-[docs/findings.md](../docs/findings.md) has the list. The packages `cli` and `regex` have replaced
-code that was in these programs at first.
+[docs/findings.md](../docs/findings.md) has the list. The packages `cli` and `regex`, and the
+pool of threads, have replaced code that was in these programs at first.

@@ -1,7 +1,7 @@
 # sync
 
 Sharing data between threads: values that only one thread uses at a time, numbers that change in one
-step, and objects with owners in several threads.
+step, queues from some threads to others, and objects with owners in several threads.
 
 ```toml
 [dependencies]
@@ -34,6 +34,8 @@ int main() {
 | Type | Use it for |
 |---|---|
 | [`Mutex<T>`](#mutext) | A value that several threads change |
+| [`SharedMutex<T>`](#sharedmutext) | A value that many threads read, and few change |
+| [`Channel<T>`](#channelt) | Handing values from some threads to others |
 | [`Condition`](#condition) | Waiting until such a value has changed |
 | [`Arc<T>`](#arct) | An object that lives as long as any thread uses it |
 | [`Atomic<T>`](#atomict) | A single number or flag |
@@ -74,9 +76,85 @@ io::println("{}", *numbers.lock());
 A thread that locks the same `Mutex` twice waits forever. So do two threads that each have one
 `Mutex` and want the other's: always lock several in the same order.
 
+## `SharedMutex<T>`
+
+Like a `Mutex`, but many threads can read the value at the same time.
+
+| Call | Result |
+|---|---|
+| `SharedMutex<T>()`, `SharedMutex<T>(value)` | |
+| `m.read()` | Waits until no other thread changes the value, and returns a `ReadGuard` |
+| `m.write()` | Waits until no other thread has the value, and returns a `WriteGuard` |
+| `m.try_read()`, `m.try_write()` | Do not wait. An `Option` with the guard |
+| `m.unshared()` | The value without a lock, for when no other thread can have the `SharedMutex` |
+
+With a `ReadGuard<T>` the value is `const`. With a `WriteGuard<T>` it can be changed.
+
+```cpp
+sync::SharedMutex<collections::Map<text::String, int>> ages;
+ages.write()->insert(text::String("Ann"), 31);
+thread::parallel(4, [&](core::usize) {
+    if (ages.read()->find("Ann") != 31)
+        io::println("This cannot happen");
+});
+io::println("{}", *ages.read()->find("Ann"));
+```
+
+```text
+31
+```
+
+- It is faster than a `Mutex` only if threads read much more often than they write, and do more than
+  to look at one number. For short work a `Mutex` is better.
+- Neither side waits forever: a thread that wants to write is next after the present readers, and
+  then come all that waited to read.
+- So a thread that is reading must not call `read` again. If another one wants to write at this
+  moment, both wait forever.
+
+## `Channel<T>`
+
+A queue that hands values from some threads to others. Any number of threads can send and receive at
+the same time. Each value is received once, and the values of one sender stay in their order.
+
+| Call | Result |
+|---|---|
+| `Channel<T>()` | For any number of values that wait |
+| `Channel<T>(capacity)` | For at most so many, so that fast senders wait for slow receivers. Panics if it is 0 |
+| `c.send(value)` | Waits until there is room. Returns false if the channel is closed, and nobody gets the value |
+| `c.try_send(value)` | Does not wait. Returns false if it is full or closed, and leaves `value` unchanged |
+| `c.receive()` | Waits for a value. Returns nothing if the channel is closed and empty |
+| `c.receive_for(limit)` | Waits at most so long. Returns nothing then, too |
+| `c.try_receive()` | Does not wait |
+| `c.close()` | Nobody can send any more. What was sent before can still be received |
+| `c.is_closed()` | |
+| `c.is_finished()` | Whether it is closed and all values were received |
+| `c.size()` | How many values wait. Other threads may change it at any time |
+
+```cpp
+sync::Channel<int> numbers(10);
+auto sender = thread::spawn([&] {
+    for (int i = 1; i <= 100; i++)
+        numbers.send(i);
+    numbers.close();
+});
+int sum = 0;
+while (auto number = numbers.receive())
+    sum += *number;
+io::println("{}", sum);
+```
+
+```text
+5050
+```
+
+Without `close`, the loop would wait forever. With several senders, the last one closes the channel:
+see [`examples/fetch`](https://github.com/sergev/cxx/tree/main/examples/fetch), where
+`thread::parallel` tells when all have ended.
+
 ## `Condition`
 
-Lets threads wait until another one has changed the value of a `Mutex`.
+Lets threads wait until another one has changed the value of a `Mutex`. For handing over values, a
+`Channel` is easier.
 
 | Call | Result |
 |---|---|
@@ -156,5 +234,5 @@ those who know them from other languages.
 
 ## See also
 
-- [`thread`](../thread/README.md): starting threads
+- [`thread`](../thread/README.md): starting threads, and a pool of them
 - [`time`](../time/README.md): `Duration` for limits
