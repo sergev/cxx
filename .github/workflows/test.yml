@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
-# The tests are off for now. 'true' turns all of them on again.
+# 'false' turns all tests off.
 env:
-  RUN_TESTS: 'false'
+  RUN_TESTS: 'true'
 
 jobs:
   test:

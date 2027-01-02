@@ -143,7 +143,10 @@ tests = {}
 names_13 = {"TLS_CHACHA20_POLY1305_SHA256": "ChaCha20-Poly1305", "TLS_AES_128_GCM_SHA256": "AES-128-GCM",
             "TLS_AES_256_GCM_SHA384": "AES-256-GCM"}
 names_12 = {"CHACHA20-POLY1305": "ChaCha20-Poly1305", "AES128-GCM-SHA256": "AES-128-GCM", "AES256-GCM-SHA384": "AES-256-GCM"}
-for group in "X25519MLKEM768", "X25519", "P-256", "P-384":
+has_mlkem = b"X25519MLKEM768" in openssl("list", "-kem-algorithms")
+if not has_mlkem:
+    print("X25519MLKEM768 is not tested with OpenSSL, which needs version 3.5 for it")
+for group in (["X25519MLKEM768"] if has_mlkem else []) + ["X25519", "P-256", "P-384"]:
     for suite, name in names_13.items():
         tests[f"openssl 1.3 {group} {name}"] = with_openssl(["-tls1_3", "-groups", group, "-ciphersuites", suite],
                                                             succeeds("TLS 1.3", name, f" {group},"))
@@ -158,7 +161,7 @@ else:
     has_aes = " aes " in pathlib.Path("/proc/cpuinfo").read_text().replace("\n", " ")
 for version in "-tls1_3", "-tls1_2":
     tests[f"openssl {version} first choice"] = with_openssl([version], succeeds(
-        "AES-128-GCM" if has_aes else "ChaCha20-Poly1305", "X25519MLKEM768" if version == "-tls1_3" else "X25519,"))
+        "AES-128-GCM" if has_aes else "ChaCha20-Poly1305", "X25519MLKEM768," if version == "-tls1_3" and has_mlkem else "X25519,"))
 for version in "-tls1_3", "-tls1_2":
     for key in "p256", "p384", "rsa2048", "rsa4096":
         tests[f"openssl {version} {key}"] = with_openssl([version], succeeds(), key)
